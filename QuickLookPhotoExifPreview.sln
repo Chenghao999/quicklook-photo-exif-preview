@@ -1,0 +1,50 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{A06C6B90-6916-4D15-80F1-7A31E660F50A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PhotoExifPreview.Core", "src\PhotoExifPreview.Core\PhotoExifPreview.Core.csproj", "{163BF327-2C36-4F1B-9C90-6FB7BBC8CFB0}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "QuickLook.Plugin.PhotoExifPreview", "src\QuickLook.Plugin.PhotoExifPreview\QuickLook.Plugin.PhotoExifPreview.csproj", "{FBF69710-A028-4149-B8D0-CA7537F2848F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PhotoExifPreview.Cli", "src\PhotoExifPreview.Cli\PhotoExifPreview.Cli.csproj", "{02F8125D-E4FA-4EE4-B247-4346837ED4C3}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{ADA3180A-5EE5-49BF-8DCB-7E47EA90E43F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PhotoExifPreview.Tests", "tests\PhotoExifPreview.Tests\PhotoExifPreview.Tests.csproj", "{43BD3CB0-439A-456B-BADE-1BC859CFA5B5}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{163BF327-2C36-4F1B-9C90-6FB7BBC8CFB0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{163BF327-2C36-4F1B-9C90-6FB7BBC8CFB0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{163BF327-2C36-4F1B-9C90-6FB7BBC8CFB0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{163BF327-2C36-4F1B-9C90-6FB7BBC8CFB0}.Release|Any CPU.Build.0 = Release|Any CPU
+		{FBF69710-A028-4149-B8D0-CA7537F2848F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{FBF69710-A028-4149-B8D0-CA7537F2848F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{FBF69710-A028-4149-B8D0-CA7537F2848F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{FBF69710-A028-4149-B8D0-CA7537F2848F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{02F8125D-E4FA-4EE4-B247-4346837ED4C3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{02F8125D-E4FA-4EE4-B247-4346837ED4C3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{02F8125D-E4FA-4EE4-B247-4346837ED4C3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{02F8125D-E4FA-4EE4-B247-4346837ED4C3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{43BD3CB0-439A-456B-BADE-1BC859CFA5B5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{43BD3CB0-439A-456B-BADE-1BC859CFA5B5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{43BD3CB0-439A-456B-BADE-1BC859CFA5B5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{43BD3CB0-439A-456B-BADE-1BC859CFA5B5}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{163BF327-2C36-4F1B-9C90-6FB7BBC8CFB0} = {A06C6B90-6916-4D15-80F1-7A31E660F50A}
+		{FBF69710-A028-4149-B8D0-CA7537F2848F} = {A06C6B90-6916-4D15-80F1-7A31E660F50A}
+		{02F8125D-E4FA-4EE4-B247-4346837ED4C3} = {A06C6B90-6916-4D15-80F1-7A31E660F50A}
+		{43BD3CB0-439A-456B-BADE-1BC859CFA5B5} = {ADA3180A-5EE5-49BF-8DCB-7E47EA90E43F}
+	EndGlobalSection
+EndGlobal

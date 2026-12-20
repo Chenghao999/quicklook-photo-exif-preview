@@ -1,0 +1,649 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using PhotoExifPreview.Core;
+using QuickLook.Common.Plugin;
+
+namespace QuickLook.Plugin.PhotoExifPreview
+{
+    /// <summary>
+    /// The viewer content: photo on the left (fit to window) and a scrollable EXIF panel on the right.
+    /// Built in code (no XAML) so the plugin can be compiled on any OS with the .NET SDK.
+    /// </summary>
+    public sealed class PhotoPreviewPanel : UserControl, IDisposable
+    {
+        private const double PanelWidth = 348;
+        private const int MaxDecodeEdge = 3840;
+
+        // Palette (dark, photo-viewer style)
+        private static readonly SolidColorBrush BackgroundBrush = Brush(0xFF, 0x12, 0x13, 0x16);
+        private static readonly SolidColorBrush PanelBrush = Brush(0xFF, 0x1B, 0x1C, 0x20);
+        private static readonly SolidColorBrush DividerBrush = Brush(0x24, 0xFF, 0xFF, 0xFF);
+        private static readonly SolidColorBrush RowLineBrush = Brush(0x0F, 0xFF, 0xFF, 0xFF);
+        private static readonly SolidColorBrush PrimaryBrush = Brush(0xF2, 0xFF, 0xFF, 0xFF);
+        private static readonly SolidColorBrush SecondaryBrush = Brush(0xC8, 0xFF, 0xFF, 0xFF);
+        private static readonly SolidColorBrush MutedBrush = Brush(0x8A, 0xFF, 0xFF, 0xFF);
+        private static readonly SolidColorBrush ChipBrush = Brush(0x14, 0xFF, 0xFF, 0xFF);
+        private static readonly SolidColorBrush SubtleBrush = Brush(0x0E, 0xFF, 0xFF, 0xFF);
+        private static readonly SolidColorBrush BadgeBrush = Brush(0xB8, 0x10, 0x11, 0x14);
+
+        private static readonly FontFamily UiFont = new FontFamily("Microsoft YaHei UI, Segoe UI, Microsoft YaHei, SimSun");
+
+        private readonly ContextObject _context;
+        private readonly Grid _imageHost;
+        private readonly Image _image;
+        private readonly TextBlock _loadingText;
+        private readonly StackPanel _errorPanel;
+        private readonly TextBlock _errorTitle;
+        private readonly TextBlock _errorDetail;
+        private readonly Border _sourceBadge;
+        private readonly TextBlock _sourceBadgeText;
+        private readonly Border _panelBorder;
+        private readonly StackPanel _panelContent;
+        private readonly ColumnDefinition _panelColumn;
+        private readonly TextBlock _toggleLabel;
+        private bool _panelVisible = true;
+        private bool _disposed;
+
+        public PhotoPreviewPanel(ContextObject context)
+        {
+            _context = context;
+            Focusable = true;
+            SnapsToDevicePixels = true;
+
+            var root = new Grid { Background = BackgroundBrush, ClipToBounds = true };
+            root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            _panelColumn = new ColumnDefinition { Width = new GridLength(PanelWidth) };
+            root.ColumnDefinitions.Add(_panelColumn);
+            Content = root;
+
+            // ---- image area ---------------------------------------------------------------
+            _imageHost = new Grid { ClipToBounds = true, Background = Brushes.Transparent };
+            Grid.SetColumn(_imageHost, 0);
+            root.Children.Add(_imageHost);
+
+            _image = new Image
+            {
+                Stretch = Stretch.Uniform,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(22, 20, 22, 20),
+                Visibility = Visibility.Collapsed,
+                SnapsToDevicePixels = true,
+            };
+            RenderOptions.SetBitmapScalingMode(_image, BitmapScalingMode.HighQuality);
+            _imageHost.Children.Add(_image);
+
+            _loadingText = Text("正在读取照片…", 15, SecondaryBrush);
+            _loadingText.HorizontalAlignment = HorizontalAlignment.Center;
+            _loadingText.VerticalAlignment = VerticalAlignment.Center;
+            _imageHost.Children.Add(_loadingText);
+
+            _errorTitle = Text("无法显示这张照片", 17, PrimaryBrush, FontWeights.SemiBold, wrap: true);
+            _errorTitle.HorizontalAlignment = HorizontalAlignment.Center;
+            _errorTitle.TextAlignment = TextAlignment.Center;
+            _errorDetail = Text(string.Empty, 12.5, SecondaryBrush, wrap: true);
+            _errorDetail.Margin = new Thickness(0, 10, 0, 0);
+            _errorDetail.TextAlignment = TextAlignment.Center;
+            _errorPanel = new StackPanel
+            {
+                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                MaxWidth = 560,
+                Margin = new Thickness(24, 0, 24, 0),
+                Visibility = Visibility.Collapsed,
+            };
+            _errorPanel.Children.Add(_errorTitle);
+            _errorPanel.Children.Add(_errorDetail);
+            _imageHost.Children.Add(_errorPanel);
+
+            _sourceBadgeText = Text(string.Empty, 11.5, SecondaryBrush);
+            _sourceBadge = new Border
+            {
+                Background = BadgeBrush,
+                CornerRadius = new CornerRadius(6),
+                Padding = new Thickness(10, 5, 10, 5),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Bottom,
+                Margin = new Thickness(16, 0, 0, 14),
+                Visibility = Visibility.Collapsed,
+                IsHitTestVisible = false,
+                Child = _sourceBadgeText,
+            };
+            _imageHost.Children.Add(_sourceBadge);
+
+            _toggleLabel = Text("隐藏信息 (I)", 11.5, SecondaryBrush);
+            var toggle = new Border
+            {
+                Background = BadgeBrush,
+                CornerRadius = new CornerRadius(6),
+                Padding = new Thickness(10, 5, 10, 5),
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(0, 12, 12, 0),
+                Cursor = Cursors.Hand,
+                Child = _toggleLabel,
+            };
+            toggle.MouseLeftButtonUp += (sender, args) =>
+            {
+                TogglePanel();
+                args.Handled = true;
+            };
+            _imageHost.Children.Add(toggle);
+
+            _imageHost.MouseLeftButtonDown += (sender, args) => { Focus(); };
+
+            // ---- EXIF panel ---------------------------------------------------------------
+            _panelContent = new StackPanel { Margin = new Thickness(18, 16, 16, 22) };
+            var scroll = new ScrollViewer
+            {
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                Focusable = false,
+                Content = _panelContent,
+            };
+            _panelBorder = new Border
+            {
+                Background = PanelBrush,
+                BorderBrush = DividerBrush,
+                BorderThickness = new Thickness(1, 0, 0, 0),
+                Child = scroll,
+            };
+            Grid.SetColumn(_panelBorder, 1);
+            root.Children.Add(_panelBorder);
+
+            Loaded += OnLoaded;
+        }
+
+        private void OnLoaded(object sender, RoutedEventArgs e)
+        {
+            // Take keyboard focus so the "I" shortcut works; do it after QuickLook has shown the window.
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (!_disposed)
+                {
+                    Focus();
+                    Keyboard.Focus(this);
+                }
+            }), DispatcherPriority.Input);
+        }
+
+        protected override void OnPreviewKeyDown(KeyEventArgs e)
+        {
+            base.OnPreviewKeyDown(e);
+            if (e.Key == Key.I && Keyboard.Modifiers == ModifierKeys.None)
+            {
+                TogglePanel();
+                e.Handled = true;
+            }
+        }
+
+        private void TogglePanel()
+        {
+            _panelVisible = !_panelVisible;
+            _panelColumn.Width = _panelVisible ? new GridLength(PanelWidth) : new GridLength(0);
+            _panelBorder.Visibility = _panelVisible ? Visibility.Visible : Visibility.Collapsed;
+            _toggleLabel.Text = _panelVisible ? "隐藏信息 (I)" : "显示信息 (I)";
+        }
+
+        // ------------------------------------------------------------------------------------
+        // showing results
+        // ------------------------------------------------------------------------------------
+
+        public void ShowResult(PreviewResult result)
+        {
+            if (_disposed || result == null)
+                return;
+
+            _loadingText.Visibility = Visibility.Collapsed;
+            UpdateBadge(result);
+            BuildPanel(result);
+
+            if (!result.HasPreview)
+            {
+                ShowError("无法生成预览", result.ErrorMessage ?? "没有可用的预览来源。");
+                return;
+            }
+
+            BitmapSource bitmap = null;
+            try
+            {
+                if (result.JpegBytes != null)
+                {
+                    bitmap = LoadJpeg(result.JpegBytes, result.PixelWidth, result.PixelHeight,
+                        result.ApplyOrientation ? result.Orientation : 1);
+                }
+                else if (result.RgbPixels != null && result.PixelWidth > 0 && result.PixelHeight > 0)
+                {
+                    bitmap = FromRgb(result.RgbPixels, result.PixelWidth, result.PixelHeight,
+                        result.ApplyOrientation ? result.Orientation : 1);
+                }
+                else if (result.IsOriginalFile)
+                {
+                    bitmap = LoadOriginal(result.FilePath, result.ApplyOrientation ? result.Orientation : 1);
+                }
+            }
+            catch (Exception ex)
+            {
+                ShowError("解码失败", DescribeDecodeError(result, ex));
+                return;
+            }
+
+            if (bitmap == null)
+            {
+                ShowError("解码失败", "解码器没有返回图像。");
+                return;
+            }
+
+            _image.Source = bitmap;
+            _image.Visibility = Visibility.Visible;
+            _errorPanel.Visibility = Visibility.Collapsed;
+        }
+
+        public void ShowUnexpectedError(Exception ex)
+        {
+            if (_disposed)
+                return;
+            _loadingText.Visibility = Visibility.Collapsed;
+            ShowError("预览失败", ex.Message);
+        }
+
+        private void ShowError(string title, string detail)
+        {
+            _image.Visibility = Visibility.Collapsed;
+            _errorTitle.Text = title;
+            _errorDetail.Text = detail ?? string.Empty;
+            _errorPanel.Visibility = Visibility.Visible;
+        }
+
+        private void UpdateBadge(PreviewResult result)
+        {
+            if (!result.HasPreview)
+            {
+                _sourceBadge.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            var parts = new List<string>();
+            if (!string.IsNullOrEmpty(result.SourceLabel))
+                parts.Add(result.SourceLabel);
+            if (!string.IsNullOrEmpty(result.SourceDetail))
+                parts.Add(result.SourceDetail);
+            var meta = result.Metadata;
+            if (meta != null && !string.IsNullOrEmpty(meta.RawInfo))
+                parts.Add(meta.RawInfo);
+            if (result.ElapsedMs > 0)
+                parts.Add(result.ElapsedMs + " ms");
+
+            _sourceBadgeText.Text = string.Join("  ·  ", parts);
+            _sourceBadge.Visibility = Visibility.Visible;
+        }
+
+        private static string DescribeDecodeError(PreviewResult result, Exception ex)
+        {
+            if (result.Kind == PhotoKind.Heif || result.Kind == PhotoKind.Avif)
+            {
+                var message = "系统无法解码这个 " + (result.Kind == PhotoKind.Heif ? "HEIF/HEIC" : "AVIF") +
+                              " 文件（缺少 HEIF 图像扩展 / HEVC 视频扩展），并且插件内置的 libheif 不可用。";
+                if (!string.IsNullOrEmpty(result.Warning))
+                    message += "\n" + result.Warning;
+                message += "\n" + ex.Message;
+                return message;
+            }
+
+            if (result.Kind == PhotoKind.Raw)
+                return "RAW 预览解码失败：" + ex.Message;
+
+            return ex.Message;
+        }
+
+        // ------------------------------------------------------------------------------------
+        // bitmap helpers
+        // ------------------------------------------------------------------------------------
+
+        private static BitmapSource LoadJpeg(byte[] data, int width, int height, int orientation)
+        {
+            var image = new BitmapImage();
+            using (var stream = new MemoryStream(data, false))
+            {
+                image.BeginInit();
+                image.CacheOption = BitmapCacheOption.OnLoad;
+                image.CreateOptions = BitmapCreateOptions.PreservePixelFormat;
+                if (width > MaxDecodeEdge)
+                {
+                    if (width >= height)
+                        image.DecodePixelWidth = MaxDecodeEdge;
+                    else
+                        image.DecodePixelHeight = MaxDecodeEdge;
+                }
+                image.StreamSource = stream;
+                image.EndInit();
+            }
+            image.Freeze();
+            return ApplyOrientation(image, orientation);
+        }
+
+        private static BitmapSource FromRgb(byte[] rgb, int width, int height, int orientation)
+        {
+            int stride = width * 3;
+            if (rgb.Length < (long)stride * height)
+                throw new InvalidOperationException("RGB 像素数据长度不足。");
+
+            var source = BitmapSource.Create(width, height, 96, 96, PixelFormats.Rgb24, null, rgb, stride);
+            source.Freeze();
+            return ApplyOrientation(source, orientation);
+        }
+
+        private static BitmapSource LoadOriginal(string path, int orientation)
+        {
+            BitmapDecoder decoder;
+            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            {
+                decoder = BitmapDecoder.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+            }
+
+            if (decoder == null || decoder.Frames.Count == 0)
+                return null;
+
+            var frame = decoder.Frames[0];
+            if (frame.CanFreeze)
+                frame.Freeze();
+            return ApplyOrientation(frame, orientation);
+        }
+
+        /// <summary>
+        /// Applies the EXIF orientation (1-8); returns the source unchanged for 1 or unknown values.
+        /// </summary>
+        internal static BitmapSource ApplyOrientation(BitmapSource source, int orientation)
+        {
+            if (orientation <= 1 || orientation > 8)
+                return source;
+
+            Transform transform;
+            switch (orientation)
+            {
+                case 2: // mirror horizontal
+                    transform = new ScaleTransform(-1, 1);
+                    break;
+                case 3: // rotate 180
+                    transform = new RotateTransform(180);
+                    break;
+                case 4: // mirror vertical
+                    transform = new ScaleTransform(1, -1);
+                    break;
+                case 5: // mirror horizontal + rotate 270 CW (transpose)
+                    transform = new TransformGroup
+                    {
+                        Children = { new ScaleTransform(-1, 1), new RotateTransform(270) },
+                    };
+                    break;
+                case 6: // rotate 90 CW
+                    transform = new RotateTransform(90);
+                    break;
+                case 7: // mirror horizontal + rotate 90 CW (transverse)
+                    transform = new TransformGroup
+                    {
+                        Children = { new ScaleTransform(-1, 1), new RotateTransform(90) },
+                    };
+                    break;
+                case 8: // rotate 270 CW
+                    transform = new RotateTransform(270);
+                    break;
+                default:
+                    return source;
+            }
+
+            var transformed = new TransformedBitmap(source, transform);
+            transformed.Freeze();
+            return transformed;
+        }
+
+        // ------------------------------------------------------------------------------------
+        // EXIF panel
+        // ------------------------------------------------------------------------------------
+
+        private void BuildPanel(PreviewResult result)
+        {
+            _panelContent.Children.Clear();
+            var meta = result.Metadata;
+            if (meta == null)
+                return;
+
+            // Header
+            var title = Text(meta.FileName ?? Path.GetFileName(result.FilePath), 15.5, PrimaryBrush, FontWeights.SemiBold, wrap: true);
+            _panelContent.Children.Add(title);
+
+            var subtitleParts = new List<string>();
+            if (!string.IsNullOrEmpty(meta.FormatLabel))
+                subtitleParts.Add(meta.FormatLabel);
+            if (!string.IsNullOrEmpty(meta.FileSizeDisplay))
+                subtitleParts.Add(meta.FileSizeDisplay);
+            if (subtitleParts.Count > 0)
+            {
+                var subtitle = Text(string.Join("  ·  ", subtitleParts), 11.5, MutedBrush, wrap: true);
+                subtitle.Margin = new Thickness(0, 4, 0, 0);
+                _panelContent.Children.Add(subtitle);
+            }
+
+            // Key shooting parameters as chips
+            if (meta.HasShootingData)
+            {
+                var chips = new WrapPanel { Margin = new Thickness(0, 12, 0, 2) };
+                AddChip(chips, meta.Shutter, "快门");
+                AddChip(chips, meta.Aperture, "光圈");
+                AddChip(chips, meta.Iso, "ISO");
+                AddChip(chips, meta.Focal, "焦距");
+                AddChip(chips, meta.ExposureComp, "曝光补偿");
+                _panelContent.Children.Add(chips);
+            }
+
+            // Camera & lens
+            if (!string.IsNullOrEmpty(meta.CameraDisplay) || !string.IsNullOrEmpty(meta.LensDisplay))
+            {
+                var gear = new StackPanel { Margin = new Thickness(0, 10, 0, 0) };
+                if (!string.IsNullOrEmpty(meta.CameraDisplay))
+                    gear.Children.Add(Text(meta.CameraDisplay, 13.5, PrimaryBrush, FontWeights.Medium, wrap: true));
+                if (!string.IsNullOrEmpty(meta.LensDisplay))
+                {
+                    var lens = Text(meta.LensDisplay, 12, SecondaryBrush, wrap: true);
+                    lens.Margin = new Thickness(0, 2, 0, 0);
+                    gear.Children.Add(lens);
+                }
+                _panelContent.Children.Add(gear);
+            }
+            else if (!meta.HasShootingData)
+            {
+                var hint = Text("未找到 EXIF 拍摄信息", 12, MutedBrush, wrap: true);
+                hint.Margin = new Thickness(0, 14, 0, 0);
+                _panelContent.Children.Add(hint);
+            }
+
+            if (!string.IsNullOrEmpty(meta.Error))
+            {
+                var error = Text("EXIF 读取提示：" + meta.Error, 11.5, MutedBrush, wrap: true);
+                error.Margin = new Thickness(0, 10, 0, 0);
+                _panelContent.Children.Add(error);
+            }
+
+            // Curated sections
+            foreach (var section in meta.Sections)
+                AddSection(section);
+
+            // Preview source footnote
+            var sourceStack = new StackPanel();
+            sourceStack.Children.Add(Text("预览来源", 10.5, MutedBrush));
+            if (!string.IsNullOrEmpty(result.SourceLabel))
+            {
+                var label = Text(result.SourceLabel, 12, SecondaryBrush);
+                label.Margin = new Thickness(0, 2, 0, 0);
+                sourceStack.Children.Add(label);
+            }
+            if (!string.IsNullOrEmpty(result.SourceDetail))
+                sourceStack.Children.Add(Text(result.SourceDetail, 11.5, MutedBrush, wrap: true));
+            if (!string.IsNullOrEmpty(meta.RawInfo))
+                sourceStack.Children.Add(Text(meta.RawInfo, 11.5, MutedBrush, wrap: true));
+
+            _panelContent.Children.Add(new Border
+            {
+                Background = SubtleBrush,
+                CornerRadius = new CornerRadius(6),
+                Padding = new Thickness(10, 8, 10, 8),
+                Margin = new Thickness(0, 14, 0, 0),
+                Child = sourceStack,
+            });
+
+            // All tags (collapsible, built once)
+            if (meta.AllSections != null && meta.AllSections.Count > 0)
+            {
+                string collapsedLabel = "▸  全部 EXIF 标签（" + meta.AllTagCount + "）";
+                string expandedLabel = "▾  全部 EXIF 标签（" + meta.AllTagCount + "）";
+                var toggleLabel = Text(collapsedLabel, 12, SecondaryBrush, FontWeights.Medium);
+                var allStack = new StackPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 4, 0, 0) };
+                foreach (var section in meta.AllSections)
+                {
+                    var header = Text(section.Title, 10.5, MutedBrush, FontWeights.SemiBold, wrap: true);
+                    header.Margin = new Thickness(0, 10, 0, 2);
+                    allStack.Children.Add(header);
+                    foreach (var item in section.Items)
+                        allStack.Children.Add(BuildRow(item.Label, item.Value, 11, 118));
+                }
+
+                var toggle = new Border
+                {
+                    Background = Brushes.Transparent,
+                    Padding = new Thickness(0, 4, 0, 4),
+                    Margin = new Thickness(0, 10, 0, 0),
+                    Cursor = Cursors.Hand,
+                    Child = toggleLabel,
+                };
+                toggle.MouseLeftButtonUp += (sender, args) =>
+                {
+                    bool show = allStack.Visibility != Visibility.Visible;
+                    allStack.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+                    toggleLabel.Text = show ? expandedLabel : collapsedLabel;
+                    args.Handled = true;
+                };
+
+                _panelContent.Children.Add(toggle);
+                _panelContent.Children.Add(allStack);
+            }
+        }
+
+        private void AddChip(Panel parent, string value, string caption)
+        {
+            if (string.IsNullOrEmpty(value))
+                return;
+
+            var stack = new StackPanel();
+            stack.Children.Add(Text(value, 15, PrimaryBrush, FontWeights.SemiBold));
+            var captionText = Text(caption, 10, MutedBrush);
+            captionText.Margin = new Thickness(0, 1, 0, 0);
+            stack.Children.Add(captionText);
+
+            parent.Children.Add(new Border
+            {
+                Background = ChipBrush,
+                CornerRadius = new CornerRadius(6),
+                Padding = new Thickness(10, 6, 10, 6),
+                Margin = new Thickness(0, 0, 6, 6),
+                MinWidth = 58,
+                Child = stack,
+            });
+        }
+
+        private void AddSection(InfoSection section)
+        {
+            if (section == null || section.Items.Count == 0)
+                return;
+
+            var header = Text(section.Title, 11, MutedBrush, FontWeights.SemiBold, wrap: true);
+            header.Margin = new Thickness(0, 16, 0, 4);
+            _panelContent.Children.Add(header);
+
+            foreach (var item in section.Items)
+                _panelContent.Children.Add(BuildRow(item.Label, item.Value, 12, 86));
+        }
+
+        private Border BuildRow(string label, string value, double fontSize, double labelWidth)
+        {
+            var row = new Grid();
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(labelWidth) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            var labelText = Text(label, fontSize - 0.5, MutedBrush, wrap: true);
+            labelText.Margin = new Thickness(0, 5, 8, 5);
+            labelText.VerticalAlignment = VerticalAlignment.Top;
+
+            var valueText = Text(value, fontSize, PrimaryBrush, wrap: true);
+            valueText.Margin = new Thickness(0, 5, 0, 5);
+            valueText.VerticalAlignment = VerticalAlignment.Top;
+            Grid.SetColumn(valueText, 1);
+
+            row.Children.Add(labelText);
+            row.Children.Add(valueText);
+
+            return new Border
+            {
+                BorderBrush = RowLineBrush,
+                BorderThickness = new Thickness(0, 0, 0, 1),
+                Child = row,
+            };
+        }
+
+        // ------------------------------------------------------------------------------------
+        // small helpers
+        // ------------------------------------------------------------------------------------
+
+        private static SolidColorBrush Brush(byte a, byte r, byte g, byte b)
+        {
+            var brush = new SolidColorBrush(Color.FromArgb(a, r, g, b));
+            brush.Freeze();
+            return brush;
+        }
+
+        private static TextBlock Text(string text, double fontSize, Brush foreground, FontWeight? weight = null, bool wrap = false)
+        {
+            return new TextBlock
+            {
+                Text = text ?? string.Empty,
+                FontSize = fontSize,
+                Foreground = foreground,
+                FontFamily = UiFont,
+                FontWeight = weight ?? FontWeights.Normal,
+                TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+        }
+
+        public void Dispose()
+        {
+            if (_disposed)
+                return;
+            _disposed = true;
+
+            try
+            {
+                _image.Source = null;
+            }
+            catch
+            {
+                // ignored
+            }
+
+            try
+            {
+                _panelContent.Children.Clear();
+            }
+            catch
+            {
+                // ignored
+            }
+        }
+    }
+}

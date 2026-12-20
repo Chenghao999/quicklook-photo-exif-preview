@@ -1,0 +1,338 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+
+namespace PhotoExifPreview.Core
+{
+    public enum PreviewSourceKind
+    {
+        None = 0,
+        /// <summary>The UI decodes the original file through WIC (JPEG, PNG, TIFF, ...).</summary>
+        OriginalFile,
+        /// <summary>Full or preview-size JPEG embedded in the RAW file (JpgFromRaw / PreviewImage).</summary>
+        EmbeddedJpeg,
+        /// <summary>Camera thumbnail extracted by LibRaw.</summary>
+        LibRawThumbnail,
+        /// <summary>Sensor data developed by LibRaw (half size, camera white balance).</summary>
+        LibRawSensor,
+        /// <summary>Decoded by the bundled libheif.</summary>
+        HeifDecoded,
+    }
+
+    public sealed class PreviewResult
+    {
+        public string FilePath { get; set; }
+        public PhotoKind Kind { get; set; }
+        public PreviewSourceKind Source { get; set; }
+        public string SourceLabel { get; set; }
+        public string SourceDetail { get; set; }
+
+        /// <summary>JPEG bytes to show (embedded camera preview).</summary>
+        public byte[] JpegBytes { get; set; }
+        /// <summary>RGB24 pixels, top-down.</summary>
+        public byte[] RgbPixels { get; set; }
+        public int PixelWidth { get; set; }
+        public int PixelHeight { get; set; }
+
+        /// <summary>True when the UI should decode <see cref="FilePath"/> itself with WIC.</summary>
+        public bool IsOriginalFile { get; set; }
+        public int Orientation { get; set; } = 1;
+        public bool ApplyOrientation { get; set; }
+
+        /// <summary>Set when production of a preview failed.</summary>
+        public string ErrorMessage { get; set; }
+        /// <summary>Optional note (e.g. why the libheif path was skipped).</summary>
+        public string Warning { get; set; }
+        public long ElapsedMs { get; set; }
+        public PhotoMetadata Metadata { get; set; }
+
+        public bool HasPreview
+        {
+            get { return JpegBytes != null || RgbPixels != null || IsOriginalFile; }
+        }
+
+        public static PreviewResult Failure(string path, string message)
+        {
+            var kind = PhotoFormats.GetKind(path);
+            return new PreviewResult
+            {
+                FilePath = path,
+                Kind = kind,
+                Source = PreviewSourceKind.None,
+                ErrorMessage = message,
+                Metadata = new PhotoMetadata
+                {
+                    FilePath = path,
+                    FileName = Path.GetFileName(path),
+                    FormatLabel = PhotoFormats.DescribeKind(kind, path),
+                    IsRaw = kind == PhotoKind.Raw,
+                    Error = message,
+                },
+            };
+        }
+    }
+
+    /// <summary>
+    /// Chooses how to draw a photo, following lumen-raw's layered strategy:
+    ///
+    /// RAW:   camera embedded JPEG (JpgFromRaw, parsed directly, no native dependency)
+    ///        -> LibRaw embedded thumbnail
+    ///        -> LibRaw half-size sensor decode
+    /// HEIF:  bundled libheif -> WIC fallback (when Windows codecs are installed)
+    /// Other: original file decoded by WIC, EXIF panel on top.
+    /// </summary>
+    public static class PreviewPipeline
+    {
+        public static PreviewResult Build(string path)
+        {
+            var watch = Stopwatch.StartNew();
+            var kind = PhotoFormats.GetKind(path);
+
+            PhotoMetadata metadata;
+            try
+            {
+                metadata = ExifReader.Read(path);
+            }
+            catch (Exception ex)
+            {
+                metadata = new PhotoMetadata
+                {
+                    FilePath = path,
+                    FileName = Path.GetFileName(path),
+                    FormatLabel = PhotoFormats.DescribeKind(kind, path),
+                    IsRaw = kind == PhotoKind.Raw,
+                    Error = ex.Message,
+                };
+            }
+
+            var result = new PreviewResult
+            {
+                FilePath = path,
+                Kind = kind,
+                Metadata = metadata,
+                Orientation = metadata != null ? metadata.Orientation : 1,
+            };
+
+            try
+            {
+                switch (kind)
+                {
+                    case PhotoKind.Raw:
+                        BuildRaw(path, metadata, result);
+                        break;
+                    case PhotoKind.Heif:
+                    case PhotoKind.Avif:
+                        BuildHeif(path, metadata, result);
+                        break;
+                    default:
+                        BuildOriginal(metadata, result);
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                result.ErrorMessage = ex.Message;
+            }
+
+            watch.Stop();
+            result.ElapsedMs = watch.ElapsedMilliseconds;
+            return result;
+        }
+
+        private static void BuildRaw(string path, PhotoMetadata metadata, PreviewResult result)
+        {
+            // 1. Embedded camera JPEG, read straight from the TIFF IFD chain (ARW JpgFromRaw, CR2,
+            //    NEF, DNG, RAF, ...). This is also the working path for Sony A7 V (ILCE-7M5) files
+            //    that the bundled LibRaw 0.21 does not know.
+            var embedded = EmbeddedPreviewExtractor.TryExtract(path);
+            if (embedded != null && embedded.Data != null)
+            {
+                bool smallComparedToFull = metadata != null && metadata.HasDimensions &&
+                    (long)embedded.Width * embedded.Height < 0.5 * metadata.Width * metadata.Height;
+
+                result.Source = PreviewSourceKind.EmbeddedJpeg;
+                result.SourceLabel = "相机内嵌 JPEG";
+                result.SourceDetail = string.Format("{0} · {1} × {2}{3}",
+                    DescribeOrigin(embedded.Origin), embedded.Width, embedded.Height,
+                    smallComparedToFull ? " · 预览尺寸" : " · 全尺寸");
+                result.JpegBytes = embedded.Data;
+                result.PixelWidth = embedded.Width;
+                result.PixelHeight = embedded.Height;
+
+                // The embedded JPEG usually has no EXIF orientation of its own (e.g. Canon CR2 and
+                // Sony JpgFromRaw are stored in sensor orientation), so combine both tags the same
+                // way lumen-raw does: honour the preview's own tag, otherwise the RAW's orientation,
+                // ignoring a sideways tag when the preview is already upright.
+                int orientation = ResolveEmbeddedOrientation(
+                    JpegProbe.GetOrientation(embedded.Data),
+                    metadata != null ? metadata.Orientation : 1,
+                    embedded.Width, embedded.Height, metadata);
+                result.Orientation = orientation;
+                result.ApplyOrientation = orientation != 1;
+                return;
+            }
+
+            // 2. LibRaw: camera thumbnail, then sensor decode (half size).
+            string librawThumbError;
+            var thumb = LibRawDecoder.TryExtractThumbnail(path, out librawThumbError);
+            if (thumb != null)
+            {
+                result.Source = PreviewSourceKind.LibRawThumbnail;
+                result.SourceLabel = thumb.Source;
+                result.SourceDetail = thumb.Detail;
+                result.PixelWidth = thumb.Width;
+                result.PixelHeight = thumb.Height;
+                if (thumb.JpegBytes != null)
+                {
+                    result.JpegBytes = thumb.JpegBytes;
+                    int orientation = ResolveEmbeddedOrientation(
+                        JpegProbe.GetOrientation(thumb.JpegBytes),
+                        metadata != null ? metadata.Orientation : 1,
+                        thumb.Width, thumb.Height, metadata);
+                    result.Orientation = orientation;
+                    result.ApplyOrientation = orientation != 1;
+                }
+                else
+                {
+                    result.RgbPixels = thumb.RgbPixels;
+                    result.ApplyOrientation = false;
+                }
+                return;
+            }
+
+            string librawSensorError;
+            var decoded = LibRawDecoder.TryDecodeSensor(path, true, out librawSensorError);
+            if (decoded != null)
+            {
+                result.Source = PreviewSourceKind.LibRawSensor;
+                result.SourceLabel = decoded.Source;
+                result.SourceDetail = decoded.Detail;
+                result.RgbPixels = decoded.RgbPixels;
+                result.PixelWidth = decoded.Width;
+                result.PixelHeight = decoded.Height;
+                result.Orientation = 1;
+                result.ApplyOrientation = false;
+                return;
+            }
+
+            result.ErrorMessage = BuildRawErrorMessage(librawThumbError, librawSensorError);
+        }
+
+        private static void BuildHeif(string path, PhotoMetadata metadata, PreviewResult result)
+        {
+            string heifError;
+            var decoded = HeifDecoder.Decode(path, out heifError);
+            if (decoded != null)
+            {
+                result.Source = PreviewSourceKind.HeifDecoded;
+                result.SourceLabel = "libheif 解码";
+                result.SourceDetail = string.Format("{0} × {1} · HEVC/AV1", decoded.Width, decoded.Height);
+                result.RgbPixels = decoded.RgbPixels;
+                result.PixelWidth = decoded.Width;
+                result.PixelHeight = decoded.Height;
+                // libheif applies the container's irot/imir transforms itself.
+                result.Orientation = 1;
+                result.ApplyOrientation = false;
+                return;
+            }
+
+            // Fall back to the Windows Imaging Component (HEIF Image Extensions / HEVC codec).
+            result.Warning = heifError;
+            result.IsOriginalFile = true;
+            result.Source = PreviewSourceKind.OriginalFile;
+            result.SourceLabel = "系统 WIC 解码";
+            result.SourceDetail = metadata != null && metadata.FormatLabel != null ? metadata.FormatLabel : "HEIF";
+            result.Orientation = 1;
+            result.ApplyOrientation = false;
+        }
+
+        private static void BuildOriginal(PhotoMetadata metadata, PreviewResult result)
+        {
+            result.IsOriginalFile = true;
+            result.Source = PreviewSourceKind.OriginalFile;
+            result.SourceLabel = "原始文件解码";
+            result.SourceDetail = metadata != null && metadata.FormatLabel != null ? metadata.FormatLabel : "图像";
+            result.ApplyOrientation = result.Orientation > 1 && result.Orientation <= 8;
+            if (metadata != null)
+            {
+                result.PixelWidth = metadata.Width;
+                result.PixelHeight = metadata.Height;
+            }
+        }
+
+        /// <summary>
+        /// Decides how to rotate an embedded preview (same rules as lumen-raw's thumb_flip /
+        /// jpeg_view): the preview's own EXIF orientation wins; otherwise the RAW's orientation is
+        /// applied, unless the preview shape already matches the upright picture (some cameras
+        /// store the preview upright while still tagging the RAW as rotated).
+        /// </summary>
+        internal static int ResolveEmbeddedOrientation(int jpegOrientation, int rawOrientation,
+            int previewWidth, int previewHeight, PhotoMetadata metadata)
+        {
+            bool rawSideways = rawOrientation >= 5 && rawOrientation <= 8;
+            bool previewShapeKnown = previewWidth > 0 && previewHeight > 0 && previewWidth != previewHeight;
+            bool previewPortrait = previewHeight > previewWidth;
+
+            bool uprightPortrait;
+            bool uprightKnown = false;
+            if (metadata != null && metadata.HasDimensions && metadata.Width != metadata.Height)
+            {
+                int uprightWidth = rawSideways ? metadata.Height : metadata.Width;
+                int uprightHeight = rawSideways ? metadata.Width : metadata.Height;
+                uprightPortrait = uprightHeight > uprightWidth;
+                uprightKnown = true;
+            }
+            else
+            {
+                uprightPortrait = previewPortrait;
+            }
+
+            if (jpegOrientation >= 2 && jpegOrientation <= 8)
+            {
+                bool jpegSideways = jpegOrientation >= 5 && jpegOrientation <= 8;
+                if (jpegSideways && previewShapeKnown && uprightKnown && previewPortrait == uprightPortrait)
+                    return 1; // preview is already upright despite its sideways tag
+                return jpegOrientation;
+            }
+
+            if (rawOrientation >= 2 && rawOrientation <= 8)
+            {
+                if (rawSideways && previewShapeKnown && uprightKnown && previewPortrait == uprightPortrait)
+                    return 1; // preview is already upright
+                return rawOrientation;
+            }
+
+            return 1;
+        }
+
+        private static string DescribeOrigin(string origin)
+        {
+            switch (origin)
+            {
+                case "JpgFromRaw": return "JpgFromRaw";
+                case "PreviewImage": return "PreviewImage";
+                case "TIFF JPEG": return "TIFF JPEG Strip";
+                case "RAF JPEG": return "RAF JPEG";
+                default: return string.IsNullOrEmpty(origin) ? "内嵌 JPEG" : origin;
+            }
+        }
+
+        private static string BuildRawErrorMessage(string librawThumbError, string librawSensorError)
+        {
+            var message = "无法解码此 RAW 文件：未找到可用的内嵌 JPEG 预览";
+            bool hasLibraw = false;
+            if (!string.IsNullOrEmpty(librawThumbError) && !librawThumbError.Contains("仅在 Windows"))
+            {
+                // A real LibRaw failure (not just "not running on Windows").
+                hasLibraw = true;
+                message += "；" + librawThumbError;
+            }
+            if (!string.IsNullOrEmpty(librawSensorError) && !librawSensorError.Contains("仅在 Windows"))
+            {
+                if (!hasLibraw)
+                    message += "；" + librawSensorError;
+            }
+            return message;
+        }
+    }
+}

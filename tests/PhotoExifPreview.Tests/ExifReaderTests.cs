@@ -1,0 +1,91 @@
+using PhotoExifPreview.Core;
+using Xunit;
+
+namespace PhotoExifPreview.Tests;
+
+public class ExifReaderTests
+{
+    private static PhotoMetadata ReadFixture()
+    {
+        return ExifReader.Read(TestFixtures.FixturePath("sample-exif.jpg"));
+    }
+
+    [Fact]
+    public void ReadsKeyCameraFieldsFromExifJpeg()
+    {
+        var meta = ReadFixture();
+
+        Assert.Null(meta.Error);
+        Assert.Equal("Sony ILCE-7M5", meta.CameraDisplay);
+        Assert.Equal("Sony", meta.Make);
+        Assert.Equal("ILCE-7M5", meta.Model);
+        Assert.Equal("FE 70-200mm F4 Macro G OSS II", meta.LensDisplay);
+    }
+
+    [Fact]
+    public void FormatsShootingParameters()
+    {
+        var meta = ReadFixture();
+
+        Assert.Equal("1/250 s", meta.Shutter);
+        Assert.Equal("f/4", meta.Aperture);
+        Assert.Equal("ISO 100", meta.Iso);
+        Assert.Equal("200 mm", meta.Focal);
+        Assert.Equal("200 mm", meta.Focal35);
+        Assert.Equal("0 EV", meta.ExposureComp);
+        Assert.Equal(640, meta.Width);
+        Assert.Equal(480, meta.Height);
+        Assert.StartsWith("2026-11-29 16:48:57", meta.DateTimeDisplay);
+        Assert.Contains("UTC+08:00", meta.DateTimeDisplay);
+        Assert.Equal("sRGB", meta.ColorSpace);
+    }
+
+    [Fact]
+    public void BuildsCuratedSectionsWithLocalisedEnums()
+    {
+        var meta = ReadFixture();
+        var shooting = Assert.Single(meta.Sections, s => s.Title == "拍摄参数");
+        var values = shooting.Items.ToDictionary(i => i.Label, i => i.Value);
+
+        Assert.Equal("1/250 s", values["快门速度"]);
+        Assert.Equal("f/4", values["光圈"]);
+        Assert.Equal("ISO 100", values["ISO"]);
+        Assert.Equal("手动 (M)", values["曝光程序"]);
+        Assert.Equal("手动曝光", values["曝光模式"]);
+        Assert.Equal("多重测光（评价测光）", values["测光模式"]);
+        Assert.Equal("关闭（未闪光）", values["闪光灯"]);
+        Assert.Equal("自动白平衡", values["白平衡"]);
+
+        var gear = Assert.Single(meta.Sections, s => s.Title == "器材");
+        Assert.Contains(gear.Items, i => i.Label == "相机" && i.Value == "Sony ILCE-7M5");
+        Assert.Contains(gear.Items, i => i.Label == "镜头" && i.Value == "FE 70-200mm F4 Macro G OSS II");
+    }
+
+    [Fact]
+    public void IncludesAllRawTagDump()
+    {
+        var meta = ReadFixture();
+        Assert.True(meta.AllTagCount > 20);
+        Assert.NotEmpty(meta.AllSections);
+        Assert.All(meta.AllSections, section => Assert.NotEmpty(section.Items));
+    }
+
+    [Fact]
+    public void MissingOrUnreadableFileDoesNotThrow()
+    {
+        var meta = ExifReader.Read(Path.Combine(Path.GetTempPath(), "does-not-exist-" + Guid.NewGuid() + ".jpg"));
+        Assert.NotNull(meta);
+        Assert.NotNull(meta.Error);
+    }
+
+    [Fact]
+    public void ImageWithoutExifHasDimensionsButNoShootingData()
+    {
+        var meta = ExifReader.Read(TestFixtures.FixturePath("small.jpg"));
+        Assert.Null(meta.Error);
+        Assert.Equal(160, meta.Width);
+        Assert.Equal(120, meta.Height);
+        Assert.False(meta.HasShootingData);
+        Assert.DoesNotContain(meta.Sections, s => s.Title == "拍摄参数");
+    }
+}

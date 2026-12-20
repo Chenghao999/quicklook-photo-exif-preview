@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <TargetFramework>net462</TargetFramework>
+    <RootNamespace>QuickLook.Plugin.PhotoExifPreview</RootNamespace>
+    <AssemblyName>QuickLook.Plugin.PhotoExifPreview</AssemblyName>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Version>1.0.0</Version>
+    <Product>QuickLook Photo EXIF Preview</Product>
+    <Company>Chenghao Li</Company>
+    <Description>Photo + RAW preview with full EXIF info for QuickLook (Windows). Sony ARW (A7 V / ILCE-7M5) first.</Description>
+    <Copyright>Copyright © 2026 Chenghao Li</Copyright>
+    <NeutralLanguage>zh-CN</NeutralLanguage>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
+    <NoWarn>$(NoWarn);CS1591;NU1701</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- QuickLook.Common is provided by the host QuickLook.exe: compile against it, never ship it. -->
+    <PackageReference Include="QuickLook.Common" Version="4.6.0" ExcludeAssets="runtime" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <!-- Native runtimes are copied explicitly below into libraw/ and libheif/. -->
+    <PackageReference Include="Sdcb.LibRaw.runtime.win64" Version="0.21.1" ExcludeAssets="all" GeneratePathProperty="true" />
+    <PackageReference Include="LibHeif.Native.Runtime" Version="1.20.2" ExcludeAssets="all" GeneratePathProperty="true" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PhotoExifPreview.Core\PhotoExifPreview.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- LibRaw 0.21.1 (x64). raw_r.dll is shipped as libraw.dll so that Sdcb.LibRaw's
+         DllImport("libraw.dll") binds to the module loaded by LibRawNative.EnsureLoaded. -->
+    <None Include="$(PkgSdcb_LibRaw_runtime_win64)\runtimes\win-x64\native\jpeg8.dll" Link="libraw\jpeg8.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="$(PkgSdcb_LibRaw_runtime_win64)\runtimes\win-x64\native\lcms2.dll" Link="libraw\lcms2.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="$(PkgSdcb_LibRaw_runtime_win64)\runtimes\win-x64\native\zlib1.dll" Link="libraw\zlib1.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="$(PkgSdcb_LibRaw_runtime_win64)\runtimes\win-x64\native\raw_r.dll" Link="libraw\libraw.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <!-- libheif 1.20.2 with libde265 + dav1d/libaom built in (HEIC/HEIF/AVIF). -->
+    <None Include="$(PkgLibHeif_Native_Runtime)\runtimes\win-x64\native\libheif.dll" Link="libheif\libheif.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
+</Project>
