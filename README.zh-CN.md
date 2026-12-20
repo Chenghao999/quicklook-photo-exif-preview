@@ -101,6 +101,28 @@
 | 标准图片 | JPEG / PNG / TIFF | JPEG / PNG / TIFF / BMP / GIF / WebP / **HEIC / HEIF / AVIF** |
 | 定位 | 完整的 RAW 编辑器 | QuickLook 快速预览 + EXIF 查看器（只读、快） |
 
+## 多语言与 QuickLook 覆盖范围
+
+### 界面语言
+
+| 软件 | 界面语言 |
+| --- | --- |
+| **QuickLook 4.6.0**（宿主） | 29 种语言：العربية、Català、Deutsch、Ελληνικά、English、Español、Français、עברית、हिन्दी、Magyar、Indonesia、Italiano、日本語、한국어、मराठी、Norsk bokmål、Nederlands、Polski、Português (Brasil)、Português (Portugal)、Română、Русский、Slovenčina、Svenska、Türkçe、Українська、Tiếng Việt、简体中文、繁體中文 |
+| **本插件**（v1.1.0） | **简体中文** 与 **English**——根据 Windows 显示语言自动选择（`zh-*` → 简体中文，其余语言 → English）。覆盖查看面板、参数卡片、EXIF 分组标题、枚举值（曝光程序、测光、闪光灯、白平衡…）、预览来源说明与错误提示。文档：[English](README.md) / [简体中文](README.zh-CN.md)。 |
+
+欢迎为插件补充更多界面语言——需要翻译的字符串是 `ExifReader.cs`、`PreviewPipeline.cs`、`PhotoPreviewPanel.cs` 与两个解码器里的一小组 `Pick(zh, en)` 文本，添加一种语言就是一个很小的 Pull Request。
+
+### QuickLook 支持什么 vs. 本插件增加了什么
+
+| 方面 | QuickLook 4.6.0 自带 | 本插件 |
+| --- | --- | --- |
+| 非照片文件 | 文本/代码、Markdown、CSV、PDF、Office 文档、压缩包、字体、视频/音频、邮件、证书、PE/ELF，以及 60+ 社区插件… | 不接管（仍由 QuickLook 自带插件处理） |
+| 照片与 RAW 预览 | 自带 Image Viewer（WIC / ImageMagick / Magick.NET，依赖其内置的 LibRaw/exiv2），以及 SVG、PSD、HDR、EXR、JPEG 2000、JXL、JXR、DICOM、APNG/动图 GIF/WebP… | 接管照片格式（优先级 20 > ImageViewer 0）：JPEG、PNG、TIFF、BMP、GIF、WebP、HEIC/HEIF、AVIF 与相机 RAW——采用「相机内嵌 JPEG 优先」策略，HEIC/AVIF 由内置 libheif 解码 |
+| EXIF 信息 | 没有专门的 EXIF 面板（仅用于方向和缩略图） | 完整 EXIF 面板：关键参数卡片、分组明细、GPS、厂商注释、全部标签 |
+| 新机型 RAW（Sony A7 V / A7M5） | 取决于 ImageViewer 内置 LibRaw 版本 | 直接读取 TIFF IFD 的 `JpgFromRaw`，显示 14-bit 位深与 Sony RAW 压缩类型，有损 *Compressed RAW 2* 也能全尺寸预览 |
+| 16-bit 线性 RGB DNG | — | 内置 `LinearDngReader`（LUMEN RAW 导出等，支持 `ColorMatrix1` 宽色域转换） |
+| 多语言 | 29 种界面语言 | 简体中文 + English（跟随 Windows 显示语言） |
+
 ## 安装
 
 1. 打开 [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases)，下载 `QuickLook.Plugin.PhotoExifPreview-1.1.0.qlplugin`。

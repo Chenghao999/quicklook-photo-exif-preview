@@ -102,6 +102,28 @@ The orientation rules mirror lumen-raw's `thumb_flip` / `already_upright`: the e
 | Standard images | JPEG / PNG / TIFF | JPEG / PNG / TIFF / BMP / GIF / WebP / **HEIC / HEIF / AVIF** |
 | Purpose | Full RAW editor | Quick Look preview + EXIF viewer (read-only, fast) |
 
+## Languages and what QuickLook covers
+
+### UI languages
+
+| Software | UI languages |
+| --- | --- |
+| **QuickLook 4.6.0** (host) | 29 languages: العربية, Català, Deutsch, Ελληνικά, English, Español, Français, עברית, हिन्दी, Magyar, Indonesia, Italiano, 日本語, 한국어, मराठी, Norsk bokmål, Nederlands, Polski, Português (Brasil), Português (Portugal), Română, Русский, Slovenčina, Svenska, Türkçe, Українська, Tiếng Việt, 简体中文, 繁體中文 |
+| **This plugin** (v1.1.0) | **English** and **简体中文 (Simplified Chinese)** — chosen automatically from the Windows display language (`zh-*` → 简体中文, every other language → English). This covers the viewer panel, chips, EXIF headings, enumerated EXIF values (exposure program, metering, flash, white balance…), preview-source labels and error messages. Documentation: [English](README.md) / [简体中文](README.zh-CN.md). |
+
+More plugin UI languages are welcome — the strings are a small set of `Pick(zh, en)` pairs in `ExifReader.cs`, `PreviewPipeline.cs`, `PhotoPreviewPanel.cs` and the two decoders, so adding a language is a compact pull request.
+
+### What QuickLook supports vs. what this plugin adds
+
+| Area | QuickLook 4.6.0 built-in | This plugin |
+| --- | --- | --- |
+| Non-photo files | Text/code, Markdown, CSV, PDF, Office documents, archives, fonts, video & audio, email, certificates, PE/ELF, 60+ community plugins… | Not touched (left to QuickLook's own plugins) |
+| Photo & RAW preview | Built-in Image Viewer (WIC / ImageMagick / Magick.NET — depends on its bundled LibRaw/exiv2), SVG, PSD, HDR, EXR, JPEG 2000, JXL, JXR, DICOM, APNG/animated GIF/WebP… | Takes over photo formats (priority 20 > ImageViewer 0): JPEG, PNG, TIFF, BMP, GIF, WebP, HEIC/HEIF, AVIF and camera RAW — with the embedded-camera-JPEG-first strategy and bundled libheif for HEIC/AVIF |
+| EXIF data | No dedicated EXIF panel (only used for orientation/thumbnail) | Full EXIF panel: key chips, grouped sections, GPS, maker notes, all tags |
+| New-camera RAW (Sony A7 V / A7M5) | Depends on the ImageViewer's bundled LibRaw version | Direct TIFF IFD `JpgFromRaw` extraction, 14-bit info, Sony RAW compression type, full-size preview for *Compressed RAW 2* |
+| 16-bit linear RGB DNG | — | Built-in `LinearDngReader` (LUMEN RAW exports and similar, with `ColorMatrix1` conversion) |
+| Languages | 29 UI languages | English + 简体中文 (follows the Windows display language) |
+
 ## Installation
 
 1. Open [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases) and download `QuickLook.Plugin.PhotoExifPreview-1.1.0.qlplugin`.
