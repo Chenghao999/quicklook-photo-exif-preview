@@ -129,6 +129,27 @@ public class PreviewPipelineTests : IDisposable
         Assert.Equal((byte)255, result.RgbPixels[2]);
     }
 
+    [Fact]
+    public void EnglishSourceLabelsAreUsedWhenEnglishIsRequested()
+    {
+        var arwFile = TestFixtures.BuildArwLikeFile(out _);
+        var arwPath = WriteTemp("english.ARW", arwFile);
+        var raw = PreviewPipeline.Build(arwPath, UiLanguage.English);
+        Assert.Equal("Camera embedded JPEG", raw.SourceLabel);
+        Assert.Contains("full size", raw.SourceDetail);
+
+        var rgb = new ushort[] { 16384, 32768, 65535 };
+        var dngPath = WriteTemp("english-linear.dng",
+            TestFixtures.BuildLinearDng(rgb, 1, 1, rowsPerStrip: 1, predictor: 1));
+        var linear = PreviewPipeline.Build(dngPath, UiLanguage.English);
+        Assert.Equal("16-bit linear DNG", linear.SourceLabel);
+        Assert.Contains("16-bit RGB", linear.SourceDetail);
+
+        var jpeg = PreviewPipeline.Build(TestFixtures.FixturePath("sample-exif.jpg"), UiLanguage.English);
+        Assert.Equal("Original file", jpeg.SourceLabel);
+        Assert.Contains(jpeg.Metadata.Sections, s => s.Title == "Shooting");
+    }
+
     // --- orientation resolution (same rules as lumen-raw) ---------------------------------
 
     [Fact]

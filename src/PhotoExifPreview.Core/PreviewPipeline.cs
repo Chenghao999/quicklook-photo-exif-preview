@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using L = PhotoExifPreview.Core.Localized;
 
 namespace PhotoExifPreview.Core
 {
@@ -28,6 +29,7 @@ namespace PhotoExifPreview.Core
         public PreviewSourceKind Source { get; set; }
         public string SourceLabel { get; set; }
         public string SourceDetail { get; set; }
+        public UiLanguage Language { get; set; }
 
         /// <summary>JPEG bytes to show (embedded camera preview).</summary>
         public byte[] JpegBytes { get; set; }
@@ -43,7 +45,7 @@ namespace PhotoExifPreview.Core
 
         /// <summary>Set when production of a preview failed.</summary>
         public string ErrorMessage { get; set; }
-        /// <summary>Optional note (e.g. why the libheif path was skipped).</summary>
+        /// <summary>Optional note (e.g. why LibRaw / libheif was unavailable).</summary>
         public string Warning { get; set; }
         public long ElapsedMs { get; set; }
         public PhotoMetadata Metadata { get; set; }
@@ -78,14 +80,16 @@ namespace PhotoExifPreview.Core
     /// Chooses how to draw a photo, following lumen-raw's layered strategy:
     ///
     /// RAW:   camera embedded JPEG (JpgFromRaw, parsed directly, no native dependency)
+    ///        -> 16-bit linear RGB DNG reader
     ///        -> LibRaw embedded thumbnail
     ///        -> LibRaw half-size sensor decode
+    ///        -> Windows WIC / RAW Image Extension fallback
     /// HEIF:  bundled libheif -> WIC fallback (when Windows codecs are installed)
     /// Other: original file decoded by WIC, EXIF panel on top.
     /// </summary>
     public static class PreviewPipeline
     {
-        public static PreviewResult Build(string path)
+        public static PreviewResult Build(string path, UiLanguage language = UiLanguage.Chinese)
         {
             var watch = Stopwatch.StartNew();
             var kind = PhotoFormats.GetKind(path);
@@ -93,7 +97,7 @@ namespace PhotoExifPreview.Core
             PhotoMetadata metadata;
             try
             {
-                metadata = ExifReader.Read(path);
+                metadata = ExifReader.Read(path, language);
             }
             catch (Exception ex)
             {
@@ -111,6 +115,7 @@ namespace PhotoExifPreview.Core
             {
                 FilePath = path,
                 Kind = kind,
+                Language = language,
                 Metadata = metadata,
                 Orientation = metadata != null ? metadata.Orientation : 1,
             };
@@ -120,14 +125,14 @@ namespace PhotoExifPreview.Core
                 switch (kind)
                 {
                     case PhotoKind.Raw:
-                        BuildRaw(path, metadata, result);
+                        BuildRaw(path, metadata, result, language);
                         break;
                     case PhotoKind.Heif:
                     case PhotoKind.Avif:
-                        BuildHeif(path, metadata, result);
+                        BuildHeif(path, metadata, result, language);
                         break;
                     default:
-                        BuildOriginal(metadata, result);
+                        BuildOriginal(metadata, result, language);
                         break;
                 }
             }
@@ -141,7 +146,7 @@ namespace PhotoExifPreview.Core
             return result;
         }
 
-        private static void BuildRaw(string path, PhotoMetadata metadata, PreviewResult result)
+        private static void BuildRaw(string path, PhotoMetadata metadata, PreviewResult result, UiLanguage lang)
         {
             // 1. Embedded camera JPEG, read straight from the TIFF IFD chain (ARW JpgFromRaw, CR2,
             //    NEF, DNG, RAF, ...). This is also the working path for Sony A7 V (ILCE-7M5) files
@@ -153,10 +158,12 @@ namespace PhotoExifPreview.Core
                     (long)embedded.Width * embedded.Height < 0.5 * metadata.Width * metadata.Height;
 
                 result.Source = PreviewSourceKind.EmbeddedJpeg;
-                result.SourceLabel = "相机内嵌 JPEG";
+                result.SourceLabel = L.Pick(lang, "相机内嵌 JPEG", "Camera embedded JPEG");
                 result.SourceDetail = string.Format("{0} · {1} × {2}{3}",
                     DescribeOrigin(embedded.Origin), embedded.Width, embedded.Height,
-                    smallComparedToFull ? " · 预览尺寸" : " · 全尺寸");
+                    smallComparedToFull
+                        ? L.Pick(lang, " · 预览尺寸", " · preview size")
+                        : L.Pick(lang, " · 全尺寸", " · full size"));
                 result.JpegBytes = embedded.Data;
                 result.PixelWidth = embedded.Width;
                 result.PixelHeight = embedded.Height;
@@ -183,12 +190,14 @@ namespace PhotoExifPreview.Core
                 if (linear != null)
                 {
                     result.Source = PreviewSourceKind.LinearDng;
-                    result.SourceLabel = "16-bit 线性 DNG";
+                    result.SourceLabel = L.Pick(lang, "16-bit 线性 DNG", "16-bit linear DNG");
                     var detail = string.Format("{0} × {1} · 16-bit RGB → sRGB", linear.SourceWidth, linear.SourceHeight);
                     if (linear.ConvertedPrimaries)
-                        detail += " · 按 ColorMatrix1 转换到 sRGB";
+                        detail += L.Pick(lang, " · 按 ColorMatrix1 转换到 sRGB", " · ColorMatrix1 → sRGB");
                     if (linear.Downscaled)
-                        detail += string.Format(" · 预览 {0} × {1}", linear.Width, linear.Height);
+                        detail += L.Pick(lang,
+                            string.Format(" · 预览 {0} × {1}", linear.Width, linear.Height),
+                            string.Format(" · preview {0} × {1}", linear.Width, linear.Height));
                     result.SourceDetail = detail;
                     result.RgbPixels = linear.RgbPixels;
                     result.PixelWidth = linear.Width;
@@ -201,7 +210,7 @@ namespace PhotoExifPreview.Core
 
             // 2. LibRaw: camera thumbnail, then sensor decode (half size).
             string librawThumbError;
-            var thumb = LibRawDecoder.TryExtractThumbnail(path, out librawThumbError);
+            var thumb = LibRawDecoder.TryExtractThumbnail(path, lang, out librawThumbError);
             if (thumb != null)
             {
                 result.Source = PreviewSourceKind.LibRawThumbnail;
@@ -228,7 +237,7 @@ namespace PhotoExifPreview.Core
             }
 
             string librawSensorError;
-            var decoded = LibRawDecoder.TryDecodeSensor(path, true, out librawSensorError);
+            var decoded = LibRawDecoder.TryDecodeSensor(path, true, lang, out librawSensorError);
             if (decoded != null)
             {
                 result.Source = PreviewSourceKind.LibRawSensor;
@@ -244,23 +253,23 @@ namespace PhotoExifPreview.Core
 
             // 3. Last resort: let the host WIC try the original file. This covers systems with the
             //    Microsoft Raw Image Extension installed and RAW files that are TIFF-readable.
-            result.Warning = BuildRawErrorMessage(librawThumbError, librawSensorError);
+            result.Warning = BuildRawErrorMessage(librawThumbError, librawSensorError, lang);
             result.IsOriginalFile = true;
             result.Source = PreviewSourceKind.OriginalFile;
-            result.SourceLabel = "系统 WIC / RAW 扩展（回退）";
+            result.SourceLabel = L.Pick(lang, "系统 WIC / RAW 扩展（回退）", "System WIC / RAW extension (fallback)");
             result.SourceDetail = metadata != null && metadata.FormatLabel != null ? metadata.FormatLabel : "RAW";
             result.Orientation = 1;
             result.ApplyOrientation = false;
         }
 
-        private static void BuildHeif(string path, PhotoMetadata metadata, PreviewResult result)
+        private static void BuildHeif(string path, PhotoMetadata metadata, PreviewResult result, UiLanguage lang)
         {
             string heifError;
-            var decoded = HeifDecoder.Decode(path, out heifError);
+            var decoded = HeifDecoder.Decode(path, lang, out heifError);
             if (decoded != null)
             {
                 result.Source = PreviewSourceKind.HeifDecoded;
-                result.SourceLabel = "libheif 解码";
+                result.SourceLabel = L.Pick(lang, "libheif 解码", "libheif decode");
                 result.SourceDetail = string.Format("{0} × {1} · HEVC/AV1", decoded.Width, decoded.Height);
                 result.RgbPixels = decoded.RgbPixels;
                 result.PixelWidth = decoded.Width;
@@ -275,18 +284,18 @@ namespace PhotoExifPreview.Core
             result.Warning = heifError;
             result.IsOriginalFile = true;
             result.Source = PreviewSourceKind.OriginalFile;
-            result.SourceLabel = "系统 WIC 解码";
+            result.SourceLabel = L.Pick(lang, "系统 WIC 解码", "System WIC decode");
             result.SourceDetail = metadata != null && metadata.FormatLabel != null ? metadata.FormatLabel : "HEIF";
             result.Orientation = 1;
             result.ApplyOrientation = false;
         }
 
-        private static void BuildOriginal(PhotoMetadata metadata, PreviewResult result)
+        private static void BuildOriginal(PhotoMetadata metadata, PreviewResult result, UiLanguage lang)
         {
             result.IsOriginalFile = true;
             result.Source = PreviewSourceKind.OriginalFile;
-            result.SourceLabel = "原始文件解码";
-            result.SourceDetail = metadata != null && metadata.FormatLabel != null ? metadata.FormatLabel : "图像";
+            result.SourceLabel = L.Pick(lang, "原始文件解码", "Original file");
+            result.SourceDetail = metadata != null && metadata.FormatLabel != null ? metadata.FormatLabel : L.Pick(lang, "图像", "Image");
             result.ApplyOrientation = result.Orientation > 1 && result.Orientation <= 8;
             if (metadata != null)
             {
@@ -348,26 +357,33 @@ namespace PhotoExifPreview.Core
                 case "PreviewImage": return "PreviewImage";
                 case "TIFF JPEG": return "TIFF JPEG Strip";
                 case "RAF JPEG": return "RAF JPEG";
-                default: return string.IsNullOrEmpty(origin) ? "内嵌 JPEG" : origin;
+                default: return string.IsNullOrEmpty(origin) ? "embedded JPEG" : origin;
             }
         }
 
-        private static string BuildRawErrorMessage(string librawThumbError, string librawSensorError)
+        private static string BuildRawErrorMessage(string librawThumbError, string librawSensorError, UiLanguage lang)
         {
-            var message = "无法解码此 RAW 文件：未找到可用的内嵌 JPEG 预览";
+            var message = L.Pick(lang,
+                "无法解码此 RAW 文件：未找到可用的内嵌 JPEG 预览",
+                "Cannot decode this RAW file: no usable embedded JPEG preview was found");
             bool hasLibraw = false;
-            if (!string.IsNullOrEmpty(librawThumbError) && !librawThumbError.Contains("仅在 Windows"))
+            if (IsRealLibRawError(librawThumbError))
             {
-                // A real LibRaw failure (not just "not running on Windows").
                 hasLibraw = true;
-                message += "；" + librawThumbError;
+                message += L.Pick(lang, "；", "; ") + librawThumbError;
             }
-            if (!string.IsNullOrEmpty(librawSensorError) && !librawSensorError.Contains("仅在 Windows"))
-            {
-                if (!hasLibraw)
-                    message += "；" + librawSensorError;
-            }
+            if (IsRealLibRawError(librawSensorError) && !hasLibraw)
+                message += L.Pick(lang, "；", "; ") + librawSensorError;
             return message;
+        }
+
+        private static bool IsRealLibRawError(string error)
+        {
+            if (string.IsNullOrEmpty(error))
+                return false;
+            // "Windows only" / "仅在 Windows 上可用" is not a LibRaw failure.
+            return error.IndexOf("仅在 Windows", StringComparison.Ordinal) < 0 &&
+                   error.IndexOf("Windows only", StringComparison.OrdinalIgnoreCase) < 0;
         }
     }
 }

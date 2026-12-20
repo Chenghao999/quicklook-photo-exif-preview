@@ -1,5 +1,6 @@
 using System.Text;
 using PhotoExifPreview.Core;
+using L = PhotoExifPreview.Core.Localized;
 
 namespace PhotoExifPreview.Cli;
 
@@ -7,7 +8,7 @@ namespace PhotoExifPreview.Cli;
 /// Console verifier for the preview + EXIF pipeline (works on macOS, Linux and Windows for
 /// everything except the Windows-only LibRaw/libheif native decoders).
 ///
-///   photoexif &lt;photo&gt; [--out-dir DIR] [--all-tags] [--no-preview-file]
+///   photoexif &lt;photo&gt; [--out-dir DIR] [--all-tags] [--lang zh|en] [--no-preview-file]
 /// </summary>
 internal static class Program
 {
@@ -25,6 +26,7 @@ internal static class Program
         string outDir = null;
         bool allTags = false;
         bool writePreview = true;
+        var language = UiLanguage.Chinese;
 
         for (int i = 0; i < args.Length; i++)
         {
@@ -39,6 +41,10 @@ internal static class Program
                 case "--no-preview-file":
                     writePreview = false;
                     break;
+                case "--lang":
+                    var value = i + 1 < args.Length ? args[++i] : string.Empty;
+                    language = value.StartsWith("en", StringComparison.OrdinalIgnoreCase) ? UiLanguage.English : UiLanguage.Chinese;
+                    break;
                 default:
                     if (path == null)
                         path = args[i];
@@ -46,74 +52,77 @@ internal static class Program
             }
         }
 
+        string T(string zh, string en) => L.Pick(language, zh, en);
+
         if (path == null || !File.Exists(path))
         {
-            Console.Error.WriteLine("找不到文件：" + path);
+            Console.Error.WriteLine(T("找不到文件：", "File not found: ") + path);
             return 2;
         }
 
         PreviewResult result;
         try
         {
-            result = PreviewPipeline.Build(path);
+            result = PreviewPipeline.Build(path, language);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine("预览流程异常：" + ex);
+            Console.Error.WriteLine(T("预览流程异常：", "Preview pipeline error: ") + ex);
             return 3;
         }
 
         var report = new StringBuilder();
-        report.AppendLine("文件        : " + Path.GetFileName(path));
-        report.AppendLine("格式        : " + PhotoFormats.DescribeKind(result.Kind, path));
-        report.AppendLine("耗时        : " + result.ElapsedMs + " ms");
+        report.AppendLine(Pad(T("文件", "File")) + ": " + Path.GetFileName(path));
+        report.AppendLine(Pad(T("格式", "Format")) + ": " + PhotoFormats.DescribeKind(result.Kind, path));
+        report.AppendLine(Pad(T("耗时", "Elapsed")) + ": " + result.ElapsedMs + " ms");
         if (result.ErrorMessage != null)
-            report.AppendLine("预览失败    : " + result.ErrorMessage);
+            report.AppendLine(Pad(T("预览失败", "Preview failed")) + ": " + result.ErrorMessage);
         else
         {
-            report.AppendLine("预览来源    : " + result.SourceLabel + " (" + result.Source + ")");
-            report.AppendLine("来源详情    : " + result.SourceDetail);
-            report.AppendLine("预览像素    : " + result.PixelWidth + " × " + result.PixelHeight +
-                              (result.ApplyOrientation ? " · 应用方向 " + result.Orientation : string.Empty));
+            report.AppendLine(Pad(T("预览来源", "Source")) + ": " + result.SourceLabel + " (" + result.Source + ")");
+            report.AppendLine(Pad(T("来源详情", "Detail")) + ": " + result.SourceDetail);
+            report.AppendLine(Pad(T("预览像素", "Preview pixels")) + ": " + result.PixelWidth + " × " + result.PixelHeight +
+                              (result.ApplyOrientation ? T(" · 应用方向 ", " · apply orientation ") + result.Orientation : string.Empty));
             if (result.JpegBytes != null)
-                report.AppendLine("JPEG 字节数 : " + result.JpegBytes.Length);
+                report.AppendLine(Pad(T("JPEG 字节数", "JPEG bytes")) + ": " + result.JpegBytes.Length);
             if (result.RgbPixels != null)
-                report.AppendLine("RGB 字节数  : " + result.RgbPixels.Length);
+                report.AppendLine(Pad(T("RGB 字节数", "RGB bytes")) + ": " + result.RgbPixels.Length);
             if (result.IsOriginalFile)
-                report.AppendLine("显示方式    : 由界面直接解码原始文件 (WIC)");
+                report.AppendLine(Pad(T("显示方式", "Display")) + ": " + T("由界面直接解码原始文件 (WIC)", "original file decoded by the UI (WIC)"));
         }
         if (result.Warning != null)
-            report.AppendLine("提示        : " + result.Warning);
+            report.AppendLine(Pad(T("提示", "Note")) + ": " + result.Warning);
 
         var meta = result.Metadata;
         report.AppendLine();
-        report.AppendLine("=== 拍摄参数速览 ===");
-        report.AppendLine("相机        : " + meta.CameraDisplay);
-        report.AppendLine("镜头        : " + meta.LensDisplay);
-        report.AppendLine("快门        : " + meta.Shutter);
-        report.AppendLine("光圈        : " + meta.Aperture);
-        report.AppendLine("ISO         : " + meta.Iso);
-        report.AppendLine("焦距        : " + meta.Focal + (meta.Focal35 != null ? " (等效 " + meta.Focal35 + ")" : string.Empty));
-        report.AppendLine("曝光补偿    : " + meta.ExposureComp);
-        report.AppendLine("拍摄时间    : " + meta.DateTimeDisplay);
-        report.AppendLine("尺寸        : " + meta.DimensionsDisplay);
-        report.AppendLine("RAW 信息    : " + meta.RawInfo);
-        report.AppendLine("色彩空间    : " + meta.ColorSpace);
+        report.AppendLine("=== " + T("拍摄参数速览", "Shooting summary") + " ===");
+        report.AppendLine(Pad(T("相机", "Camera")) + ": " + meta.CameraDisplay);
+        report.AppendLine(Pad(T("镜头", "Lens")) + ": " + meta.LensDisplay);
+        report.AppendLine(Pad(T("快门", "Shutter")) + ": " + meta.Shutter);
+        report.AppendLine(Pad(T("光圈", "Aperture")) + ": " + meta.Aperture);
+        report.AppendLine(Pad(T("ISO", "ISO")) + ": " + meta.Iso);
+        report.AppendLine(Pad(T("焦距", "Focal")) + ": " + meta.Focal +
+                              (meta.Focal35 != null ? T(" (等效 ", " (35mm eq. ") + meta.Focal35 + ")" : string.Empty));
+        report.AppendLine(Pad(T("曝光补偿", "Exposure comp.")) + ": " + meta.ExposureComp);
+        report.AppendLine(Pad(T("拍摄时间", "Date taken")) + ": " + meta.DateTimeDisplay);
+        report.AppendLine(Pad(T("尺寸", "Dimensions")) + ": " + meta.DimensionsDisplay);
+        report.AppendLine(Pad(T("RAW 信息", "RAW info")) + ": " + meta.RawInfo);
+        report.AppendLine(Pad(T("色彩空间", "Color space")) + ": " + meta.ColorSpace);
         if (meta.Error != null)
-            report.AppendLine("EXIF 错误   : " + meta.Error);
+            report.AppendLine(Pad(T("EXIF 错误", "EXIF error")) + ": " + meta.Error);
 
         foreach (var section in meta.Sections)
         {
             report.AppendLine();
             report.AppendLine("=== " + section.Title + " ===");
             foreach (var item in section.Items)
-                report.AppendLine(item.Label.PadRight(12) + ": " + item.Value);
+                report.AppendLine(item.Label.PadRight(14) + ": " + item.Value);
         }
 
         if (allTags)
         {
             report.AppendLine();
-            report.AppendLine("=== 全部 EXIF 标签 (" + meta.AllTagCount + ") ===");
+            report.AppendLine("=== " + T("全部 EXIF 标签", "All EXIF tags") + " (" + meta.AllTagCount + ") ===");
             foreach (var section in meta.AllSections)
             {
                 report.AppendLine("[" + section.Title + "]");
@@ -134,30 +143,38 @@ internal static class Program
                 {
                     var jpegPath = Path.Combine(outDir, "preview.jpg");
                     File.WriteAllBytes(jpegPath, result.JpegBytes);
-                    Console.WriteLine("已写出预览：" + jpegPath);
+                    Console.WriteLine(T("已写出预览：", "Preview written: ") + jpegPath);
                 }
                 else if (result.RgbPixels != null && result.PixelWidth > 0 && result.PixelHeight > 0)
                 {
                     var bmpPath = Path.Combine(outDir, "preview.bmp");
                     WriteBmp24(bmpPath, result.RgbPixels, result.PixelWidth, result.PixelHeight);
-                    Console.WriteLine("已写出预览：" + bmpPath);
+                    Console.WriteLine(T("已写出预览：", "Preview written: ") + bmpPath);
                 }
             }
 
             var reportPath = Path.Combine(outDir, "report.txt");
             File.WriteAllText(reportPath, report.ToString(), new UTF8Encoding(false));
-            Console.WriteLine("已写出报告：" + reportPath);
+            Console.WriteLine(T("已写出报告：", "Report written: ") + reportPath);
         }
 
         return result.ErrorMessage == null && result.HasPreview ? 0 : 1;
     }
 
+    private static string Pad(string label)
+    {
+        return label.PadRight(10);
+    }
+
     private static void PrintUsage()
     {
-        Console.WriteLine("用法: photoexif <photo> [--out-dir DIR] [--all-tags] [--no-preview-file]");
+        Console.WriteLine("Usage: photoexif <photo> [--out-dir DIR] [--all-tags] [--lang zh|en] [--no-preview-file]");
+        Console.WriteLine("  用法: photoexif <照片> [--out-dir 目录] [--all-tags] [--lang zh|en] [--no-preview-file]");
+        Console.WriteLine("  Verifies the QuickLook Photo EXIF Preview preview + EXIF pipeline.");
         Console.WriteLine("  验证 QuickLook Photo EXIF Preview 的预览与 EXIF 读取链路。");
-        Console.WriteLine("  --out-dir DIR      写出 preview.jpg / preview.bmp 与 report.txt");
-        Console.WriteLine("  --all-tags         同时打印 MetadataExtractor 读到的全部标签");
+        Console.WriteLine("  --out-dir DIR       write preview.jpg / preview.bmp and report.txt");
+        Console.WriteLine("  --all-tags          also print every tag read by MetadataExtractor");
+        Console.WriteLine("  --lang zh|en        language of the report and EXIF labels (default: zh)");
     }
 
     private static void WriteBmp24(string filePath, byte[] rgb, int width, int height)

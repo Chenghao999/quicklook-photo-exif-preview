@@ -9,12 +9,14 @@ using MetadataExtractor.Formats.Exif;
 using MetadataExtractor.Formats.Jpeg;
 using MetadataExtractor.Formats.Png;
 using MDirectory = MetadataExtractor.Directory;
+using L = PhotoExifPreview.Core.Localized;
 
 namespace PhotoExifPreview.Core
 {
     /// <summary>
     /// Reads EXIF / GPS / maker-note metadata with MetadataExtractor and turns it into the
-    /// display model used by the preview panel.
+    /// display model used by the preview panel. Section titles, labels and enumerated values are
+    /// emitted in Chinese or English depending on <see cref="UiLanguage"/>.
     /// </summary>
     public static class ExifReader
     {
@@ -28,14 +30,12 @@ namespace PhotoExifPreview.Core
         private const int TagDateTime = 0x0132;
         private const int TagArtist = 0x013B;
         private const int TagCopyright = 0x8298;
-        private const int TagCompression = 0x0103;
         private const int TagBitsPerSample = 0x0102;
 
         private const int TagExposureTime = 0x829A;
         private const int TagFNumber = 0x829D;
         private const int TagExposureProgram = 0x8822;
         private const int TagIsoEquivalent = 0x8827;
-        private const int TagSensitivityType = 0x8830;
         private const int TagDateTimeOriginal = 0x9003;
         private const int TagDateTimeDigitized = 0x9004;
         private const int TagExifVersion = 0x9000;
@@ -83,7 +83,7 @@ namespace PhotoExifPreview.Core
             }
         }
 
-        public static PhotoMetadata Read(string path)
+        public static PhotoMetadata Read(string path, UiLanguage language = UiLanguage.Chinese)
         {
             var meta = new PhotoMetadata
             {
@@ -119,7 +119,7 @@ namespace PhotoExifPreview.Core
 
             try
             {
-                Populate(meta, directories, kind);
+                Populate(meta, directories, kind, language);
             }
             catch (Exception ex)
             {
@@ -129,7 +129,7 @@ namespace PhotoExifPreview.Core
             return meta;
         }
 
-        private static void Populate(PhotoMetadata meta, IReadOnlyList<MDirectory> dirs, PhotoKind kind)
+        private static void Populate(PhotoMetadata meta, IReadOnlyList<MDirectory> dirs, PhotoKind kind, UiLanguage lang)
         {
             var ifd0 = dirs.OfType<ExifIfd0Directory>().FirstOrDefault();
             var subIfds = dirs.OfType<ExifSubIfdDirectory>().ToList();
@@ -259,92 +259,92 @@ namespace PhotoExifPreview.Core
             // --- curated sections ----------------------------------------------------------------
             var sections = new List<InfoSection>();
 
-            var shooting = new InfoSection("拍摄参数");
-            Add(shooting, "快门速度", meta.Shutter);
-            Add(shooting, "光圈", meta.Aperture);
+            var shooting = new InfoSection(L.Pick(lang, "拍摄参数", "Shooting"));
+            Add(shooting, L.Pick(lang, "快门速度", "Shutter speed"), meta.Shutter);
+            Add(shooting, L.Pick(lang, "光圈", "Aperture"), meta.Aperture);
             Add(shooting, "ISO", meta.Iso);
-            Add(shooting, "曝光补偿", meta.ExposureComp);
-            Add(shooting, "曝光程序", FirstSubEnum(subIfds, TagExposureProgram, ExposureProgramNames));
-            Add(shooting, "曝光模式", FirstSubEnum(subIfds, TagExposureMode, ExposureModeNames));
-            Add(shooting, "测光模式", FirstSubEnum(subIfds, TagMeteringMode, MeteringModeNames));
-            Add(shooting, "闪光灯", FirstSubEnum(subIfds, TagFlash, FlashNames));
-            Add(shooting, "白平衡", FirstSubEnum(subIfds, TagWhiteBalanceMode, WhiteBalanceNames) ?? FirstSubEnum(subIfds, TagLightSource, LightSourceNames));
-            Add(shooting, "焦距", meta.Focal);
-            Add(shooting, "35mm 等效焦距", meta.Focal35);
+            Add(shooting, L.Pick(lang, "曝光补偿", "Exposure compensation"), meta.ExposureComp);
+            Add(shooting, L.Pick(lang, "曝光程序", "Exposure program"), FirstSubEnum(subIfds, TagExposureProgram, ExposureProgramNames, lang));
+            Add(shooting, L.Pick(lang, "曝光模式", "Exposure mode"), FirstSubEnum(subIfds, TagExposureMode, ExposureModeNames, lang));
+            Add(shooting, L.Pick(lang, "测光模式", "Metering mode"), FirstSubEnum(subIfds, TagMeteringMode, MeteringModeNames, lang));
+            Add(shooting, L.Pick(lang, "闪光灯", "Flash"), FirstSubEnum(subIfds, TagFlash, FlashNames, lang));
+            Add(shooting, L.Pick(lang, "白平衡", "White balance"), FirstSubEnum(subIfds, TagWhiteBalanceMode, WhiteBalanceNames, lang) ?? FirstSubEnum(subIfds, TagLightSource, LightSourceNames, lang));
+            Add(shooting, L.Pick(lang, "焦距", "Focal length"), meta.Focal);
+            Add(shooting, L.Pick(lang, "35mm 等效焦距", "35mm equivalent"), meta.Focal35);
             var maxAperture = FirstSubDouble(subIfds, TagMaxApertureValue);
             if (maxAperture.HasValue && maxAperture.Value > 0)
-                Add(shooting, "最大光圈", "f/" + Num(maxAperture.Value));
+                Add(shooting, L.Pick(lang, "最大光圈", "Max aperture"), "f/" + Num(maxAperture.Value));
             var brightness = FirstSubDouble(subIfds, TagBrightnessValue);
             if (brightness.HasValue)
-                Add(shooting, "亮度值 (APEX)", Num(brightness.Value));
+                Add(shooting, L.Pick(lang, "亮度值 (APEX)", "Brightness (APEX)"), Num(brightness.Value));
             var shutterApex = FirstSubDouble(subIfds, TagShutterSpeedValue);
             if (shutterApex.HasValue)
-                Add(shooting, "快门速度值 (APEX)", Num(shutterApex.Value));
+                Add(shooting, L.Pick(lang, "快门速度值 (APEX)", "Shutter speed (APEX)"), Num(shutterApex.Value));
             var apertureApex = FirstSubDouble(subIfds, TagApertureValue);
             if (apertureApex.HasValue)
-                Add(shooting, "光圈值 (APEX)", Num(apertureApex.Value));
+                Add(shooting, L.Pick(lang, "光圈值 (APEX)", "Aperture (APEX)"), Num(apertureApex.Value));
             var zoom = FirstSubDouble(subIfds, TagDigitalZoomRatio);
             if (zoom.HasValue && zoom.Value > 0 && Math.Abs(zoom.Value - 1.0) > 0.001)
-                Add(shooting, "数字变焦", Num(zoom.Value) + "×");
-            Add(shooting, "场景拍摄类型", FirstSubEnum(subIfds, TagSceneCaptureType, SceneCaptureTypeNames));
-            Add(shooting, "自定义处理", FirstSubEnum(subIfds, TagCustomRendered, CustomRenderedNames));
-            Add(shooting, "对比度", FirstSubEnum(subIfds, TagContrast, ToneNames));
-            Add(shooting, "饱和度", FirstSubEnum(subIfds, TagSaturation, ToneNames));
-            Add(shooting, "锐度", FirstSubEnum(subIfds, TagSharpness, ToneNames));
+                Add(shooting, L.Pick(lang, "数字变焦", "Digital zoom"), Num(zoom.Value) + "×");
+            Add(shooting, L.Pick(lang, "场景拍摄类型", "Scene capture type"), FirstSubEnum(subIfds, TagSceneCaptureType, SceneCaptureTypeNames, lang));
+            Add(shooting, L.Pick(lang, "自定义处理", "Custom rendered"), FirstSubEnum(subIfds, TagCustomRendered, CustomRenderedNames, lang));
+            Add(shooting, L.Pick(lang, "对比度", "Contrast"), FirstSubEnum(subIfds, TagContrast, ToneNames, lang));
+            Add(shooting, L.Pick(lang, "饱和度", "Saturation"), FirstSubEnum(subIfds, TagSaturation, ToneNames, lang));
+            Add(shooting, L.Pick(lang, "锐度", "Sharpness"), FirstSubEnum(subIfds, TagSharpness, ToneNames, lang));
             AddSection(sections, shooting);
 
-            var gear = new InfoSection("器材");
-            Add(gear, "相机", meta.CameraDisplay);
-            Add(gear, "制造商", makeRaw);
-            Add(gear, "镜头", meta.LensDisplay);
-            Add(gear, "镜头制造商", meta.LensMake);
-            Add(gear, "镜头规格", FirstSub(subIfds, TagLensSpecification));
-            Add(gear, "镜头序列号", FirstSub(subIfds, TagLensSerialNumber));
-            Add(gear, "机身序列号", FirstSub(subIfds, TagBodySerialNumber));
-            Add(gear, "相机所有者", FirstSub(subIfds, TagCameraOwnerName));
+            var gear = new InfoSection(L.Pick(lang, "器材", "Gear"));
+            Add(gear, L.Pick(lang, "相机", "Camera"), meta.CameraDisplay);
+            Add(gear, L.Pick(lang, "制造商", "Make"), makeRaw);
+            Add(gear, L.Pick(lang, "镜头", "Lens"), meta.LensDisplay);
+            Add(gear, L.Pick(lang, "镜头制造商", "Lens make"), meta.LensMake);
+            Add(gear, L.Pick(lang, "镜头规格", "Lens specification"), FirstSub(subIfds, TagLensSpecification));
+            Add(gear, L.Pick(lang, "镜头序列号", "Lens serial number"), FirstSub(subIfds, TagLensSerialNumber));
+            Add(gear, L.Pick(lang, "机身序列号", "Body serial number"), FirstSub(subIfds, TagBodySerialNumber));
+            Add(gear, L.Pick(lang, "相机所有者", "Camera owner"), FirstSub(subIfds, TagCameraOwnerName));
             AddSection(sections, gear);
 
-            var image = new InfoSection("图像与文件");
-            Add(image, "图像尺寸", meta.DimensionsDisplay);
+            var image = new InfoSection(L.Pick(lang, "图像与文件", "Image & file"));
+            Add(image, L.Pick(lang, "图像尺寸", "Image size"), meta.DimensionsDisplay);
             if (meta.BitsPerSample.HasValue)
-                Add(image, "位深", meta.BitsPerSample.Value + " bit");
-            Add(image, "RAW 压缩格式", sonyRawType);
-            Add(image, "色彩空间", FirstSubEnum(subIfds, TagColorSpace, ColorSpaceNames) ?? meta.ColorSpace);
+                Add(image, L.Pick(lang, "位深", "Bit depth"), meta.BitsPerSample.Value + " bit");
+            Add(image, L.Pick(lang, "RAW 压缩格式", "RAW compression"), sonyRawType);
+            Add(image, L.Pick(lang, "色彩空间", "Color space"), FirstSubEnum(subIfds, TagColorSpace, ColorSpaceNames, lang) ?? meta.ColorSpace);
             if (meta.Orientation != 1)
-                Add(image, "方向", "EXIF Orientation " + meta.Orientation);
-            Add(image, "软件 / 固件", meta.Software);
-            Add(image, "文件格式", meta.FormatLabel);
-            Add(image, "文件大小", meta.FileSizeDisplay);
-            Add(image, "EXIF 版本", FirstSub(subIfds, TagExifVersion));
+                Add(image, L.Pick(lang, "方向", "Orientation"), "EXIF Orientation " + meta.Orientation);
+            Add(image, L.Pick(lang, "软件 / 固件", "Software / firmware"), meta.Software);
+            Add(image, L.Pick(lang, "文件格式", "File format"), meta.FormatLabel);
+            Add(image, L.Pick(lang, "文件大小", "File size"), meta.FileSizeDisplay);
+            Add(image, L.Pick(lang, "EXIF 版本", "EXIF version"), FirstSub(subIfds, TagExifVersion));
             AddSection(sections, image);
 
-            var time = new InfoSection("时间");
-            Add(time, "拍摄时间", dateOriginal);
+            var time = new InfoSection(L.Pick(lang, "时间", "Time"));
+            Add(time, L.Pick(lang, "拍摄时间", "Date taken"), dateOriginal);
             if (dateDigitized != null && dateDigitized != dateOriginal)
-                Add(time, "数字化时间", dateDigitized);
+                Add(time, L.Pick(lang, "数字化时间", "Date digitized"), dateDigitized);
             if (dateModified != null && dateModified != dateOriginal)
-                Add(time, "文件修改时间", dateModified);
-            Add(time, "时区", tz);
+                Add(time, L.Pick(lang, "文件修改时间", "Date modified"), dateModified);
+            Add(time, L.Pick(lang, "时区", "Time zone"), tz);
             AddSection(sections, time);
 
             if (meta.HasGps)
             {
-                var location = new InfoSection("位置");
+                var location = new InfoSection(L.Pick(lang, "位置", "Location"));
                 if (meta.Latitude.HasValue && meta.Longitude.HasValue)
                 {
-                    Add(location, "纬度", FormatCoordinate(meta.Latitude.Value, true));
-                    Add(location, "经度", FormatCoordinate(meta.Longitude.Value, false));
+                    Add(location, L.Pick(lang, "纬度", "Latitude"), FormatCoordinate(meta.Latitude.Value, true));
+                    Add(location, L.Pick(lang, "经度", "Longitude"), FormatCoordinate(meta.Longitude.Value, false));
                 }
                 if (meta.Altitude.HasValue)
-                    Add(location, "海拔", Num(meta.Altitude.Value) + " m");
+                    Add(location, L.Pick(lang, "海拔", "Altitude"), Num(meta.Altitude.Value) + " m");
                 AddSection(sections, location);
             }
 
-            var credits = new InfoSection("作者与版权");
-            Add(credits, "作者", Str(ifd0, TagArtist));
-            Add(credits, "版权", CleanText(Str(ifd0, TagCopyright)));
-            Add(credits, "图像描述", CleanText(Str(ifd0, TagImageDescription)));
-            Add(credits, "用户注释", CleanUserComment(FirstSub(subIfds, 0x9286)));
+            var credits = new InfoSection(L.Pick(lang, "作者与版权", "Author & copyright"));
+            Add(credits, L.Pick(lang, "作者", "Artist"), Str(ifd0, TagArtist));
+            Add(credits, L.Pick(lang, "版权", "Copyright"), CleanText(Str(ifd0, TagCopyright)));
+            Add(credits, L.Pick(lang, "图像描述", "Image description"), CleanText(Str(ifd0, TagImageDescription)));
+            Add(credits, L.Pick(lang, "用户注释", "User comment"), CleanUserComment(FirstSub(subIfds, 0x9286)));
             AddSection(sections, credits);
 
             meta.Sections = sections;
@@ -395,100 +395,6 @@ namespace PhotoExifPreview.Core
             {
                 return null;
             }
-        }
-
-        private static string FirstSubEnum(List<ExifSubIfdDirectory> dirs, int tag, Dictionary<int, string> names)
-        {
-            foreach (var dir in dirs)
-            {
-                var value = Int(dir, tag);
-                if (value.HasValue)
-                {
-                    string localized;
-                    if (names.TryGetValue(value.Value, out localized))
-                        return localized;
-                    var description = Str(dir, tag);
-                    if (description != null)
-                        return description;
-                }
-            }
-            return null;
-        }
-
-        private static readonly Dictionary<int, string> ExposureProgramNames = new Dictionary<int, string>
-        {
-            { 0, "未定义" }, { 1, "手动 (M)" }, { 2, "程序自动 (P)" }, { 3, "光圈优先 (A)" }, { 4, "快门优先 (S)" },
-            { 5, "创意程序" }, { 6, "运动模式" }, { 7, "人像模式" }, { 8, "风景模式" }, { 9, "B 门" },
-        };
-
-        private static readonly Dictionary<int, string> ExposureModeNames = new Dictionary<int, string>
-        {
-            { 0, "自动曝光" }, { 1, "手动曝光" }, { 2, "自动包围曝光" },
-        };
-
-        private static readonly Dictionary<int, string> MeteringModeNames = new Dictionary<int, string>
-        {
-            { 0, "未知" }, { 1, "平均测光" }, { 2, "中央重点平均测光" }, { 3, "点测光" }, { 4, "多点测光" },
-            { 5, "多重测光（评价测光）" }, { 6, "局部测光" }, { 255, "其他" },
-        };
-
-        private static readonly Dictionary<int, string> FlashNames = new Dictionary<int, string>
-        {
-            { 0, "未闪光" }, { 1, "已闪光" }, { 5, "已闪光，未检测到回光" }, { 7, "已闪光，检测到回光" },
-            { 8, "强制闪光（未闪光）" }, { 9, "强制闪光" }, { 13, "强制闪光，未检测到回光" }, { 15, "强制闪光，检测到回光" },
-            { 16, "关闭（未闪光）" }, { 20, "关闭（未闪光）" }, { 24, "自动（未闪光）" }, { 25, "自动闪光" },
-            { 29, "自动闪光，未检测到回光" }, { 31, "自动闪光，检测到回光" }, { 32, "无闪光功能" },
-        };
-
-        private static readonly Dictionary<int, string> WhiteBalanceNames = new Dictionary<int, string>
-        {
-            { 0, "自动白平衡" }, { 1, "手动白平衡" },
-        };
-
-        private static readonly Dictionary<int, string> LightSourceNames = new Dictionary<int, string>
-        {
-            { 0, "未知" }, { 1, "日光" }, { 2, "荧光灯" }, { 3, "钨丝灯" }, { 4, "闪光灯" }, { 9, "晴天" },
-            { 10, "阴天" }, { 11, "阴影" }, { 12, "日光色荧光灯" }, { 13, "日白荧光灯" }, { 14, "冷白荧光灯" },
-            { 15, "白荧光灯" }, { 17, "标准光 A" }, { 18, "标准光 B" }, { 19, "标准光 C" }, { 20, "D55" },
-            { 21, "D65" }, { 22, "D75" }, { 23, "D50" }, { 24, "ISO 影棚钨丝灯" }, { 255, "其他" },
-        };
-
-        private static readonly Dictionary<int, string> SceneCaptureTypeNames = new Dictionary<int, string>
-        {
-            { 0, "标准" }, { 1, "风景" }, { 2, "人像" }, { 3, "夜景" },
-        };
-
-        private static readonly Dictionary<int, string> CustomRenderedNames = new Dictionary<int, string>
-        {
-            { 0, "正常处理" }, { 1, "自定义处理" },
-        };
-
-        private static readonly Dictionary<int, string> ToneNames = new Dictionary<int, string>
-        {
-            { 0, "标准" }, { 1, "低 / 柔和" }, { 2, "高 / 强烈" },
-        };
-
-        private static readonly Dictionary<int, string> ColorSpaceNames = new Dictionary<int, string>
-        {
-            { 1, "sRGB" }, { 2, "Adobe RGB" }, { 65535, "未校准" },
-        };
-
-        private static string CleanUserComment(string value)
-        {
-            var cleaned = CleanText(value);
-            if (cleaned == null)
-                return null;
-            // Unset EXIF UserComment areas are often all zeros / spaces.
-            bool onlyZeroAndSeparators = true;
-            foreach (char c in cleaned)
-            {
-                if (c != '0' && c != ' ' && c != '\0')
-                {
-                    onlyZeroAndSeparators = false;
-                    break;
-                }
-            }
-            return onlyZeroAndSeparators ? null : cleaned;
         }
 
         private static string FirstSub(List<ExifSubIfdDirectory> dirs, int tag)
@@ -555,6 +461,137 @@ namespace PhotoExifPreview.Core
             }
             return null;
         }
+
+        private static string FirstSubEnum(List<ExifSubIfdDirectory> dirs, int tag, Dictionary<int, string[]> names, UiLanguage lang)
+        {
+            foreach (var dir in dirs)
+            {
+                var value = Int(dir, tag);
+                if (value.HasValue)
+                {
+                    string[] localized;
+                    if (names.TryGetValue(value.Value, out localized))
+                        return lang == UiLanguage.English ? localized[1] : localized[0];
+                    var description = Str(dir, tag);
+                    if (description != null)
+                        return description;
+                }
+            }
+            return null;
+        }
+
+        // Each entry is { Chinese, English }.
+
+        private static readonly Dictionary<int, string[]> ExposureProgramNames = new Dictionary<int, string[]>
+        {
+            { 0, new[] { "未定义", "Not defined" } },
+            { 1, new[] { "手动 (M)", "Manual (M)" } },
+            { 2, new[] { "程序自动 (P)", "Normal program (P)" } },
+            { 3, new[] { "光圈优先 (A)", "Aperture priority (A)" } },
+            { 4, new[] { "快门优先 (S)", "Shutter priority (S)" } },
+            { 5, new[] { "创意程序", "Creative program" } },
+            { 6, new[] { "运动模式", "Action program" } },
+            { 7, new[] { "人像模式", "Portrait mode" } },
+            { 8, new[] { "风景模式", "Landscape mode" } },
+            { 9, new[] { "B 门", "Bulb" } },
+        };
+
+        private static readonly Dictionary<int, string[]> ExposureModeNames = new Dictionary<int, string[]>
+        {
+            { 0, new[] { "自动曝光", "Auto exposure" } },
+            { 1, new[] { "手动曝光", "Manual exposure" } },
+            { 2, new[] { "自动包围曝光", "Auto bracket" } },
+        };
+
+        private static readonly Dictionary<int, string[]> MeteringModeNames = new Dictionary<int, string[]>
+        {
+            { 0, new[] { "未知", "Unknown" } },
+            { 1, new[] { "平均测光", "Average" } },
+            { 2, new[] { "中央重点平均测光", "Center-weighted average" } },
+            { 3, new[] { "点测光", "Spot" } },
+            { 4, new[] { "多点测光", "Multi spot" } },
+            { 5, new[] { "多重测光（评价测光）", "Multi-segment / evaluative" } },
+            { 6, new[] { "局部测光", "Partial" } },
+            { 255, new[] { "其他", "Other" } },
+        };
+
+        private static readonly Dictionary<int, string[]> FlashNames = new Dictionary<int, string[]>
+        {
+            { 0, new[] { "未闪光", "Flash did not fire" } },
+            { 1, new[] { "已闪光", "Flash fired" } },
+            { 5, new[] { "已闪光，未检测到回光", "Fired, return light not detected" } },
+            { 7, new[] { "已闪光，检测到回光", "Fired, return light detected" } },
+            { 8, new[] { "强制闪光（未闪光）", "On, did not fire" } },
+            { 9, new[] { "强制闪光", "On, fired" } },
+            { 13, new[] { "强制闪光，未检测到回光", "On, fired, return light not detected" } },
+            { 15, new[] { "强制闪光，检测到回光", "On, fired, return light detected" } },
+            { 16, new[] { "关闭（未闪光）", "Off, did not fire" } },
+            { 20, new[] { "关闭（未闪光）", "Off, did not fire" } },
+            { 24, new[] { "自动（未闪光）", "Auto, did not fire" } },
+            { 25, new[] { "自动闪光", "Auto, fired" } },
+            { 29, new[] { "自动闪光，未检测到回光", "Auto, fired, return light not detected" } },
+            { 31, new[] { "自动闪光，检测到回光", "Auto, fired, return light detected" } },
+            { 32, new[] { "无闪光功能", "No flash function" } },
+        };
+
+        private static readonly Dictionary<int, string[]> WhiteBalanceNames = new Dictionary<int, string[]>
+        {
+            { 0, new[] { "自动白平衡", "Auto white balance" } },
+            { 1, new[] { "手动白平衡", "Manual white balance" } },
+        };
+
+        private static readonly Dictionary<int, string[]> LightSourceNames = new Dictionary<int, string[]>
+        {
+            { 0, new[] { "未知", "Unknown" } },
+            { 1, new[] { "日光", "Daylight" } },
+            { 2, new[] { "荧光灯", "Fluorescent" } },
+            { 3, new[] { "钨丝灯", "Tungsten (incandescent)" } },
+            { 4, new[] { "闪光灯", "Flash" } },
+            { 9, new[] { "晴天", "Fine weather" } },
+            { 10, new[] { "阴天", "Cloudy" } },
+            { 11, new[] { "阴影", "Shade" } },
+            { 12, new[] { "日光色荧光灯", "Daylight fluorescent" } },
+            { 13, new[] { "日白荧光灯", "Day white fluorescent" } },
+            { 14, new[] { "冷白荧光灯", "Cool white fluorescent" } },
+            { 15, new[] { "白荧光灯", "White fluorescent" } },
+            { 17, new[] { "标准光 A", "Standard light A" } },
+            { 18, new[] { "标准光 B", "Standard light B" } },
+            { 19, new[] { "标准光 C", "Standard light C" } },
+            { 20, new[] { "D55", "D55" } },
+            { 21, new[] { "D65", "D65" } },
+            { 22, new[] { "D75", "D75" } },
+            { 23, new[] { "D50", "D50" } },
+            { 24, new[] { "ISO 影棚钨丝灯", "ISO studio tungsten" } },
+            { 255, new[] { "其他", "Other" } },
+        };
+
+        private static readonly Dictionary<int, string[]> SceneCaptureTypeNames = new Dictionary<int, string[]>
+        {
+            { 0, new[] { "标准", "Standard" } },
+            { 1, new[] { "风景", "Landscape" } },
+            { 2, new[] { "人像", "Portrait" } },
+            { 3, new[] { "夜景", "Night scene" } },
+        };
+
+        private static readonly Dictionary<int, string[]> CustomRenderedNames = new Dictionary<int, string[]>
+        {
+            { 0, new[] { "正常处理", "Normal process" } },
+            { 1, new[] { "自定义处理", "Custom process" } },
+        };
+
+        private static readonly Dictionary<int, string[]> ToneNames = new Dictionary<int, string[]>
+        {
+            { 0, new[] { "标准", "Normal" } },
+            { 1, new[] { "低 / 柔和", "Low / soft" } },
+            { 2, new[] { "高 / 强烈", "High / hard" } },
+        };
+
+        private static readonly Dictionary<int, string[]> ColorSpaceNames = new Dictionary<int, string[]>
+        {
+            { 1, new[] { "sRGB", "sRGB" } },
+            { 2, new[] { "Adobe RGB", "Adobe RGB" } },
+            { 65535, new[] { "未校准", "Uncalibrated" } },
+        };
 
         private static string FirstSonyString(IReadOnlyList<MDirectory> dirs, string tagName, bool skipNumeric)
         {
@@ -732,6 +769,24 @@ namespace PhotoExifPreview.Core
             }
             var result = builder.ToString().Trim();
             return result.Length == 0 ? null : result;
+        }
+
+        private static string CleanUserComment(string value)
+        {
+            var cleaned = CleanText(value);
+            if (cleaned == null)
+                return null;
+            // Unset EXIF UserComment areas are often all zeros / spaces.
+            bool onlyZeroAndSeparators = true;
+            foreach (char c in cleaned)
+            {
+                if (c != '0' && c != ' ' && c != '\0')
+                {
+                    onlyZeroAndSeparators = false;
+                    break;
+                }
+            }
+            return onlyZeroAndSeparators ? null : cleaned;
         }
     }
 }

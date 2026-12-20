@@ -26,6 +26,7 @@ So I built this plugin: **the photo fills the window and the shooting parameters
 - **Automatic orientation**: full EXIF Orientation 1–8 (rotations and mirrors), combining the embedded JPEG's own orientation with the RAW's orientation using the same rules as lumen-raw.
 - **HEIF/HEIC/AVIF without Store codecs**: a bundled libheif (libde265 + dav1d) decodes them; if that is unavailable the plugin falls back to Windows WIC.
 - **16-bit linear RGB DNG**: exported linear DNGs such as LUMEN RAW's output are decoded by a built-in reader (linear → sRGB transfer curve, `ColorMatrix1` wider-gamut primaries → sRGB) — the same maths as lumen-raw's `dng.py`.
+- **English and Simplified Chinese UI**: the plugin follows the Windows display language — Chinese systems get 简体中文, everything else gets English (EXIF panel labels, enumerated values and messages included).
 - **Small conveniences**: press `I` (or click the top-right button) to hide/show the EXIF panel; the panel scrolls; the window adapts to the photo's aspect ratio; the bottom-left badge shows the preview source and timing.
 
 ## Supported formats
@@ -164,7 +165,7 @@ quicklook-photo-exif-preview/
 │   │   ├── PreviewSizing.cs                # window size from the photo aspect ratio
 │   │   └── PhotoPreviewPanel.cs            # image area + EXIF panel
 │   └── PhotoExifPreview.Cli/               # console verifier (photoexif)
-├── tests/PhotoExifPreview.Tests/           # xUnit tests (73)
+├── tests/PhotoExifPreview.Tests/           # xUnit tests (75)
 │   └── fixtures/                           # synthetic JPEGs (no personal data)
 ├── packaging/
 │   ├── QuickLook.Plugin.Metadata.config    # .qlplugin metadata
@@ -189,6 +190,7 @@ PHOTOEXIF_TEST_ARW="/path/to/A7V06409.ARW" \
 
 # 3. Console verifier: prints EXIF, writes a preview image and report
 dotnet run --project src/PhotoExifPreview.Cli -- /path/to/photo.ARW --out-dir out --all-tags
+#    add --lang en for English report/EXIF labels
 
 # 4. Package .qlplugin (output in artifacts/)
 ./packaging/pack.sh
@@ -199,7 +201,7 @@ libheif paths: `PHOTOEXIF_LIBRAW_DIR=...\libraw`, `PHOTOEXIF_LIBHEIF_DIR=...\lib
 
 ### Verification done locally (cross-built on macOS)
 
-- `dotnet test`: **73 / 73 pass** (synthetic ARW/CR2/NEF/RAF TIFF structures, embedded JPEG extraction, EXIF parsing,
+- `dotnet test`: **75 / 75 pass** (synthetic ARW/CR2/NEF/RAF TIFF structures, embedded JPEG extraction, EXIF parsing,
   orientation rules, 16-bit linear DNG decoding with strips / predictor / downscaling / ColorMatrix1, libheif fallback).
 - Real-sample CLI verification:
   - Sony A7M5 `A7V06409.ARW` (41 MB, 14-bit, Sony Lossless Compressed RAW 2) → `相机内嵌 JPEG · JpgFromRaw · 7008 × 4672 · 全尺寸`; EXIF `1/250 s · f/4 · ISO 100 · 200 mm · 0 EV · Sony ILCE-7M5 · FE 70-200mm F4 Macro G OSS II · 2026-11-29 16:48:57.865 (UTC+08:00)`;
@@ -228,7 +230,7 @@ libheif paths: `PHOTOEXIF_LIBRAW_DIR=...\libraw`, `PHOTOEXIF_LIBHEIF_DIR=...\lib
 - WebP relies on the Windows WIC codec (Windows 11 normally includes the WebP Image Extension).
 - Animated GIF shows the first frame only.
 - Preview decoding is capped at a 3840 px long edge for display (EXIF reading is unaffected; there is no export).
-- UI text is currently Chinese.
+- UI languages: Simplified Chinese and English (selected from the Windows display language).
 - Sigma X3F, GoPro GPR and ARRI RAW are not supported.
 
 ## Credits and license

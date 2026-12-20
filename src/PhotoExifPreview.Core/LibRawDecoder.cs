@@ -3,6 +3,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using Sdcb.LibRaw;
 using Sdcb.LibRaw.Natives;
+using L = PhotoExifPreview.Core.Localized;
 
 namespace PhotoExifPreview.Core
 {
@@ -36,7 +37,7 @@ namespace PhotoExifPreview.Core
             get { return Environment.OSVersion.Platform == PlatformID.Win32NT; }
         }
 
-        public static bool EnsureLoaded(out string error)
+        public static bool EnsureLoaded(UiLanguage language, out string error)
         {
             lock (Gate)
             {
@@ -56,7 +57,7 @@ namespace PhotoExifPreview.Core
                 {
                     if (!IsWindows)
                     {
-                        _error = "LibRaw 仅在 Windows 上可用";
+                        _error = L.Pick(language, "LibRaw 仅在 Windows 上可用", "LibRaw is only available on Windows");
                         error = _error;
                         return false;
                     }
@@ -70,7 +71,7 @@ namespace PhotoExifPreview.Core
                     string librawPath = Path.Combine(libDir, "libraw.dll");
                     if (!File.Exists(librawPath))
                     {
-                        _error = "未找到 LibRaw 运行库（libraw/libraw.dll）";
+                        _error = L.Pick(language, "未找到 LibRaw 运行库（libraw/libraw.dll）", "LibRaw runtime not found (libraw/libraw.dll)");
                         error = _error;
                         return false;
                     }
@@ -83,7 +84,9 @@ namespace PhotoExifPreview.Core
                         string path = Path.Combine(libDir, dependency);
                         if (File.Exists(path) && LoadLibraryW(path) == IntPtr.Zero)
                         {
-                            _error = "无法加载 LibRaw 依赖 " + dependency + "（Win32 错误 " + Marshal.GetLastWin32Error() + "）";
+                            _error = L.Pick(language,
+                                "无法加载 LibRaw 依赖 " + dependency + "（Win32 错误 " + Marshal.GetLastWin32Error() + "）",
+                                "Failed to load LibRaw dependency " + dependency + " (Win32 error " + Marshal.GetLastWin32Error() + ")");
                             error = _error;
                             return false;
                         }
@@ -91,7 +94,9 @@ namespace PhotoExifPreview.Core
 
                     if (LoadLibraryW(librawPath) == IntPtr.Zero)
                     {
-                        _error = "无法加载 LibRaw 运行库（Win32 错误 " + Marshal.GetLastWin32Error() + "；可能需要 x64 版 QuickLook）";
+                        _error = L.Pick(language,
+                            "无法加载 LibRaw 运行库（Win32 错误 " + Marshal.GetLastWin32Error() + "；可能需要 x64 版 QuickLook 与 VC++ 2015–2022 x64 运行库）",
+                            "Failed to load the LibRaw runtime (Win32 error " + Marshal.GetLastWin32Error() + "; an x64 QuickLook and the VC++ 2015–2022 x64 runtime may be required)");
                         error = _error;
                         return false;
                     }
@@ -102,7 +107,7 @@ namespace PhotoExifPreview.Core
                 }
                 catch (Exception ex)
                 {
-                    _error = "LibRaw 初始化失败：" + ex.Message;
+                    _error = L.Pick(language, "LibRaw 初始化失败：", "LibRaw initialization failed: ") + ex.Message;
                     error = _error;
                     return false;
                 }
@@ -117,10 +122,10 @@ namespace PhotoExifPreview.Core
     /// </summary>
     public static class LibRawDecoder
     {
-        public static RawDecodedPreview TryExtractThumbnail(string path, out string error)
+        public static RawDecodedPreview TryExtractThumbnail(string path, UiLanguage language, out string error)
         {
             error = null;
-            if (!LibRawNative.EnsureLoaded(out error))
+            if (!LibRawNative.EnsureLoaded(language, out error))
                 return null;
 
             try
@@ -162,8 +167,10 @@ namespace PhotoExifPreview.Core
                                             JpegBytes = bytes,
                                             Width = probeWidth,
                                             Height = probeHeight,
-                                            Source = "LibRaw 缩略图",
-                                            Detail = string.Format("{0} × {1} · 相机内嵌预览", probeWidth, probeHeight),
+                                            Source = L.Pick(language, "LibRaw 缩略图", "LibRaw thumbnail"),
+                                            Detail = L.Pick(language,
+                                                string.Format("{0} × {1} · 相机内嵌预览", probeWidth, probeHeight),
+                                                string.Format("{0} × {1} · camera embedded preview", probeWidth, probeHeight)),
                                         };
                                     }
                                 }
@@ -179,8 +186,10 @@ namespace PhotoExifPreview.Core
                                             RgbPixels = rgb,
                                             Width = width,
                                             Height = height,
-                                            Source = "LibRaw 缩略图",
-                                            Detail = string.Format("{0} × {1} · 相机内嵌位图预览", width, height),
+                                            Source = L.Pick(language, "LibRaw 缩略图", "LibRaw thumbnail"),
+                                            Detail = L.Pick(language,
+                                                string.Format("{0} × {1} · 相机内嵌位图预览", width, height),
+                                                string.Format("{0} × {1} · camera embedded bitmap preview", width, height)),
                                         };
                                     }
                                 }
@@ -202,15 +211,15 @@ namespace PhotoExifPreview.Core
             }
             catch (Exception ex)
             {
-                error = Describe(ex);
+                error = Describe(ex, language);
                 return null;
             }
         }
 
-        public static RawDecodedPreview TryDecodeSensor(string path, bool halfSize, out string error)
+        public static RawDecodedPreview TryDecodeSensor(string path, bool halfSize, UiLanguage language, out string error)
         {
             error = null;
-            if (!LibRawNative.EnsureLoaded(out error))
+            if (!LibRawNative.EnsureLoaded(language, out error))
                 return null;
 
             try
@@ -231,14 +240,14 @@ namespace PhotoExifPreview.Core
                     {
                         if (image.ImageType != ProcessedImageType.Bitmap)
                         {
-                            error = "LibRaw 未返回位图";
+                            error = L.Pick(language, "LibRaw 未返回位图", "LibRaw did not return a bitmap");
                             return null;
                         }
 
                         var rgb = ConvertBitmap(image, out int width, out int height);
                         if (rgb == null)
                         {
-                            error = "LibRaw 输出为空";
+                            error = L.Pick(language, "LibRaw 输出为空", "LibRaw returned no pixels");
                             return null;
                         }
 
@@ -247,16 +256,17 @@ namespace PhotoExifPreview.Core
                             RgbPixels = rgb,
                             Width = width,
                             Height = height,
-                            Source = "LibRaw 传感器解码",
-                            Detail = string.Format("{0} × {1}{2} · 相机白平衡 · 8-bit sRGB",
-                                width, height, halfSize ? " · 半尺寸" : string.Empty),
+                            Source = L.Pick(language, "LibRaw 传感器解码", "LibRaw sensor decode"),
+                            Detail = L.Pick(language,
+                                string.Format("{0} × {1}{2} · 相机白平衡 · 8-bit sRGB", width, height, halfSize ? " · 半尺寸" : string.Empty),
+                                string.Format("{0} × {1}{2} · camera white balance · 8-bit sRGB", width, height, halfSize ? " · half size" : string.Empty)),
                         };
                     }
                 }
             }
             catch (Exception ex)
             {
-                error = Describe(ex);
+                error = Describe(ex, language);
                 return null;
             }
         }
@@ -310,21 +320,21 @@ namespace PhotoExifPreview.Core
             return rgb;
         }
 
-        private static string Describe(Exception ex)
+        private static string Describe(Exception ex, UiLanguage language)
         {
             if (ex is LibRawException lre)
             {
                 try
                 {
-                    return "LibRaw：" + lre.ErrorExplain + " (" + lre.ErrorCode + ")";
+                    return L.Pick(language, "LibRaw：", "LibRaw: ") + lre.ErrorExplain + " (" + lre.ErrorCode + ")";
                 }
                 catch
                 {
-                    return "LibRaw 错误 (" + lre.ErrorCode + ")";
+                    return L.Pick(language, "LibRaw 错误 (", "LibRaw error (") + lre.ErrorCode + ")";
                 }
             }
             if (ex is DllNotFoundException || ex is BadImageFormatException || ex is EntryPointNotFoundException)
-                return "LibRaw 运行库不可用（仅支持 Windows x64）：" + ex.Message;
+                return L.Pick(language, "LibRaw 运行库不可用（仅支持 Windows x64）：", "LibRaw runtime unavailable (Windows x64 only): ") + ex.Message;
             return ex.Message;
         }
     }

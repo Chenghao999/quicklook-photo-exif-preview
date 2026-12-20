@@ -36,6 +36,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
         private static readonly FontFamily UiFont = new FontFamily("Microsoft YaHei UI, Segoe UI, Microsoft YaHei, SimSun");
 
         private readonly ContextObject _context;
+        private readonly UiLanguage _language;
         private readonly Grid _imageHost;
         private readonly Image _image;
         private readonly TextBlock _loadingText;
@@ -51,9 +52,10 @@ namespace QuickLook.Plugin.PhotoExifPreview
         private bool _panelVisible = true;
         private bool _disposed;
 
-        public PhotoPreviewPanel(ContextObject context)
+        public PhotoPreviewPanel(ContextObject context, UiLanguage language = UiLanguage.Chinese)
         {
             _context = context;
+            _language = language;
             Focusable = true;
             SnapsToDevicePixels = true;
 
@@ -80,12 +82,12 @@ namespace QuickLook.Plugin.PhotoExifPreview
             RenderOptions.SetBitmapScalingMode(_image, BitmapScalingMode.HighQuality);
             _imageHost.Children.Add(_image);
 
-            _loadingText = Text("正在读取照片…", 15, SecondaryBrush);
+            _loadingText = Text(UiText.Pick(_language, "正在读取照片…", "Loading photo…"), 15, SecondaryBrush);
             _loadingText.HorizontalAlignment = HorizontalAlignment.Center;
             _loadingText.VerticalAlignment = VerticalAlignment.Center;
             _imageHost.Children.Add(_loadingText);
 
-            _errorTitle = Text("无法显示这张照片", 17, PrimaryBrush, FontWeights.SemiBold, wrap: true);
+            _errorTitle = Text(UiText.Pick(_language, "无法显示这张照片", "Cannot display this photo"), 17, PrimaryBrush, FontWeights.SemiBold, wrap: true);
             _errorTitle.HorizontalAlignment = HorizontalAlignment.Center;
             _errorTitle.TextAlignment = TextAlignment.Center;
             _errorDetail = Text(string.Empty, 12.5, SecondaryBrush, wrap: true);
@@ -118,7 +120,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
             };
             _imageHost.Children.Add(_sourceBadge);
 
-            _toggleLabel = Text("隐藏信息 (I)", 11.5, SecondaryBrush);
+            _toggleLabel = Text(UiText.Pick(_language, "隐藏信息 (I)", "Hide info (I)"), 11.5, SecondaryBrush);
             var toggle = new Border
             {
                 Background = BadgeBrush,
@@ -189,7 +191,9 @@ namespace QuickLook.Plugin.PhotoExifPreview
             _panelVisible = !_panelVisible;
             _panelColumn.Width = _panelVisible ? new GridLength(PanelWidth) : new GridLength(0);
             _panelBorder.Visibility = _panelVisible ? Visibility.Visible : Visibility.Collapsed;
-            _toggleLabel.Text = _panelVisible ? "隐藏信息 (I)" : "显示信息 (I)";
+            _toggleLabel.Text = _panelVisible
+                ? UiText.Pick(_language, "隐藏信息 (I)", "Hide info (I)")
+                : UiText.Pick(_language, "显示信息 (I)", "Show info (I)");
         }
 
         // ------------------------------------------------------------------------------------
@@ -207,7 +211,9 @@ namespace QuickLook.Plugin.PhotoExifPreview
 
             if (!result.HasPreview)
             {
-                ShowError("无法生成预览", result.ErrorMessage ?? "没有可用的预览来源。");
+                ShowError(
+                    UiText.Pick(_language, "无法生成预览", "Preview unavailable"),
+                    result.ErrorMessage ?? UiText.Pick(_language, "没有可用的预览来源。", "No preview source is available."));
                 return;
             }
 
@@ -231,13 +237,14 @@ namespace QuickLook.Plugin.PhotoExifPreview
             }
             catch (Exception ex)
             {
-                ShowError("解码失败", DescribeDecodeError(result, ex));
+                ShowError(UiText.Pick(_language, "解码失败", "Decoding failed"), DescribeDecodeError(result, ex));
                 return;
             }
 
             if (bitmap == null)
             {
-                ShowError("解码失败", "解码器没有返回图像。");
+                ShowError(UiText.Pick(_language, "解码失败", "Decoding failed"),
+                    UiText.Pick(_language, "解码器没有返回图像。", "The decoder returned no image."));
                 return;
             }
 
@@ -251,7 +258,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
             if (_disposed)
                 return;
             _loadingText.Visibility = Visibility.Collapsed;
-            ShowError("预览失败", ex.Message);
+            ShowError(UiText.Pick(_language, "预览失败", "Preview failed"), ex.Message);
         }
 
         private void ShowError(string title, string detail)
@@ -285,12 +292,18 @@ namespace QuickLook.Plugin.PhotoExifPreview
             _sourceBadge.Visibility = Visibility.Visible;
         }
 
-        private static string DescribeDecodeError(PreviewResult result, Exception ex)
+        private string DescribeDecodeError(PreviewResult result, Exception ex)
         {
             if (result.Kind == PhotoKind.Heif || result.Kind == PhotoKind.Avif)
             {
-                var message = "系统无法解码这个 " + (result.Kind == PhotoKind.Heif ? "HEIF/HEIC" : "AVIF") +
-                              " 文件（缺少 HEIF 图像扩展 / HEVC 视频扩展），并且插件内置的 libheif 不可用。";
+                bool heif = result.Kind == PhotoKind.Heif;
+                var message = heif
+                    ? UiText.Pick(_language,
+                        "系统无法解码这个 HEIF/HEIC 文件（缺少 HEIF 图像扩展 / HEVC 视频扩展），并且插件内置的 libheif 不可用。",
+                        "Windows could not decode this HEIF/HEIC file (the HEIF Image Extension / HEVC Video Extension is missing) and the bundled libheif is unavailable.")
+                    : UiText.Pick(_language,
+                        "系统无法解码这个 AVIF 文件（缺少 AV1 视频扩展），并且插件内置的 libheif 不可用。",
+                        "Windows could not decode this AVIF file (the AV1 Video Extension is missing) and the bundled libheif is unavailable.");
                 if (!string.IsNullOrEmpty(result.Warning))
                     message += "\n" + result.Warning;
                 message += "\n" + ex.Message;
@@ -299,7 +312,9 @@ namespace QuickLook.Plugin.PhotoExifPreview
 
             if (result.Kind == PhotoKind.Raw)
             {
-                var rawMessage = "无法解码此 RAW 文件：内嵌 JPEG、LibRaw 与系统 WIC 均不可用。";
+                var rawMessage = UiText.Pick(_language,
+                    "无法解码此 RAW 文件：内嵌 JPEG、LibRaw 与系统 WIC 均不可用。",
+                    "Cannot decode this RAW file: the embedded JPEG, LibRaw and system WIC are all unavailable.");
                 if (!string.IsNullOrEmpty(result.Warning))
                     rawMessage += "\n" + result.Warning;
                 rawMessage += "\n" + ex.Message;
@@ -443,11 +458,11 @@ namespace QuickLook.Plugin.PhotoExifPreview
             if (meta.HasShootingData)
             {
                 var chips = new WrapPanel { Margin = new Thickness(0, 12, 0, 2) };
-                AddChip(chips, meta.Shutter, "快门");
-                AddChip(chips, meta.Aperture, "光圈");
+                AddChip(chips, meta.Shutter, UiText.Pick(_language, "快门", "Shutter"));
+                AddChip(chips, meta.Aperture, UiText.Pick(_language, "光圈", "Aperture"));
                 AddChip(chips, meta.Iso, "ISO");
-                AddChip(chips, meta.Focal, "焦距");
-                AddChip(chips, meta.ExposureComp, "曝光补偿");
+                AddChip(chips, meta.Focal, UiText.Pick(_language, "焦距", "Focal length"));
+                AddChip(chips, meta.ExposureComp, UiText.Pick(_language, "曝光补偿", "Exposure comp."));
                 _panelContent.Children.Add(chips);
             }
 
@@ -467,14 +482,14 @@ namespace QuickLook.Plugin.PhotoExifPreview
             }
             else if (!meta.HasShootingData)
             {
-                var hint = Text("未找到 EXIF 拍摄信息", 12, MutedBrush, wrap: true);
+                var hint = Text(UiText.Pick(_language, "未找到 EXIF 拍摄信息", "No EXIF shooting data found"), 12, MutedBrush, wrap: true);
                 hint.Margin = new Thickness(0, 14, 0, 0);
                 _panelContent.Children.Add(hint);
             }
 
             if (!string.IsNullOrEmpty(meta.Error))
             {
-                var error = Text("EXIF 读取提示：" + meta.Error, 11.5, MutedBrush, wrap: true);
+                var error = Text(UiText.Pick(_language, "EXIF 读取提示：", "EXIF note: ") + meta.Error, 11.5, MutedBrush, wrap: true);
                 error.Margin = new Thickness(0, 10, 0, 0);
                 _panelContent.Children.Add(error);
             }
@@ -485,7 +500,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
 
             // Preview source footnote
             var sourceStack = new StackPanel();
-            sourceStack.Children.Add(Text("预览来源", 10.5, MutedBrush));
+            sourceStack.Children.Add(Text(UiText.Pick(_language, "预览来源", "Preview source"), 10.5, MutedBrush));
             if (!string.IsNullOrEmpty(result.SourceLabel))
             {
                 var label = Text(result.SourceLabel, 12, SecondaryBrush);
@@ -509,8 +524,12 @@ namespace QuickLook.Plugin.PhotoExifPreview
             // All tags (collapsible, built once)
             if (meta.AllSections != null && meta.AllSections.Count > 0)
             {
-                string collapsedLabel = "▸  全部 EXIF 标签（" + meta.AllTagCount + "）";
-                string expandedLabel = "▾  全部 EXIF 标签（" + meta.AllTagCount + "）";
+                string collapsedLabel = UiText.Pick(_language,
+                    "▸  全部 EXIF 标签（" + meta.AllTagCount + "）",
+                    "▸  All EXIF tags (" + meta.AllTagCount + ")");
+                string expandedLabel = UiText.Pick(_language,
+                    "▾  全部 EXIF 标签（" + meta.AllTagCount + "）",
+                    "▾  All EXIF tags (" + meta.AllTagCount + ")");
                 var toggleLabel = Text(collapsedLabel, 12, SecondaryBrush, FontWeights.Medium);
                 var allStack = new StackPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 4, 0, 0) };
                 foreach (var section in meta.AllSections)

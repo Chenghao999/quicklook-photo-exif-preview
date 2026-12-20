@@ -71,6 +71,36 @@ public class ExifReaderTests
     }
 
     [Fact]
+    public void EmitsEnglishLabelsAndEnumsWhenEnglishIsRequested()
+    {
+        var meta = ExifReader.Read(TestFixtures.FixturePath("sample-exif.jpg"), UiLanguage.English);
+
+        Assert.Null(meta.Error);
+        Assert.Equal("Sony ILCE-7M5", meta.CameraDisplay);
+        Assert.Equal("1/250 s", meta.Shutter);
+
+        var shooting = Assert.Single(meta.Sections, s => s.Title == "Shooting");
+        var values = shooting.Items.ToDictionary(i => i.Label, i => i.Value);
+        Assert.Equal("1/250 s", values["Shutter speed"]);
+        Assert.Equal("f/4", values["Aperture"]);
+        Assert.Equal("ISO 100", values["ISO"]);
+        Assert.Equal("0 EV", values["Exposure compensation"]);
+        Assert.Equal("Manual (M)", values["Exposure program"]);
+        Assert.Equal("Manual exposure", values["Exposure mode"]);
+        Assert.Equal("Multi-segment / evaluative", values["Metering mode"]);
+        Assert.Equal("Off, did not fire", values["Flash"]);
+        Assert.Equal("Auto white balance", values["White balance"]);
+        Assert.Equal("200 mm", values["Focal length"]);
+
+        var gear = Assert.Single(meta.Sections, s => s.Title == "Gear");
+        Assert.Contains(gear.Items, i => i.Label == "Camera" && i.Value == "Sony ILCE-7M5");
+        Assert.Contains(gear.Items, i => i.Label == "Lens" && i.Value == "FE 70-200mm F4 Macro G OSS II");
+        Assert.Contains(meta.Sections, s => s.Title == "Image & file");
+        Assert.Contains(meta.Sections, s => s.Title == "Time");
+        Assert.DoesNotContain(meta.Sections, s => s.Title == "拍摄参数");
+    }
+
+    [Fact]
     public void MissingOrUnreadableFileDoesNotThrow()
     {
         var meta = ExifReader.Read(Path.Combine(Path.GetTempPath(), "does-not-exist-" + Guid.NewGuid() + ".jpg"));

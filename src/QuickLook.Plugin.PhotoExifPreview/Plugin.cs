@@ -56,7 +56,8 @@ namespace QuickLook.Plugin.PhotoExifPreview
             _cancellation = new CancellationTokenSource();
             var cancellation = _cancellation;
 
-            var panel = new PhotoPreviewPanel(context);
+            var language = UiText.DetectLanguage();
+            var panel = new PhotoPreviewPanel(context, language);
             _panel = panel;
 
             context.ViewerContent = panel;
@@ -67,7 +68,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
                 PreviewResult result;
                 try
                 {
-                    result = PreviewPipeline.Build(path);
+                    result = PreviewPipeline.Build(path, language);
                 }
                 catch (Exception ex)
                 {

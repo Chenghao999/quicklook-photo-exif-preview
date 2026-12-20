@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
+using L = PhotoExifPreview.Core.Localized;
 
 namespace PhotoExifPreview.Core
 {
@@ -73,7 +74,7 @@ namespace PhotoExifPreview.Core
         [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
         private static extern void heif_image_release(IntPtr image);
 
-        public static bool EnsureLoaded(out string error)
+        public static bool EnsureLoaded(UiLanguage language, out string error)
         {
             lock (Gate)
             {
@@ -93,7 +94,7 @@ namespace PhotoExifPreview.Core
                 {
                     if (Environment.OSVersion.Platform != PlatformID.Win32NT)
                     {
-                        _error = "libheif 仅在 Windows 上可用";
+                        _error = L.Pick(language, "libheif 仅在 Windows 上可用", "libheif is only available on Windows");
                         error = _error;
                         return false;
                     }
@@ -105,7 +106,7 @@ namespace PhotoExifPreview.Core
                     string dllPath = Path.Combine(heifDir, "libheif.dll");
                     if (!File.Exists(dllPath))
                     {
-                        _error = "未找到 libheif 运行库（libheif/libheif.dll）";
+                        _error = L.Pick(language, "未找到 libheif 运行库（libheif/libheif.dll）", "libheif runtime not found (libheif/libheif.dll)");
                         error = _error;
                         return false;
                     }
@@ -117,7 +118,9 @@ namespace PhotoExifPreview.Core
                         string dependencyPath = Path.Combine(heifDir, dependency);
                         if (File.Exists(dependencyPath) && LoadLibraryW(dependencyPath) == IntPtr.Zero)
                         {
-                            _error = "无法加载 libheif 依赖 " + dependency + "（Win32 错误 " + Marshal.GetLastWin32Error() + "）";
+                            _error = L.Pick(language,
+                                "无法加载 libheif 依赖 " + dependency + "（Win32 错误 " + Marshal.GetLastWin32Error() + "）",
+                                "Failed to load libheif dependency " + dependency + " (Win32 error " + Marshal.GetLastWin32Error() + ")");
                             error = _error;
                             return false;
                         }
@@ -125,7 +128,9 @@ namespace PhotoExifPreview.Core
 
                     if (LoadLibraryW(dllPath) == IntPtr.Zero)
                     {
-                        _error = "无法加载 libheif 运行库（Win32 错误 " + Marshal.GetLastWin32Error() + "；可能需要 x64 版 QuickLook）";
+                        _error = L.Pick(language,
+                            "无法加载 libheif 运行库（Win32 错误 " + Marshal.GetLastWin32Error() + "；可能需要 x64 版 QuickLook 与 VC++ 2015–2022 x64 运行库）",
+                            "Failed to load the libheif runtime (Win32 error " + Marshal.GetLastWin32Error() + "; an x64 QuickLook and the VC++ 2015–2022 x64 runtime may be required)");
                         error = _error;
                         return false;
                     }
@@ -136,17 +141,17 @@ namespace PhotoExifPreview.Core
                 }
                 catch (Exception ex)
                 {
-                    _error = "libheif 初始化失败：" + ex.Message;
+                    _error = L.Pick(language, "libheif 初始化失败：", "libheif initialization failed: ") + ex.Message;
                     error = _error;
                     return false;
                 }
             }
         }
 
-        public static DecodedImage Decode(string path, out string error)
+        public static DecodedImage Decode(string path, UiLanguage language, out string error)
         {
             error = null;
-            if (!EnsureLoaded(out error))
+            if (!EnsureLoaded(language, out error))
                 return null;
 
             try
@@ -154,33 +159,33 @@ namespace PhotoExifPreview.Core
                 var data = File.ReadAllBytes(path);
                 if (data.Length == 0)
                 {
-                    error = "文件为空";
+                    error = L.Pick(language, "文件为空", "The file is empty");
                     return null;
                 }
 
                 IntPtr ctx = heif_context_alloc();
                 if (ctx == IntPtr.Zero)
                 {
-                    error = "libheif 初始化上下文失败";
+                    error = L.Pick(language, "libheif 初始化上下文失败", "libheif failed to allocate a context");
                     return null;
                 }
 
                 try
                 {
                     var readError = heif_context_read_from_memory(ctx, data, (UIntPtr)(uint)data.Length, IntPtr.Zero);
-                    if (!Check(readError, "读取 HEIF 容器失败", out error))
+                    if (!Check(readError, L.Pick(language, "读取 HEIF 容器失败", "Failed to read the HEIF container"), out error))
                         return null;
 
                     IntPtr handle;
                     var handleError = heif_context_get_primary_image_handle(ctx, out handle);
-                    if (!Check(handleError, "获取主图像失败", out error))
+                    if (!Check(handleError, L.Pick(language, "获取主图像失败", "Failed to get the primary image"), out error))
                         return null;
 
                     try
                     {
                         IntPtr image;
                         var decodeError = heif_decode_image(handle, out image, ColorspaceRgb, ChromaInterleavedRgb, IntPtr.Zero);
-                        if (!Check(decodeError, "解码 HEIF 像素失败", out error))
+                        if (!Check(decodeError, L.Pick(language, "解码 HEIF 像素失败", "Failed to decode the HEIF pixels"), out error))
                             return null;
 
                         try
@@ -189,7 +194,7 @@ namespace PhotoExifPreview.Core
                             int height = heif_image_get_height(image, ChannelInterleaved);
                             if (width <= 0 || height <= 0 || (long)width * height > 200L * 1000 * 1000)
                             {
-                                error = "HEIF 图像尺寸无效或过大";
+                                error = L.Pick(language, "HEIF 图像尺寸无效或过大", "Invalid or oversized HEIF image dimensions");
                                 return null;
                             }
 
@@ -197,7 +202,7 @@ namespace PhotoExifPreview.Core
                             IntPtr plane = heif_image_get_plane_readonly(image, ChannelInterleaved, out stride);
                             if (plane == IntPtr.Zero)
                             {
-                                error = "libheif 返回空像素平面";
+                                error = L.Pick(language, "libheif 返回空像素平面", "libheif returned an empty pixel plane");
                                 return null;
                             }
 
@@ -228,7 +233,7 @@ namespace PhotoExifPreview.Core
             catch (Exception ex)
             {
                 if (ex is DllNotFoundException || ex is BadImageFormatException || ex is EntryPointNotFoundException)
-                    error = "libheif 运行库不可用（仅支持 Windows x64）：" + ex.Message;
+                    error = L.Pick(language, "libheif 运行库不可用（仅支持 Windows x64）：", "libheif runtime unavailable (Windows x64 only): ") + ex.Message;
                 else
                     error = ex.Message;
                 return null;

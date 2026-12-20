@@ -26,6 +26,7 @@
 - **自动纠正方向**：完整支持 EXIF Orientation 1–8（含旋转与镜像），按 lumen-raw 的同款规则合并「内嵌 JPEG 自带方向」与「RAW 自身方向」。
 - **HEIF/HEIC/AVIF 不依赖商店扩展**：内置 libheif（libde265 + dav1d）；不可用时回退 Windows WIC。
 - **16-bit 线性 RGB DNG**：LUMEN RAW 导出的线性 DNG 等文件由内置读取器解码（线性 → sRGB 传递曲线、`ColorMatrix1` 宽色域 → sRGB），数学与 lumen-raw 的 `dng.py` 一致。
+- **中文 / English 双语界面**：插件跟随 Windows 显示语言——中文系统显示简体中文，其他语言显示 English（EXIF 面板标签、枚举值、提示信息均已双语化）。
 - **顺手的小交互**：按 `I`（或点击右上角按钮）隐藏/显示 EXIF 面板；面板可滚动；窗口按照片比例自适应；左下角徽标显示预览来源与耗时。
 
 ## 支持的格式
@@ -163,7 +164,7 @@ quicklook-photo-exif-preview/
 │   │   ├── PreviewSizing.cs                # 窗口自适应尺寸
 │   │   └── PhotoPreviewPanel.cs            # 图片区 + EXIF 面板
 │   └── PhotoExifPreview.Cli/               # 控制台验证工具（photoexif）
-├── tests/PhotoExifPreview.Tests/           # xUnit 测试（73 项）
+├── tests/PhotoExifPreview.Tests/           # xUnit 测试（75 项）
 │   └── fixtures/                           # 合成的小 JPEG（无个人数据）
 ├── packaging/
 │   ├── QuickLook.Plugin.Metadata.config    # .qlplugin 元数据
@@ -188,6 +189,7 @@ PHOTOEXIF_TEST_ARW="/path/to/A7V06409.ARW" \
 
 # 3. 命令行验证任意照片：打印 EXIF、写出预览图与报告
 dotnet run --project src/PhotoExifPreview.Cli -- /path/to/photo.ARW --out-dir out --all-tags
+#    加 --lang en 可输出英文报告与 EXIF 标签
 
 # 4. 打包 .qlplugin（输出到 artifacts/）
 ./packaging/pack.sh
@@ -198,7 +200,7 @@ dotnet run --project src/PhotoExifPreview.Cli -- /path/to/photo.ARW --out-dir ou
 
 ### 本地验证记录（macOS 交叉构建）
 
-- `dotnet test`：**73 / 73 通过**（合成 ARW/CR2/NEF/RAF TIFF 结构、内嵌 JPEG 提取、EXIF 解析、方向规则、16-bit 线性 DNG 解码的 Strip / Predictor / 缩放 / ColorMatrix1、libheif 不可用回退）。
+- `dotnet test`：**75 / 75 通过**（合成 ARW/CR2/NEF/RAF TIFF 结构、内嵌 JPEG 提取、EXIF 解析、方向规则、16-bit 线性 DNG 解码的 Strip / Predictor / 缩放 / ColorMatrix1、libheif 不可用回退）。
 - 真实样片 CLI 验证：
   - Sony A7M5 `A7V06409.ARW`（41 MB，14-bit，Sony Lossless Compressed RAW 2）→ `相机内嵌 JPEG · JpgFromRaw · 7008 × 4672 · 全尺寸`；EXIF：`1/250 s · f/4 · ISO 100 · 200 mm · 0 EV · Sony ILCE-7M5 · FE 70-200mm F4 Macro G OSS II · 2026-11-29 16:48:57.865 (UTC+08:00)`；
   - Canon EOS 7D `IMG_0170.CR2` → `TIFF JPEG Strip · 5184 × 3456 · 全尺寸 · 应用方向 6`；
@@ -226,7 +228,7 @@ dotnet run --project src/PhotoExifPreview.Cli -- /path/to/photo.ARW --out-dir ou
 - WebP 依赖 Windows 自带的 WIC 解码器（Windows 11 通常已内置 WebP 图像扩展）。
 - 动画 GIF 只显示第一帧。
 - 仅用于预览显示：预览解码上限为 3840 px 长边（不影响 EXIF 读取，不做导出）。
-- 界面文案目前为中文。
+- 界面语言：简体中文 / English（跟随 Windows 显示语言自动选择）。
 - Sigma X3F、GoPro GPR、ARRI RAW 暂不支持。
 
 ## 致谢与许可
