@@ -2,19 +2,19 @@
 
 [English](ROADMAP.md) | **简体中文**
 
-状态：v1.1.1（2026-12-20）。与[支持说明](SUPPORT.zh-CN.md)、[测试计划](TESTING.zh-CN.md)配套阅读。
+状态：v1.2.0（2026-12-20）。与[支持说明](SUPPORT.zh-CN.md)、[测试计划](TESTING.zh-CN.md)配套阅读。
 优先级：**P0** = 阻碍可信发布；**P1** = 下一个功能版本；**P2** = 有空再做。⬜ 未开始，✅ 已完成。
 
 ## P0 — Windows 验证与修复
 
-- ⬜ 在 Windows 10/11 x64 + QuickLook 4.6.0 上安装 v1.1.1 `.qlplugin`，完整跑一遍 T1 冒烟清单（[测试计划 §3](TESTING.zh-CN.md#3-t1--windows-冒烟测试第一优先级必须通过)）。
+- ⬜ 在 Windows 10/11 x64 + QuickLook 4.6.0 上安装 v1.2.0 `.qlplugin`，完整跑一遍 T1 冒烟清单（[测试计划 §3](TESTING.zh-CN.md#3-t1--windows-冒烟测试第一优先级必须通过)）。
 - ⬜ 验证 WPF 面板渲染（字体、深色配色、滚动、切换按钮、`I` 快捷键），修复与设计不符的地方——目前界面只在 macOS 上编译检查过。
-- ⬜ 验证 Windows 原生 DLL 路径：LibRaw 缩略图/半尺寸解码（CR3/ORF/RW2 样片）和 libheif 的 HEIC/AVIF 解码；确认缺少 VC++ 2015–2022 x64 运行库时的提示信息。
+- ⬜ 验证 Windows 原生 DLL 路径：LibRaw 缩略图/半尺寸解码（CR3/ORF/RW2 样片）、libheif 的 HEIC/AVIF 解码与 libde265 的 CR3 HEVC 解码；确认缺少 VC++ 2015–2022 x64 运行库时的提示信息。
 - ⬜ 截取真实 Windows 截图（中文 + 英文界面、A7M5 ARW + EXIF 面板）补充到两个 README。
 
 ## P1 — 多语言支持与 QuickLook 自身的多语言机制对齐
 
-**现状（v1.1.1）**：插件按 `CultureInfo.CurrentUICulture` 选择语言，用 `Localized.Pick(language, zh, en)` 在两组硬编码字符串间切换；只有 `简体中文` 与 `English` 两种；标签与 EXIF 枚举文本分散在 `ExifReader.cs`、`PreviewPipeline.cs`、`LibRawDecoder.cs`、`HeifDecoder.cs`、`PhotoPreviewPanel.cs`、`UiText.cs`。
+**现状（v1.2.0）**：插件按 `CultureInfo.CurrentUICulture` 选择语言，用 `Localized.Pick(language, zh, en)` 在两组硬编码字符串间切换；只有 `简体中文` 与 `English` 两种；标签与 EXIF 枚举文本分散在 `ExifReader.cs`、`PreviewPipeline.cs`、`LibRawDecoder.cs`、`HeifDecoder.cs`、`PhotoPreviewPanel.cs`、`UiText.cs`。
 
 **目标：沿用 QuickLook 自身的本地化机制：**
 
@@ -40,9 +40,29 @@
 6. **回归**：[测试计划](TESTING.zh-CN.md) T4，用 简体中文、English、日本語、Deutsch 四种显示语言验证。
 7. **同步更新上游 PR #2122 的描述**（界面语言一行），保持与发布包一致。
 
-## P1 — Canon CR3 HDR-PQ HEVC 预览（与 lumen-raw 对齐）
+## P1 — Canon CR3 HDR-PQ HEVC 预览（与 lumen-raw 对齐）— v1.2.0 已实现
 
-lumen-raw 对 HDR PQ 拍摄的 CR3（如 EOS R5 Mark II）用 FFmpeg 解码内嵌 HEVC 预览并做 BT.2020 PQ → SDR 映射。本插件计划：⬜ 解析 CR3 的 `PRVW` / `THMB` 盒取 HEVC 负载；⬜ 用已随包提供的 `libde265.dll`（或系统已装 HEVC 扩展时的 Windows Media Foundation）解码；⬜ 按 lumen-raw `previews.py` 做 PQ → SDR 色调映射；⬜ 用一张 R5 Mark II HDR CR3 做样本测试，并为盒解析器加单元测试。
+lumen-raw 对 HDR PQ 拍摄的 CR3（如 EOS R5 Mark II）用 FFmpeg 解码内嵌 HEVC 预览并做 BT.2020 PQ → SDR 映射。
+
+- ✅ `Cr3HevcParser`：在前 4 MiB 中查找带 `hvcC` 负载的 `PRVW` / `THMB` 盒；读取 `hvcC` 参数集数组、`IMGD` 图像 NAL 单元（1–4 字节 NAL 长度、可选前置长度）和 `colr` nclx 色彩信息。单元测试覆盖 PRVW、THMB、2 字节长度、全范围 colr 与 JPEG 预览 CR3。
+- ✅ 通过随包的 `libde265.dll`（1.0.8）解码：`de265_start_worker_threads` 最多 4 个工作线程，工作线程未产出图像时单线程重试；支持 8/10-bit 平面、4:2:0 / 4:2:2 / 4:4:4。
+- ✅ `HevcColorConverter` 做 Y'CbCr → sRGB：BT.2020/709/601 矩阵与范围，BT.2020 **PQ → SDR** 色调映射采用 lumen-raw 的公式（203 nit 参考白、高光滚降、BT.2020→BT.709 原色矩阵）。单元测试用 lumen-raw 数学推导的参考值比对 9 组 PQ 与 SDR 用例。
+- ✅ 管线：带 HEVC 预览的 `.cr3` 跳过 LibRaw，应用 RAW 方向，徽标显示 `CR3 HEVC 预览 · 1620 × 1080 · HDR PQ → SDR · libde265 解码`。
+- ⬜ 在 Windows 上用真实 HDR-PQ CR3 样片（如 EOS R5 Mark II HDR 模式）验证：方向、颜色（无偏粉/偏绿）、性能与工作线程稳定性；通过后在支持说明里把 Canon CR3 行标为已验证。
+- ⬜ 如果真实样片出现 4:2:2 / 4:4:4 或不同的 `colr` 布局，再调整解析器/转换器（libde265 最高支持 10-bit）。
+
+## P1 — 多核调度与大图性能 — v1.2.0 已实现
+
+目标：解码 33–61 MP 照片、大尺寸线性 DNG 或 HEVC CR3 预览时，窗口不能卡死，也不能独占 CPU。
+
+- ✅ CR3 HEVC 使用 libde265 工作线程（`min(ProcessorCount − 1, 4)` 个，失败时单线程重试）。
+- ✅ `LinearDngReader`：预览像素 ≥ 200 000 时，输出行按 `min(ProcessorCount, outHeight / 64)` 分给多个工作线程，各自独立的 FileStream 与 Strip 缓存，写入互不重叠的行；并行行解码由现有的缩放 / Strip / ColorMatrix1 测试覆盖。
+- ✅ WPF 位图解码移出 UI 线程：`PhotoPreviewPanel.RenderBitmap`（BitmapImage / BitmapDecoder / TransformedBitmap，全部冻结）在插件的后台 Task 中运行；UI 线程只赋值 `Image.Source`。
+- ✅ 长边超过 3840 px 的 WIC 原图直接解码到 3840 px（BitmapImage 的 `DecodePixelWidth/Height`，对不接受该选项的解码器回退到 BitmapDecoder）。
+- ✅ 取消：`PreviewPipeline.Build(path, language, CancellationToken)` 在解码阶段之间检查令牌；QuickLook 快速切换文件时会取消过期任务，插件在触碰 UI 前丢弃过期结果。取消逻辑有单元测试。
+- ⬜ 在 Windows 上实测：33 MP A7M5 ARW、61 MP ARW、200 MP 线性 DNG、CR3 HEVC 的总耗时、CPU 与内存；据此调整线程数（例如 `de265_set_limit_TID`，低核心笔记本上减少线性 DNG 线程）。
+- ⬜ 在真实 QuickLook WPF 宿主中验证后台冻结位图路径（无跨线程异常），并确认大图解码期间窗口仍可交互。
+- ⬜ 考虑按当前显示器分辨率 / DPI 决定预览长边，而不是固定 3840 px。
 
 ## P1 / P2 — 格式与元数据深度
 
@@ -60,7 +80,7 @@ lumen-raw 对 HDR PQ 拍摄的 CR3（如 EOS R5 Mark II）用 FFmpeg 解码内�
 - ⬜ CI 增加 Windows 任务（`windows-latest`：测试 + `pack.sh`），与 ubuntu 并行。
 - ⬜ 增加 `.github/ISSUE_TEMPLATE`：问题反馈与样片提交模板（字段取自测试计划 §8）。
 - ⬜ 精简安装包：审查复制进包的约 80 个 `netstandard` facade DLL，只保留 .NET Framework 4.6.2 真正需要的。
-- ⬜ 性能：展开「全部 EXIF 标签」时再懒加载列表（目前是提前创建）；原生加载器保持首次使用时才初始化。
+- ⬜ 展开「全部 EXIF 标签」时再懒加载列表（目前构建面板时就提前创建）。
 - ⬜ 上游列表：跟进 PR [QL-Win/QuickLook#2122](https://github.com/QL-Win/QuickLook/pull/2122)（文档插件画廊）与 Issue [#2123](https://github.com/QL-Win/QuickLook/issues/2123)（wiki Available Plugins）；更早的 README PR [#2120](https://github.com/QL-Win/QuickLook/pull/2120) 仍在 OPEN。
 - ⬜ Windows 测试完成后给两个 README 加截图和简短演示 GIF。
 

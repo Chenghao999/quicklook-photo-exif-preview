@@ -2,13 +2,13 @@
 
 [English](TESTING.md) | **简体中文**
 
-状态：v1.1.1（2026-12-20）。与[支持说明](SUPPORT.zh-CN.md)和[后续修改计划](ROADMAP.zh-CN.md)配套阅读。
+状态：v1.2.0（2026-12-20）。与[支持说明](SUPPORT.zh-CN.md)和[后续修改计划](ROADMAP.zh-CN.md)配套阅读。
 
 ## 1. 已经验证过的内容
 
 | 方面 | 方式 | 结果 |
 | --- | --- | --- |
-| 核心逻辑 | `dotnet test`（xUnit，net8.0，可在 macOS/Linux/Windows 运行）共 75 项：格式路由与魔数识别、JPEG 头/方向探测、合成 ARW/CR2/NEF/RAF TIFF 结构、内嵌 JPEG 提取（含 Strip 偏移、大端、越界、IFD 环）、EXIF 解析（中英文标签/枚举）、方向合并规则、16-bit 线性 DNG（Strip、Predictor、缩放、ColorMatrix1）、RAW 回退到 WIC、libheif 不可用回退 | ✅ 75 / 75 通过 |
+| 核心逻辑 | `dotnet test`（xUnit，net8.0，可在 macOS/Linux/Windows 运行）共 92 项：格式路由与魔数识别、JPEG 头/方向探测、合成 ARW/CR2/NEF/RAF TIFF 结构、内嵌 JPEG 提取（含 Strip 偏移、大端、越界、IFD 环）、EXIF 解析（中英文标签/枚举）、方向合并规则、16-bit 线性 DNG（Strip、Predictor、缩放、ColorMatrix1、并行行解码）、CR3 HEVC 盒解析（PRVW/THMB、hvcC 数组、IMGD NAL 长度、colr nclx）、HEVC Y'CbCr → sRGB 与 PQ → SDR 转换（对照 lumen-raw 参考值）、任务取消、RAW 回退到 WIC、libheif 不可用回退 | ✅ 92 / 92 通过 |
 | CI | GitHub Actions `.github/workflows/build.yml`（ubuntu-latest）：每次推送自动跑 `dotnet test` + `packaging/pack.sh` + 上传 `.qlplugin` 构建产物 | ✅ 通过（约 40 秒） |
 | 真实样片 CLI（macOS 交叉构建的 net462 插件） | `PhotoExifPreview.Cli` 实测：Sony A7M5 `A7V06409.ARW`（41 MB、14-bit、Lossless Compressed RAW 2 → JpgFromRaw 7008 × 4672 + 完整 EXIF）、多张 A7M5 ARW、Canon EOS 7D `CR2`（5184 × 3456、应用方向 6）、iPhone DNG（4032 × 3024、应用方向 6）、机内 A7M5 JPEG、HEIC（EXIF） | ✅ |
 | 插件构建 | macOS 上 `dotnet build` 编译 net462 WPF 插件（`EnableWindowsTargeting`）；`pack.sh` 检查包结构（必要 DLL 齐全、不包含 `QuickLook.Common.dll`） | ✅ |
@@ -31,7 +31,7 @@
 
 环境：Windows 10/11 x64，已安装 QuickLook 4.6.0。准备一张 Sony A7M5 的无损压缩 ARW（可选：一张竖拍 ARW、一张有损压缩 RAW，再加一张 JPEG）。
 
-1. **安装**：双击 `QuickLook.Plugin.PhotoExifPreview-1.1.1.qlplugin` → QuickLook 安装面板 → 安装 → 托盘图标右键 Quit → 重新启动 QuickLook。预期：没有「插件加载失败」弹窗。
+1. **安装**：双击 `QuickLook.Plugin.PhotoExifPreview-1.2.0.qlplugin` → QuickLook 安装面板 → 安装 → 托盘图标右键 Quit → 重新启动 QuickLook。预期：没有「插件加载失败」弹窗。
 2. **A7M5 ARW**：资源管理器选中后按空格。预期：
    - 满幅 3:2、方向正确、无黑边、无裁切错位；
    - 左下角徽标：`相机内嵌 JPEG · JpgFromRaw · 7008 × 4672 · 全尺寸 · 14-bit · Sony Lossless Compressed RAW 2`（英文界面：`Camera embedded JPEG · JpgFromRaw · 7008 × 4672 · full size · 14-bit · Sony Lossless Compressed RAW 2`）；
@@ -71,7 +71,7 @@
 | Sony 其他机身 ARW（A7M2 / A7 III / A7R V…） | 待征集 | 内嵌 JPEG 或 LibRaw | ⬜ 需要样片 |
 | Canon CR2（EOS 7D） | `IMG_0170.CR2` | TIFF JPEG Strip + 方向 6 | ⬜ Windows（CLI ✅） |
 | Canon CR3（R / R5 / R6…） | 待征集 | LibRaw 缩略图（或半尺寸解码） | ⬜ 需要样片 |
-| Canon CR3 HDR-PQ（R5 Mark II HDR 模式） | 待征集 | 目前回退 LibRaw/WIC；解码已列入计划 | ⬜ 需要样片 |
+| Canon CR3 HDR-PQ（R5 Mark II HDR 模式） | 待征集 | `CR3 HEVC 预览 · HDR PQ → SDR · libde265 解码`（解析 PRVW/THMB HEVC 盒，PQ 映射到 SDR）；失败回退 LibRaw/WIC | ⬜ 需要样片 |
 | Nikon NEF（含 Z 8/Z 9/Z 50 II/Z 5 II 高效率） | 待征集 | 内嵌 JPEG | ⬜ 需要样片 |
 | Nikon NRW | 待征集 | 内嵌 JPEG / LibRaw | ⬜ 需要样片 |
 | Fujifilm RAF（X-Trans） | 待征集 | RAF 内嵌 JPEG | ⬜ 需要样片 |
@@ -92,8 +92,9 @@
 | LibRaw 缩略图 | 没有标准 TIFF 预览的 RAW（如 CR3、ORF、RW2） | 徽标 `LibRaw 缩略图`；失败时面板提示并尝试 WIC |
 | LibRaw 半尺寸传感器解码 | 没有内嵌预览的 RAW | 徽标 `LibRaw 传感器解码 · 半尺寸` |
 | libheif 解码 | 没装商店 HEIF 扩展的机器上打开 HEIC/AVIF | 徽标 `libheif 解码` |
+| libde265 HEVC（CR3 HDR-PQ） | 以 HDR PQ 拍摄的 CR3（如 EOS R5 Mark II HDR 模式） | 徽标 `CR3 HEVC 预览 · … · HDR PQ → SDR · libde265 解码`；颜色接近相机 SDR 渲染（无偏粉/偏绿）；工作线程解码无报错（日志无 libde265 警告） |
 | 缺少 VC++ 运行库 | （没有 VC++ 2015–2022 x64 的虚拟机） | A7M5 ARW 仍可预览（内嵌 JPEG）；LibRaw/libheif 给出明确错误 |
-| Windows 上跑 CLI | `PHOTOEXIF_LIBRAW_DIR=<插件目录>\libraw PHOTOEXIF_LIBHEIF_DIR=<插件目录>\libheif dotnet run --project src/PhotoExifPreview.Cli -c Release -- sample.cr3 --lang en` | 报告 `Source: LibRaw thumbnail/sensor decode` 或 `libheif decode` |
+| Windows 上跑 CLI | `PHOTOEXIF_LIBRAW_DIR=<插件目录>\libraw PHOTOEXIF_LIBHEIF_DIR=<插件目录>\libheif dotnet run --project src/PhotoExifPreview.Cli -c Release -- sample.cr3 --lang en` | 报告 `Source: LibRaw thumbnail/sensor decode`、`libheif decode`，HDR-PQ CR3 则为 `CR3 HEVC preview` |
 
 ## 6. T4 — 多语言检查
 
@@ -110,6 +111,7 @@
 - 混合 RAW/JPG/PNG/TIFF/HEIC 的文件夹 → 用方向键/空格快速切换，每次干净切换。
 - 面板滚轮滚动；「全部 EXIF 标签」列表可在面板内滚动。
 - 内存：连续打开 20 张 33 MP ARW，QuickLook 仍响应流畅（无位图泄漏导致的持续增长）。
+- 性能 / 多核：解码 33 MP ARW 或大尺寸线性 DNG 时窗口仍在重绘（位图解码不在 UI 线程）；任务管理器能看到大型线性 DNG 与 CR3 HEVC 的短暂多核占用；按住空格快速切换 10+ 个文件后没有卡住的忙碌指示、没有串图，CPU 随后回到空闲。
 - 以上操作后 QuickLook 日志无新增异常。
 
 ## 8. 缺陷反馈模板

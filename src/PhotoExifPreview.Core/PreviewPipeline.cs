@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Threading;
 using L = PhotoExifPreview.Core.Localized;
 
 namespace PhotoExifPreview.Core
@@ -20,6 +21,8 @@ namespace PhotoExifPreview.Core
         HeifDecoded,
         /// <summary>Uncompressed 16-bit linear RGB DNG decoded by the built-in LinearDngReader.</summary>
         LinearDng,
+        /// <summary>HEVC preview embedded in a Canon CR3 (HDR PQ or SDR), decoded with libde265.</summary>
+        Cr3Hevc,
     }
 
     public sealed class PreviewResult
@@ -89,10 +92,12 @@ namespace PhotoExifPreview.Core
     /// </summary>
     public static class PreviewPipeline
     {
-        public static PreviewResult Build(string path, UiLanguage language = UiLanguage.Chinese)
+        public static PreviewResult Build(string path, UiLanguage language = UiLanguage.Chinese,
+            CancellationToken cancellationToken = default(CancellationToken))
         {
             var watch = Stopwatch.StartNew();
             var kind = PhotoFormats.GetKind(path);
+            cancellationToken.ThrowIfCancellationRequested();
 
             PhotoMetadata metadata;
             try
@@ -122,10 +127,11 @@ namespace PhotoExifPreview.Core
 
             try
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 switch (kind)
                 {
                     case PhotoKind.Raw:
-                        BuildRaw(path, metadata, result, language);
+                        BuildRaw(path, metadata, result, language, cancellationToken);
                         break;
                     case PhotoKind.Heif:
                     case PhotoKind.Avif:
@@ -146,8 +152,12 @@ namespace PhotoExifPreview.Core
             return result;
         }
 
-        private static void BuildRaw(string path, PhotoMetadata metadata, PreviewResult result, UiLanguage lang)
+        private static void BuildRaw(string path, PhotoMetadata metadata, PreviewResult result, UiLanguage lang,
+            CancellationToken cancellationToken)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            string extraRawError = null;
+
             // 1. Embedded camera JPEG, read straight from the TIFF IFD chain (ARW JpgFromRaw, CR2,
             //    NEF, DNG, RAF, ...). This is also the working path for Sony A7 V (ILCE-7M5) files
             //    that the bundled LibRaw 0.21 does not know.
@@ -183,6 +193,7 @@ namespace PhotoExifPreview.Core
 
             // 1b. 16-bit linear RGB DNG (LUMEN RAW exports, linear DNG exports): no embedded JPEG,
             //     decoded directly like lumen-raw's dng.py (linear -> sRGB, ColorMatrix1 primaries).
+            cancellationToken.ThrowIfCancellationRequested();
             if (string.Equals(Path.GetExtension(path), ".dng", StringComparison.OrdinalIgnoreCase))
             {
                 string linearError;
@@ -208,7 +219,40 @@ namespace PhotoExifPreview.Core
                 }
             }
 
+            // 1c. Canon CR3 HEVC previews. CR3 files shot with HDR PQ (e.g. EOS R5 Mark II) embed an
+            //     HEVC bitstream instead of a JPEG; decode it with the bundled libde265 and tonemap
+            //     PQ -> SDR like lumen-raw. CR3 files with a JPEG preview do not match here and go
+            //     through the LibRaw layer below.
+            if (string.Equals(Path.GetExtension(path), ".cr3", StringComparison.OrdinalIgnoreCase))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                string hevcError;
+                var hevc = Cr3HevcPreview.TryDecode(path, lang, out hevcError);
+                if (hevc != null)
+                {
+                    bool smallComparedToFull = metadata != null && metadata.HasDimensions &&
+                        (long)hevc.Width * hevc.Height < 0.5 * metadata.Width * metadata.Height;
+                    result.Source = PreviewSourceKind.Cr3Hevc;
+                    result.SourceLabel = L.Pick(lang, "CR3 HEVC 预览", "CR3 HEVC preview");
+                    result.SourceDetail = string.Format("{0} × {1} · {2} · {3}{4}",
+                        hevc.Width, hevc.Height,
+                        hevc.HdrPq ? "HDR PQ → SDR" : "SDR",
+                        L.Pick(lang, "libde265 解码", "libde265 decode"),
+                        smallComparedToFull ? L.Pick(lang, " · 预览尺寸", " · preview size") : string.Empty);
+                    result.RgbPixels = hevc.RgbPixels;
+                    result.PixelWidth = hevc.Width;
+                    result.PixelHeight = hevc.Height;
+                    int orientation = metadata != null ? metadata.Orientation : 1;
+                    result.Orientation = orientation;
+                    result.ApplyOrientation = orientation > 1 && orientation <= 8;
+                    return;
+                }
+                if (IsRealLibRawError(hevcError))
+                    extraRawError = hevcError;
+            }
+
             // 2. LibRaw: camera thumbnail, then sensor decode (half size).
+            cancellationToken.ThrowIfCancellationRequested();
             string librawThumbError;
             var thumb = LibRawDecoder.TryExtractThumbnail(path, lang, out librawThumbError);
             if (thumb != null)
@@ -236,6 +280,7 @@ namespace PhotoExifPreview.Core
                 return;
             }
 
+            cancellationToken.ThrowIfCancellationRequested();
             string librawSensorError;
             var decoded = LibRawDecoder.TryDecodeSensor(path, true, lang, out librawSensorError);
             if (decoded != null)
@@ -253,7 +298,7 @@ namespace PhotoExifPreview.Core
 
             // 3. Last resort: let the host WIC try the original file. This covers systems with the
             //    Microsoft Raw Image Extension installed and RAW files that are TIFF-readable.
-            result.Warning = BuildRawErrorMessage(librawThumbError, librawSensorError, lang);
+            result.Warning = BuildRawErrorMessage(librawThumbError, librawSensorError, extraRawError, lang);
             result.IsOriginalFile = true;
             result.Source = PreviewSourceKind.OriginalFile;
             result.SourceLabel = L.Pick(lang, "系统 WIC / RAW 扩展（回退）", "System WIC / RAW extension (fallback)");
@@ -361,7 +406,7 @@ namespace PhotoExifPreview.Core
             }
         }
 
-        private static string BuildRawErrorMessage(string librawThumbError, string librawSensorError, UiLanguage lang)
+        private static string BuildRawErrorMessage(string librawThumbError, string librawSensorError, string extraError, UiLanguage lang)
         {
             var message = L.Pick(lang,
                 "无法解码此 RAW 文件：未找到可用的内嵌 JPEG 预览",
@@ -374,6 +419,8 @@ namespace PhotoExifPreview.Core
             }
             if (IsRealLibRawError(librawSensorError) && !hasLibraw)
                 message += L.Pick(lang, "；", "; ") + librawSensorError;
+            if (IsRealLibRawError(extraError))
+                message += L.Pick(lang, "；", "; ") + extraError;
             return message;
         }
 

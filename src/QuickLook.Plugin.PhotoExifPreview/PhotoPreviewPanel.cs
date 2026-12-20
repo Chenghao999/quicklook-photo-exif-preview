@@ -200,7 +200,35 @@ namespace QuickLook.Plugin.PhotoExifPreview
         // showing results
         // ------------------------------------------------------------------------------------
 
-        public void ShowResult(PreviewResult result)
+        /// <summary>
+        /// Decodes the preview into a frozen WPF bitmap. Safe to call on a background thread:
+        /// everything created here is frozen before it is handed to the UI thread.
+        /// </summary>
+        internal static BitmapSource RenderBitmap(PreviewResult result)
+        {
+            int orientation = result.ApplyOrientation ? result.Orientation : 1;
+            if (result.JpegBytes != null)
+                return LoadJpeg(result.JpegBytes, result.PixelWidth, result.PixelHeight, orientation);
+
+            if (result.RgbPixels != null && result.PixelWidth > 0 && result.PixelHeight > 0)
+                return FromRgb(result.RgbPixels, result.PixelWidth, result.PixelHeight, orientation);
+
+            if (result.IsOriginalFile)
+            {
+                int width = result.Metadata != null ? result.Metadata.Width : 0;
+                int height = result.Metadata != null ? result.Metadata.Height : 0;
+                return LoadOriginal(result.FilePath, orientation, width, height);
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Called on the UI thread once the background task has produced the result and (if
+        /// possible) the frozen bitmap. Only property assignments happen here, so large decodes
+        /// never block the window.
+        /// </summary>
+        public void ShowResult(PreviewResult result, BitmapSource bitmap, string decodeError)
         {
             if (_disposed || result == null)
                 return;
@@ -217,27 +245,9 @@ namespace QuickLook.Plugin.PhotoExifPreview
                 return;
             }
 
-            BitmapSource bitmap = null;
-            try
+            if (decodeError != null)
             {
-                if (result.JpegBytes != null)
-                {
-                    bitmap = LoadJpeg(result.JpegBytes, result.PixelWidth, result.PixelHeight,
-                        result.ApplyOrientation ? result.Orientation : 1);
-                }
-                else if (result.RgbPixels != null && result.PixelWidth > 0 && result.PixelHeight > 0)
-                {
-                    bitmap = FromRgb(result.RgbPixels, result.PixelWidth, result.PixelHeight,
-                        result.ApplyOrientation ? result.Orientation : 1);
-                }
-                else if (result.IsOriginalFile)
-                {
-                    bitmap = LoadOriginal(result.FilePath, result.ApplyOrientation ? result.Orientation : 1);
-                }
-            }
-            catch (Exception ex)
-            {
-                ShowError(UiText.Pick(_language, "解码失败", "Decoding failed"), DescribeDecodeError(result, ex));
+                ShowError(UiText.Pick(_language, "解码失败", "Decoding failed"), decodeError);
                 return;
             }
 
@@ -292,16 +302,16 @@ namespace QuickLook.Plugin.PhotoExifPreview
             _sourceBadge.Visibility = Visibility.Visible;
         }
 
-        private string DescribeDecodeError(PreviewResult result, Exception ex)
+        internal static string DescribeDecodeError(PreviewResult result, Exception ex, UiLanguage language)
         {
             if (result.Kind == PhotoKind.Heif || result.Kind == PhotoKind.Avif)
             {
                 bool heif = result.Kind == PhotoKind.Heif;
                 var message = heif
-                    ? UiText.Pick(_language,
+                    ? UiText.Pick(language,
                         "系统无法解码这个 HEIF/HEIC 文件（缺少 HEIF 图像扩展 / HEVC 视频扩展），并且插件内置的 libheif 不可用。",
                         "Windows could not decode this HEIF/HEIC file (the HEIF Image Extension / HEVC Video Extension is missing) and the bundled libheif is unavailable.")
-                    : UiText.Pick(_language,
+                    : UiText.Pick(language,
                         "系统无法解码这个 AVIF 文件（缺少 AV1 视频扩展），并且插件内置的 libheif 不可用。",
                         "Windows could not decode this AVIF file (the AV1 Video Extension is missing) and the bundled libheif is unavailable.");
                 if (!string.IsNullOrEmpty(result.Warning))
@@ -312,7 +322,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
 
             if (result.Kind == PhotoKind.Raw)
             {
-                var rawMessage = UiText.Pick(_language,
+                var rawMessage = UiText.Pick(language,
                     "无法解码此 RAW 文件：内嵌 JPEG、LibRaw 与系统 WIC 均不可用。",
                     "Cannot decode this RAW file: the embedded JPEG, LibRaw and system WIC are all unavailable.");
                 if (!string.IsNullOrEmpty(result.Warning))
@@ -356,15 +366,42 @@ namespace QuickLook.Plugin.PhotoExifPreview
         {
             int stride = width * 3;
             if (rgb.Length < (long)stride * height)
-                throw new InvalidOperationException("RGB 像素数据长度不足。");
+                throw new InvalidOperationException("RGB pixel buffer is too small.");
 
             var source = BitmapSource.Create(width, height, 96, 96, PixelFormats.Rgb24, null, rgb, stride);
             source.Freeze();
             return ApplyOrientation(source, orientation);
         }
 
-        private static BitmapSource LoadOriginal(string path, int orientation)
+        private static BitmapSource LoadOriginal(string path, int orientation, int width, int height)
         {
+            // Very large originals (e.g. 33 MP JPEG / TIFF) are decoded straight to the preview
+            // size through WIC when the dimensions are known; orientation rotation is applied after.
+            try
+            {
+                var image = new BitmapImage();
+                using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                {
+                    image.BeginInit();
+                    image.CacheOption = BitmapCacheOption.OnLoad;
+                    if (width > 0 && height > 0 && Math.Max(width, height) > MaxDecodeEdge)
+                    {
+                        if (width >= height)
+                            image.DecodePixelWidth = MaxDecodeEdge;
+                        else
+                            image.DecodePixelHeight = MaxDecodeEdge;
+                    }
+                    image.StreamSource = stream;
+                    image.EndInit();
+                }
+                image.Freeze();
+                return ApplyOrientation(image, orientation);
+            }
+            catch (Exception) when (width > 0 && height > 0 && Math.Max(width, height) > MaxDecodeEdge)
+            {
+                // Some WIC decoders do not support DecodePixel sizing; retry at full size.
+            }
+
             BitmapDecoder decoder;
             using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
             {

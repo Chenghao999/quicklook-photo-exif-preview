@@ -2,23 +2,23 @@
 
 **English** | [简体中文](ROADMAP.zh-CN.md)
 
-Status: v1.1.1 (2026-12-20). Companion to [Support matrix](SUPPORT.md) and [Testing plan](TESTING.md).
+Status: v1.2.0 (2026-12-20). Companion to [Support matrix](SUPPORT.md) and [Testing plan](TESTING.md).
 Priorities: **P0** = blocks a trustworthy release, **P1** = next feature release, **P2** = nice to have.
 Items marked ⬜ are not started; ✅ done.
 
 ## P0 — Windows verification and fixes
 
-- ⬜ Install the v1.1.1 `.qlplugin` on Windows 10/11 x64 with QuickLook 4.6.0 and run the full T1 checklist
+- ⬜ Install the v1.2.0 `.qlplugin` on Windows 10/11 x64 with QuickLook 4.6.0 and run the full T1 checklist
   ([Testing plan §3](TESTING.md#3-t1--windows-smoke-test-must-pass-first-priority)).
 - ⬜ Verify the WPF panel rendering (fonts, dark palette, scroll, toggle button, `I` shortcut) and fix anything that
   differs from the design — the UI has only been compile-checked on macOS so far.
-- ⬜ Verify the native DLL paths on Windows: LibRaw thumbnail/half-size decode (CR3/ORF/RW2 samples) and libheif
-  HEIC/AVIF decoding; confirm the VC++ 2015–2022 x64 runtime error message when it is missing.
+- ⬜ Verify the native DLL paths on Windows: LibRaw thumbnail/half-size decode (CR3/ORF/RW2 samples), libheif
+  HEIC/AVIF decoding and libde265 CR3 HEVC decoding; confirm the VC++ 2015–2022 x64 runtime error message when it is missing.
 - ⬜ Capture real Windows screenshots (Chinese + English UI, A7M5 ARW with EXIF panel) and add them to the READMEs.
 
 ## P1 — Align localisation with QuickLook's own localisation system
 
-**Current state (v1.1.1):** the plugin detects the language from `CultureInfo.CurrentUICulture` and selects between
+**Current state (v1.2.0):** the plugin detects the language from `CultureInfo.CurrentUICulture` and selects between
 two hard-coded strings via `Localized.Pick(language, zh, en)`; only `简体中文` and `English` exist; labels and
 enumerated EXIF values live in `ExifReader.cs`, `PreviewPipeline.cs`, `LibRawDecoder.cs`, `HeifDecoder.cs`,
 `PhotoPreviewPanel.cs`, `UiText.cs`.
@@ -57,13 +57,47 @@ enumerated EXIF values live in `ExifReader.cs`, `PreviewPipeline.cs`, `LibRawDec
 6. **Regression**: T4 in the [Testing plan](TESTING.md) with 简体中文, English, 日本語 and Deutsch display languages.
 7. **Keep the upstream PR #2122 description accurate** once more languages are shipped (UI languages line).
 
-## P1 — Canon CR3 HDR-PQ HEVC previews (parity with lumen-raw)
+## P1 — Canon CR3 HDR-PQ HEVC previews (parity with lumen-raw) — implemented in v1.2.0
 
 lumen-raw decodes HEVC previews embedded in CR3 files shot with HDR PQ (e.g. EOS R5 Mark II) with FFmpeg and maps
-BT.2020 PQ to SDR. Planned for this plugin: ⬜ parse CR3 `PRVW` / `THMB` boxes for the HEVC payload, ⬜ decode with the
-already bundled `libde265.dll` (or Windows Media Foundation when the HEVC extension is present), ⬜ PQ → SDR tone
-mapping following lumen-raw's `previews.py`, ⬜ sample-based test with an R5 Mark II HDR CR3 and a unit test for the
-box parser.
+BT.2020 PQ to SDR.
+
+- ✅ `Cr3HevcParser`: scans the first 4 MiB for `PRVW` / `THMB` boxes with an `hvcC` payload; reads the `hvcC`
+  parameter-set arrays and the `IMGD` picture NAL units (1–4 byte NAL lengths, optional leading length) and the
+  `colr` nclx colour info. Unit tests cover PRVW, THMB, 2-byte lengths, full-range colr and JPEG-preview CR3.
+- ✅ libde265 decode via the already-bundled `libde265.dll` (1.0.8): `de265_start_worker_threads` with up to 4
+  workers, single-thread retry if worker decoding yields no picture; 8- and 10-bit planes, 4:2:0 / 4:2:2 / 4:4:4.
+- ✅ Y'CbCr → sRGB conversion in `HevcColorConverter`: BT.2020/709/601 matrix + range, and BT.2020 **PQ → SDR**
+  tonemapping with lumen-raw's formulas (203-nit reference white, highlight roll-off, BT.2020→BT.709 primaries).
+  Unit tests compare 9 PQ and SDR cases against reference values derived from lumen-raw's maths.
+- ✅ Pipeline: `.cr3` files with an HEVC preview skip LibRaw, get the RAW orientation applied and show the badge
+  `CR3 HEVC 预览 · 1620 × 1080 · HDR PQ → SDR · libde265 解码`.
+- ⬜ Verify on Windows with a real HDR-PQ CR3 sample (e.g. EOS R5 Mark II HDR mode): orientation, colours (no
+  pink/green cast), performance and worker-thread stability; then mark the Canon CR3 row as verified in SUPPORT.
+- ⬜ If a real sample shows 4:2:2 / 4:4:4 or a different `colr` layout, adjust the parser/converter (libde265 tops
+  out at 10-bit).
+
+## P1 — Multi-core scheduling and large-image performance — implemented in v1.2.0
+
+Goal: decoding a 33–61 MP photo, a large linear DNG or an HEVC CR3 preview must not freeze the window or
+monopolise the CPU.
+
+- ✅ libde265 worker threads for CR3 HEVC (`min(ProcessorCount − 1, 4)` workers, single-thread retry).
+- ✅ `LinearDngReader`: output rows split across `min(ProcessorCount, outHeight / 64)` workers (for previews with
+  ≥ 200 000 pixels), each with its own FileStream and strip cache, writing disjoint rows; parallel rows covered by
+  the existing downscale / strip / ColorMatrix1 tests.
+- ✅ WPF bitmap decoding moved off the UI thread: `PhotoPreviewPanel.RenderBitmap` (BitmapImage / BitmapDecoder /
+  TransformedBitmap, all frozen) runs in the plugin's background Task; the UI thread only assigns `Image.Source`.
+- ✅ WIC originals larger than 3840 px on the long edge are decoded straight to 3840 px (`DecodePixelWidth/Height`
+  via BitmapImage, with a BitmapDecoder fallback for decoders that reject it).
+- ✅ Cancellation: `PreviewPipeline.Build(path, language, CancellationToken)` checks the token between decoding
+  stages; QuickLook's fast file switching cancels stale work and the plugin discards stale results before touching
+  the UI. Cancellation has a unit test.
+- ⬜ Measure on Windows: total time, CPU and memory for 33 MP A7M5 ARW, 61 MP ARW, 200 MP linear DNG and CR3 HEVC;
+  tune worker counts (e.g. `de265_set_limit_TID` / fewer linear-DNG workers on low-core laptops) based on the data.
+- ⬜ Verify the background frozen-bitmap path in the real QuickLook WPF host (no cross-thread exceptions) and that
+  the window stays interactive while a large image decodes.
+- ⬜ Consider sizing the preview long edge from the current display resolution / DPI instead of the fixed 3840 px.
 
 ## P1 / P2 — Format and metadata depth
 
@@ -89,8 +123,7 @@ box parser.
   template).
 - ⬜ Trim the package: review the ~80 `netstandard` facade DLLs copied into the package and keep only what
   .NET Framework 4.6.2 actually needs.
-- ⬜ Performance: build the "All EXIF tags" rows lazily when the section is expanded (currently created up front),
-  warm up the native loaders at first use only.
+- ⬜ Build the "All EXIF tags" rows lazily when the section is expanded (currently created up front at panel build time).
 - ⬜ Upstream listing: PR [QL-Win/QuickLook#2122](https://github.com/QL-Win/QuickLook/pull/2122) (docs Plugin
   Gallery) and Issue [#2123](https://github.com/QL-Win/QuickLook/issues/2123) (wiki Available Plugins) — follow up
   with reviewers; the older README PR [#2120](https://github.com/QL-Win/QuickLook/pull/2120) is still open.

@@ -3,6 +3,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Media.Imaging;
 using PhotoExifPreview.Core;
 using QuickLook.Common.Plugin;
 
@@ -65,17 +66,42 @@ namespace QuickLook.Plugin.PhotoExifPreview
 
             Task.Run(() =>
             {
-                PreviewResult result;
+                PreviewResult result = null;
+                BitmapSource bitmap = null;
+                string decodeError = null;
+
                 try
                 {
-                    result = PreviewPipeline.Build(path, language);
+                    // Everything heavy (EXIF, RAW/HEVC decoding with worker threads, WIC bitmap
+                    // decoding) happens on this background thread; only the finished, frozen bitmap
+                    // is handed to the UI thread. The cancellation token lets a fast Space-through
+                    // of many photos drop stale work early instead of competing for CPU.
+                    result = PreviewPipeline.Build(path, language, cancellation.Token);
+                    if (cancellation.IsCancellationRequested)
+                        return;
+
+                    if (result.HasPreview)
+                    {
+                        try
+                        {
+                            bitmap = PhotoPreviewPanel.RenderBitmap(result);
+                        }
+                        catch (Exception ex)
+                        {
+                            decodeError = PhotoPreviewPanel.DescribeDecodeError(result, ex, language);
+                        }
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    return;
                 }
                 catch (Exception ex)
                 {
                     result = PreviewResult.Failure(path, ex.Message);
                 }
 
-                if (cancellation.IsCancellationRequested)
+                if (cancellation.IsCancellationRequested || result == null)
                     return;
 
                 try
@@ -86,7 +112,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
                             return;
                         try
                         {
-                            panel.ShowResult(result);
+                            panel.ShowResult(result, bitmap, decodeError);
                         }
                         catch (Exception ex)
                         {

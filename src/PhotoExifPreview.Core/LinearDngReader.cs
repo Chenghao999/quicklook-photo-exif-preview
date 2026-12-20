@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using System.Threading.Tasks;
 
 namespace PhotoExifPreview.Core
 {
@@ -183,93 +184,26 @@ namespace PhotoExifPreview.Core
                     var rgb = new byte[outWidth * outHeight * 3];
                     int rowBytes = width * 6;
 
-                    int cachedStrip = -1;
-                    byte[] stripData = null;
-                    int cachedStripRows = 0;
-
-                    for (int oy = 0; oy < outHeight; oy++)
+                    // Large linear DNGs are decoded in parallel: each worker owns a contiguous range
+                    // of output rows, its own FileStream and strip cache, and writes to disjoint rows.
+                    int partitions = Math.Min(Environment.ProcessorCount, Math.Max(1, outHeight / 64));
+                    if (partitions <= 1 || (long)outWidth * outHeight < 200000)
                     {
-                        int sy = (int)((long)oy * height / outHeight);
-                        int stripIndex = sy / rowsPerStrip;
-                        if (stripIndex >= stripOffsets.Length)
-                            return null;
-
-                        if (stripIndex != cachedStrip)
+                        DecodeRowRange(stream, 0, outHeight, little, width, height, outHeight, rowBytes, rowsPerStrip,
+                            predictor, stripOffsets, stripCounts, fileLength, outWidth, conversion, rgb);
+                    }
+                    else
+                    {
+                        Parallel.For(0, partitions, part =>
                         {
-                            long offset = stripOffsets[stripIndex];
-                            long length = stripCounts[stripIndex];
-                            if (offset < 0 || length <= 0 || length > 512L * 1024 * 1024 || offset + length > fileLength)
+                            int y0 = outHeight * part / partitions;
+                            int y1 = outHeight * (part + 1) / partitions;
+                            using (var local = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
                             {
-                                error = "线性 DNG 的 Strip 数据超出文件范围。";
-                                return null;
+                                DecodeRowRange(local, y0, y1, little, width, height, outHeight, rowBytes, rowsPerStrip,
+                                    predictor, stripOffsets, stripCounts, fileLength, outWidth, conversion, rgb);
                             }
-
-                            int firstRow = stripIndex * rowsPerStrip;
-                            int rowsInStrip = Math.Min(rowsPerStrip, height - firstRow);
-                            long needed = (long)rowsInStrip * rowBytes;
-                            if (length < needed)
-                            {
-                                error = "线性 DNG 的 Strip 数据长度不足。";
-                                return null;
-                            }
-
-                            if (stripData == null || stripData.Length < needed)
-                                stripData = new byte[needed];
-                            ReadAt(stream, offset, stripData, (int)needed);
-
-                            if (predictor == 2)
-                            {
-                                // TIFF horizontal differencing: each 16-bit sample adds the previous
-                                // sample of the same row (mod 65536).
-                                for (int r = 0; r < rowsInStrip; r++)
-                                {
-                                    int predictorRowStart = r * rowBytes;
-                                    int previous = 0;
-                                    for (int i = predictorRowStart; i < predictorRowStart + rowBytes; i += 2)
-                                    {
-                                        int value = (U16(stripData, i, little) + previous) & 0xFFFF;
-                                        stripData[i] = (byte)value;
-                                        stripData[i + 1] = (byte)(value >> 8);
-                                        previous = value;
-                                    }
-                                }
-                            }
-
-                            cachedStrip = stripIndex;
-                            cachedStripRows = rowsInStrip;
-                        }
-
-                        int localRow = sy - stripIndex * rowsPerStrip;
-                        if (localRow < 0 || localRow >= cachedStripRows)
-                            return null;
-                        int rowStart = localRow * rowBytes;
-                        int outStart = oy * outWidth * 3;
-
-                        for (int ox = 0; ox < outWidth; ox++)
-                        {
-                            int sx = (int)((long)ox * width / outWidth);
-                            int p = rowStart + sx * 6;
-                            ushort r16 = (ushort)U16(stripData, p, little);
-                            ushort g16 = (ushort)U16(stripData, p + 2, little);
-                            ushort b16 = (ushort)U16(stripData, p + 4, little);
-
-                            int o = outStart + ox * 3;
-                            if (conversion == null)
-                            {
-                                rgb[o] = GammaLut[r16];
-                                rgb[o + 1] = GammaLut[g16];
-                                rgb[o + 2] = GammaLut[b16];
-                            }
-                            else
-                            {
-                                double r = r16 / 65535.0;
-                                double g = g16 / 65535.0;
-                                double b = b16 / 65535.0;
-                                rgb[o] = GammaLut[ToLinearIndex(conversion[0, 0] * r + conversion[0, 1] * g + conversion[0, 2] * b)];
-                                rgb[o + 1] = GammaLut[ToLinearIndex(conversion[1, 0] * r + conversion[1, 1] * g + conversion[1, 2] * b)];
-                                rgb[o + 2] = GammaLut[ToLinearIndex(conversion[2, 0] * r + conversion[2, 1] * g + conversion[2, 2] * b)];
-                            }
-                        }
+                        });
                     }
 
                     return new LinearDngResult
@@ -289,6 +223,99 @@ namespace PhotoExifPreview.Core
             {
                 error = ex.Message;
                 return null;
+            }
+        }
+
+        /// <summary>
+        /// Decodes output rows [startRow, endRow) into <paramref name="rgb"/> using the given stream.
+        /// Thread-safe as long as each caller passes its own stream, strip cache and disjoint rows.
+        /// </summary>
+        private static void DecodeRowRange(Stream stream, int startRow, int endRow, bool little,
+            int width, int height, int outHeight, int rowBytes, int rowsPerStrip, int predictor,
+            uint[] stripOffsets, uint[] stripCounts, long fileLength, int outWidth,
+            double[,] conversion, byte[] rgb)
+        {
+            int cachedStrip = -1;
+            byte[] stripData = null;
+            int cachedStripRows = 0;
+
+            for (int oy = startRow; oy < endRow; oy++)
+            {
+                int sy = (int)((long)oy * height / outHeight);
+                int stripIndex = sy / rowsPerStrip;
+                if (stripIndex >= stripOffsets.Length)
+                    throw new InvalidDataException("Linear DNG strip index out of range.");
+
+                if (stripIndex != cachedStrip)
+                {
+                    long offset = stripOffsets[stripIndex];
+                    long length = stripCounts[stripIndex];
+                    if (offset < 0 || length <= 0 || length > 512L * 1024 * 1024 || offset + length > fileLength)
+                        throw new InvalidDataException("Linear DNG strip data is outside the file.");
+
+                    int firstRow = stripIndex * rowsPerStrip;
+                    int rowsInStrip = Math.Min(rowsPerStrip, height - firstRow);
+                    long needed = (long)rowsInStrip * rowBytes;
+                    if (length < needed)
+                        throw new InvalidDataException("Linear DNG strip data is too short.");
+
+                    if (stripData == null || stripData.Length < needed)
+                        stripData = new byte[needed];
+                    ReadAt(stream, offset, stripData, (int)needed);
+
+                    if (predictor == 2)
+                    {
+                        // TIFF horizontal differencing: each 16-bit sample adds the previous
+                        // sample of the same row (mod 65536).
+                        for (int r = 0; r < rowsInStrip; r++)
+                        {
+                            int predictorRowStart = r * rowBytes;
+                            int previous = 0;
+                            for (int i = predictorRowStart; i < predictorRowStart + rowBytes; i += 2)
+                            {
+                                int value = (U16(stripData, i, little) + previous) & 0xFFFF;
+                                stripData[i] = (byte)value;
+                                stripData[i + 1] = (byte)(value >> 8);
+                                previous = value;
+                            }
+                        }
+                    }
+
+                    cachedStrip = stripIndex;
+                    cachedStripRows = rowsInStrip;
+                }
+
+                int localRow = sy - stripIndex * rowsPerStrip;
+                if (localRow < 0 || localRow >= cachedStripRows)
+                    throw new InvalidDataException("Linear DNG strip row out of range.");
+                int sourceRowStart = localRow * rowBytes;
+                int outStart = oy * outWidth * 3;
+
+                for (int ox = 0; ox < outWidth; ox++)
+                {
+                    int sx = (int)((long)ox * width / outWidth);
+                    int p = sourceRowStart + sx * 6;
+                    ushort r16 = (ushort)U16(stripData, p, little);
+                    ushort g16 = (ushort)U16(stripData, p + 2, little);
+                    ushort b16 = (ushort)U16(stripData, p + 4, little);
+
+                    int o = outStart + ox * 3;
+                    if (conversion == null)
+                    {
+                        rgb[o] = GammaLut[r16];
+                        rgb[o + 1] = GammaLut[g16];
+                        rgb[o + 2] = GammaLut[b16];
+                    }
+                    else
+                    {
+                        double r = r16 / 65535.0;
+                        double g = g16 / 65535.0;
+                        double b = b16 / 65535.0;
+                        rgb[o] = GammaLut[ToLinearIndex(conversion[0, 0] * r + conversion[0, 1] * g + conversion[0, 2] * b)];
+                        rgb[o + 1] = GammaLut[ToLinearIndex(conversion[1, 0] * r + conversion[1, 1] * g + conversion[1, 2] * b)];
+                        rgb[o + 2] = GammaLut[ToLinearIndex(conversion[2, 0] * r + conversion[2, 1] * g + conversion[2, 2] * b)];
+                    }
+                }
             }
         }
 

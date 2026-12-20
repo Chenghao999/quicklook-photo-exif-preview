@@ -2,13 +2,13 @@
 
 **English** | [简体中文](TESTING.zh-CN.md)
 
-Status: v1.1.1 (2026-12-20). Complements [Support matrix](SUPPORT.md) and [Roadmap](ROADMAP.md).
+Status: v1.2.0 (2026-12-20). Complements [Support matrix](SUPPORT.md) and [Roadmap](ROADMAP.md).
 
 ## 1. What has already been verified
 
 | Area | How | Result |
 | --- | --- | --- |
-| Core logic | `dotnet test` (xUnit, net8.0, runs on macOS/Linux/Windows) — 75 tests: format routing & magic numbers, JPEG header/orientation probe, synthetic ARW/CR2/NEF/RAF TIFF structures, embedded-JPEG extraction (INCL. strip offsets, big endian, out-of-range, IFD loop), EXIF parsing (Chinese + English labels/enums), orientation resolution rules, 16-bit linear DNG (strips, predictor, downscaling, ColorMatrix1), RAW fallback to WIC, libheif-unavailable fallback | ✅ 75 / 75 pass |
+| Core logic | `dotnet test` (xUnit, net8.0, runs on macOS/Linux/Windows) — 92 tests: format routing & magic numbers, JPEG header/orientation probe, synthetic ARW/CR2/NEF/RAF TIFF structures, embedded-JPEG extraction (incl. strip offsets, big endian, out-of-range, IFD loop), EXIF parsing (Chinese + English labels/enums), orientation resolution rules, 16-bit linear DNG (strips, predictor, downscaling, ColorMatrix1, parallel row decode), CR3 HEVC box parsing (PRVW/THMB, hvcC arrays, IMGD NAL lengths, colr nclx), HEVC Y'CbCr → sRGB and PQ → SDR conversion against lumen-raw reference values, cancellation, RAW fallback to WIC, libheif-unavailable fallback | ✅ 92 / 92 pass |
 | CI | GitHub Actions `.github/workflows/build.yml` (ubuntu-latest): `dotnet test` + `packaging/pack.sh` + upload `.qlplugin` artifact on every push | ✅ passing (≈40 s) |
 | Real-sample CLI (macOS, cross-built net462 plugin) | `PhotoExifPreview.Cli` on real files: Sony A7M5 `A7V06409.ARW` (41 MB, 14-bit, Lossless Compressed RAW 2 → JpgFromRaw 7008 × 4672 + full EXIF), additional A7M5 ARWs, Canon EOS 7D `CR2` (5184 × 3456, applied orientation 6), iPhone DNG (4032 × 3024, applied orientation 6), in-camera A7M5 JPEG, HEIC (EXIF) | ✅ |
 | Plugin build | `dotnet build` net462 WPF plugin on macOS (`EnableWindowsTargeting`), package structure checked by `pack.sh` (required DLLs present, `QuickLook.Common.dll` not shipped) | ✅ |
@@ -34,7 +34,7 @@ is the plan for that verification.
 Environment: Windows 10/11 x64, QuickLook 4.6.0 installed. Prepare one Sony A7M5 ARW (lossless compressed),
 optionally a portrait ARW and a lossy *Compressed RAW* ARW, plus one JPEG.
 
-1. **Install**: double-click `QuickLook.Plugin.PhotoExifPreview-1.1.1.qlplugin` → QuickLook installer panel →
+1. **Install**: double-click `QuickLook.Plugin.PhotoExifPreview-1.2.0.qlplugin` → QuickLook installer panel →
    Install → tray icon right-click → Quit → start QuickLook again. Expected: no "plugin failed to load" dialog.
 2. **A7M5 ARW**: select it in Explorer and press Space. Expected:
    - full 3:2 frame, upright, no black borders or crop offset;
@@ -78,7 +78,7 @@ screenshot if something is off. Samples marked ⬜ are still needed from contrib
 | Sony ARW other body (A7M2 / A7 III / A7R V …) | needed | Embedded JPEG or LibRaw | ⬜ need sample |
 | Canon CR2 (EOS 7D) | `IMG_0170.CR2` | TIFF JPEG Strip + orientation 6 | ⬜ Windows (CLI ✅) |
 | Canon CR3 (R / R5 / R6 …) | needed | LibRaw thumbnail (or half-size decode) | ⬜ need sample |
-| Canon CR3 HDR-PQ (R5 Mark II HDR mode) | needed | currently LibRaw/WIC fallback; decode planned | ⬜ need sample |
+| Canon CR3 HDR-PQ (R5 Mark II HDR mode) | needed | `CR3 HEVC preview · HDR PQ → SDR · libde265 decode` (Psvm/THMB HEVC box parsed, PQ tonemapped to SDR); fallback LibRaw/WIC | ⬜ need sample |
 | Nikon NEF (incl. High Efficiency Z 8/Z 9/Z 50 II/Z 5 II) | needed | Embedded JPEG | ⬜ need sample |
 | Nikon NRW | needed | Embedded JPEG / LibRaw | ⬜ need sample |
 | Fujifilm RAF (X-Trans) | needed | RAF embedded JPEG | ⬜ need sample |
@@ -99,8 +99,9 @@ screenshot if something is off. Samples marked ⬜ are still needed from contrib
 | LibRaw thumbnail | A RAW with no standard TIFF preview (e.g. CR3, ORF, RW2) | Badge `LibRaw 缩略图`; if it fails the panel says so and WIC is tried |
 | LibRaw half-size sensor decode | RAW without embedded preview | Badge `LibRaw 传感器解码 · 半尺寸` |
 | libheif decode | HEIC/AVIF on a machine without Store HEIF extensions | Badge `libheif 解码` |
+| libde265 HEVC (CR3 HDR-PQ) | CR3 shot with HDR PQ (e.g. EOS R5 Mark II HDR mode) | Badge `CR3 HEVC 预览 · … · HDR PQ → SDR · libde265 解码`; colours look like the camera's SDR rendering (no pink/green cast); worker threads decode without error (log has no libde265 warnings) |
 | Missing VC++ runtime | (VM without VC++ 2015–2022 x64) | A7M5 ARW still previews (embedded JPEG); LibRaw/libheif show a clear error message |
-| CLI on Windows | `PHOTOEXIF_LIBRAW_DIR=<plugin>\libraw PHOTOEXIF_LIBHEIF_DIR=<plugin>\libheif dotnet run --project src/PhotoExifPreview.Cli -c Release -- sample.cr3 --lang en` | Reports `Source: LibRaw thumbnail/sensor decode` or `libheif decode` |
+| CLI on Windows | `PHOTOEXIF_LIBRAW_DIR=<plugin>\libraw PHOTOEXIF_LIBHEIF_DIR=<plugin>\libheif dotnet run --project src/PhotoExifPreview.Cli -c Release -- sample.cr3 --lang en` | Reports `Source: LibRaw thumbnail/sensor decode`, `libheif decode`, or `CR3 HEVC preview` for HDR-PQ CR3 |
 
 ## 6. T4 — Localisation checks
 
@@ -121,6 +122,7 @@ screenshot if something is off. Samples marked ⬜ are still needed from contrib
 - Folder with mixed RAW/JPG/PNG/TIFF/HEIC → arrows/Space through files quickly; each switches cleanly.
 - Panel wheel scrolling; the "All EXIF tags" list scrolls inside the panel.
 - Memory: opening 20 × 33 MP ARW in a row keeps QuickLook responsive (no growing memory from leaked bitmaps).
+- Performance / multi-core: while a 33 MP ARW or a large linear DNG decodes, the window keeps redrawing (bitmap decoding is off the UI thread); Task Manager shows short multi-core bursts for large linear DNGs and CR3 HEVC; holding Space to flip through 10+ files quickly leaves no stuck busy indicator and no stale picture; CPU returns to idle afterwards.
 - QuickLook log has no new exceptions after any of the above.
 
 ## 8. Defect report template

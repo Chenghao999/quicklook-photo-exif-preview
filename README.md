@@ -37,6 +37,8 @@ So I built this plugin: **press Space to preview a photo or camera RAW file, wit
 - **HEIF/HEIC/AVIF without Store codecs**: a bundled libheif (libde265 + dav1d) decodes them; if that is unavailable the plugin falls back to Windows WIC.
 - **16-bit linear RGB DNG**: exported linear DNGs such as LUMEN RAW's output are decoded by a built-in reader (linear → sRGB transfer curve, `ColorMatrix1` wider-gamut primaries → sRGB) — the same maths as lumen-raw's `dng.py`.
 - **English and Simplified Chinese UI**: the plugin follows the Windows display language — Chinese systems get 简体中文, everything else gets English (EXIF panel labels, enumerated values and messages included).
+- **CR3 HEVC (HDR PQ) previews**: Canon CR3 files shot with HDR PQ (e.g. EOS R5 Mark II) embed an HEVC stream instead of a JPEG. The plugin extracts the HEVC payload (`PRVW` / `THMB` boxes), decodes it with the bundled `libde265` and tonemaps BT.2020 PQ → SDR with the same maths as lumen-raw.
+- **Multi-core and large-image performance**: HEVC previews decode on libde265 worker threads (up to 4); 16-bit linear DNG rows decode in parallel across CPU cores; WPF bitmap decoding runs on a background thread and only a frozen bitmap reaches the UI; very large originals are decoded straight to a 3840 px preview size; flipping through files quickly cancels stale work so it never competes for CPU.
 - **Small conveniences**: press `I` (or click the top-right button) to hide/show the EXIF panel; the panel scrolls; the window adapts to the photo's aspect ratio; the bottom-left badge shows the preview source and timing.
 
 ## Supported formats
@@ -49,7 +51,8 @@ Every RAW file goes through the same layered pipeline, modelled after [lumen-raw
 | --- | --- | --- |
 | 1 | Parse the container directly for the **largest embedded JPEG**: TIFF IFD chain tags `0x0201/0x0202` (JpegFromRaw / PreviewImage) and `0x0111/0x0117` JPEG strips (Compression 6/7); Fujifilm RAF header (JPEG offset at byte 84, length at 88) | Sony ARW, Canon CR2, Nikon NEF/NRW, Pentax PEF, Samsung SRW, Leica RWL, Hasselblad 3FR/FFF, Epson ERF, Kodak DCR/KDC, DNG, Fujifilm RAF |
 | 1b | Built-in **16-bit linear RGB DNG** reader (uncompressed, 3 × 16-bit samples, Photometric LinearRaw 34892 or RGB 2) | LUMEN RAW exports, other linear DNG exports |
-| 2 | **LibRaw 0.21.1** (`Sdcb.LibRaw`) embedded thumbnail (`ExportThumbnail`) | Canon CR3, CRW, Olympus ORF, Panasonic RW2, Minolta MRW, Phase One IIQ, Leaf MOS, Mamiya MEF, and any RAW without a standard TIFF preview |
+| 1c | **CR3 HEVC preview** for `.cr3`: parse the `PRVW` / `THMB` box (`hvcC` + `IMGD` + `colr`), build NAL units, decode with the bundled **libde265** (worker threads), tonemap BT.2020 **HDR PQ → SDR** like lumen-raw's `previews.py` | Canon CR3 HDR-PQ files (e.g. EOS R5 Mark II HDR mode) |
+| 2 | **LibRaw 0.21.1** (`Sdcb.LibRaw`) embedded thumbnail (`ExportThumbnail`) | Canon CR3 (JPEG preview), CRW, Olympus ORF, Panasonic RW2, Minolta MRW, Phase One IIQ, Leaf MOS, Mamiya MEF, and any RAW without a standard TIFF preview |
 | 3 | **LibRaw** half-size sensor decode with camera white balance (8-bit sRGB) | RAW files with no usable embedded preview |
 | 4 | Windows **WIC** decodes the original file (e.g. when the Microsoft Raw Image Extension is installed, or for TIFF-readable raw containers) | Last-resort fallback |
 
@@ -60,7 +63,7 @@ The orientation rules mirror lumen-raw's `thumb_flip` / `already_upright`: the e
 | Brand | Extensions | Preview source | Verification / notes |
 | --- | --- | --- | --- |
 | **Sony** | `.arw` `.sr2` `.srf` | Embedded JPEG (JpgFromRaw / PreviewImage) → LibRaw → WIC | ✅ **A7M5 / ILCE-7M5 verified** on real files: 14-bit, `Sony Lossless Compressed RAW 2`, JpgFromRaw 7008 × 4672. Lossy `Compressed RAW 2` (ARW 6.0) uses the same full-size embedded JPEG path (no LibRaw needed). Other Sony bodies follow the same path. |
-| **Canon** | `.cr2` `.cr3` `.crw` | CR2: JPEG strip in IFD0 → LibRaw. CR3 / CRW: LibRaw thumbnail → half-size sensor decode | ✅ CR2 verified on a real EOS 7D file (5184 × 3456, Orientation 6). CR3/CRW depend on LibRaw 0.21.1; CR3 files whose only embedded preview is HDR-PQ HEVC (e.g. EOS R5 Mark II HDR mode) are not decoded by libheif — see [Known limitations](#known-limitations). |
+| **Canon** | `.cr2` `.cr3` `.crw` | CR2: JPEG strip in IFD0 → LibRaw. CR3: HEVC preview (when present) via libde265; otherwise LibRaw thumbnail → half-size sensor decode. CRW: LibRaw | ✅ CR2 verified on a real EOS 7D file (5184 × 3456, Orientation 6). ✅ CR3 HEVC HDR-PQ preview decode implemented (box parser + libde265 + PQ→SDR covered by unit tests); still needs verification with a real R5 Mark II HDR CR3 sample. |
 | **Nikon** | `.nef` `.nrw` | Embedded JPEG → LibRaw → WIC | High Efficiency / High Efficiency★ NEFs (Z 8, Z 9, Z 50 II, Z 5 II) open from the full-size embedded JPEG even though LibRaw cannot decode their sensor data (same fallback as lumen-raw). |
 | **Fujifilm** | `.raf` | RAF header embedded JPEG → LibRaw | X-Trans models use the same embedded JPEG path. |
 | **Panasonic** | `.rw2` `.raw` | LibRaw thumbnail → half-size sensor decode → WIC | Previews are stored in Panasonic maker notes, so LibRaw handles them. |
@@ -106,7 +109,7 @@ The orientation rules mirror lumen-raw's `thumb_flip` / `already_upright`: the e
 | Sony A7 V sizing / lossy Compressed RAW 2 | DefaultCropSize fix + embedded full-size JPEG fallback | Full-size `JpgFromRaw` embedded JPEG directly from the TIFF IFD chain (no LibRaw needed) |
 | Nikon High Efficiency NEF | Embedded full-size JPEG | Embedded JPEG layer (first choice for all RAW) |
 | 16-bit linear DNG (LUMEN exports) | `dng.py` (tifffile), linear → sRGB, ColorMatrix1 primaries | `LinearDngReader` (pure C#), same maths |
-| Canon CR3 HDR-PQ HEVC previews | Decoded with FFmpeg (OpenCV) and PQ → SDR | Not decoded (no FFmpeg bundled) — falls back to LibRaw / WIC |
+| Canon CR3 HDR-PQ HEVC previews | Decoded with FFmpeg (OpenCV) and PQ → SDR | Decoded with the bundled libde265 (worker threads) and the same PQ → SDR maths; no FFmpeg needed. Awaiting a real HDR-PQ CR3 sample for verification |
 | Standard images | JPEG / PNG / TIFF | JPEG / PNG / TIFF / BMP / GIF / WebP / **HEIC / HEIF / AVIF** |
 | Purpose | Full RAW editor | Quick Look preview + EXIF viewer (read-only, fast) |
 
@@ -117,7 +120,7 @@ The orientation rules mirror lumen-raw's `thumb_flip` / `already_upright`: the e
 | Software | UI languages |
 | --- | --- |
 | **QuickLook 4.6.0** (host) | 29 languages: العربية, Català, Deutsch, Ελληνικά, English, Español, Français, עברית, हिन्दी, Magyar, Indonesia, Italiano, 日本語, 한국어, मराठी, Norsk bokmål, Nederlands, Polski, Português (Brasil), Português (Portugal), Română, Русский, Slovenčina, Svenska, Türkçe, Українська, Tiếng Việt, 简体中文, 繁體中文 |
-| **This plugin** (v1.1.1) | **English** and **简体中文 (Simplified Chinese)** — chosen automatically from the Windows display language (`zh-*` → 简体中文, every other language → English). This covers the viewer panel, chips, EXIF headings, enumerated EXIF values (exposure program, metering, flash, white balance…), preview-source labels and error messages. Documentation: [English](README.md) / [简体中文](README.zh-CN.md). |
+| **This plugin** (v1.2.0) | **English** and **简体中文 (Simplified Chinese)** — chosen automatically from the Windows display language (`zh-*` → 简体中文, every other language → English). This covers the viewer panel, chips, EXIF headings, enumerated EXIF values (exposure program, metering, flash, white balance…), preview-source labels and error messages. Documentation: [English](README.md) / [简体中文](README.zh-CN.md). |
 
 More plugin UI languages are welcome — the strings are a small set of `Pick(zh, en)` pairs in `ExifReader.cs`, `PreviewPipeline.cs`, `PhotoPreviewPanel.cs` and the two decoders, so adding a language is a compact pull request.
 
@@ -134,12 +137,12 @@ More plugin UI languages are welcome — the strings are a small set of `Pick(zh
 
 ## Installation
 
-1. Open [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases) and download `QuickLook.Plugin.PhotoExifPreview-1.1.1.qlplugin`.
+1. Open [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases) and download `QuickLook.Plugin.PhotoExifPreview-1.2.0.qlplugin`.
 2. **Double-click** it (or select it in Explorer and press Space). QuickLook opens the plugin installer panel — click install.
 3. Right-click the QuickLook tray icon → **Quit**, then start QuickLook again.
 4. Select a photo in Explorer and press Space.
 
-**Manual install**: extract `QuickLook.Plugin.PhotoExifPreview-1.1.1.zip` into
+**Manual install**: extract `QuickLook.Plugin.PhotoExifPreview-1.2.0.zip` into
 
 ```
 %AppData%\pooi.moe\QuickLook\QuickLook.Plugin\QuickLook.Plugin.PhotoExifPreview\
@@ -175,6 +178,8 @@ The RAW preview and metadata approach follows [hety0211/lumen-raw](https://githu
 - **16-bit linear DNG** (`LinearDngReader`): reads uncompressed 16-bit RGB/LinearRaw DNG strips (Predictor 1/2), applies ColorMatrix1 primaries conversion when present and the sRGB transfer curve via a 64K LUT, and downsamples to a 3840 px long edge for preview — mirroring lumen-raw's `dng.py` / `to_srgb_primaries`.
 - **LibRaw** (`Sdcb.LibRaw` 0.21.1.7 + `Sdcb.LibRaw.runtime.win64`): native DLLs are preloaded from the plugin's `libraw\` folder (`libraw.dll`, renamed from `raw_r.dll` to match the P/Invoke name, plus `jpeg8.dll`, `lcms2.dll`, `zlib1.dll`); the plugin tries `ExportThumbnail` first and a half-size `DcrawProcess` decode second.
 - **HEIF/AVIF** (`HeifDecoder`): ~10 libheif C API P/Invokes against `libheif\libheif.dll` (from `FileOnQ.Imaging.Heif` 1.0.1 native files, with `libde265.dll` for HEVC and `dav1d.dll` for AV1, about 2 MB total), falling back to WIC.
+- **Canon CR3 HEVC** (`Cr3HevcPreview`): scans the first 4 MiB for a `PRVW` / `THMB` box carrying an `hvcC` payload, turns the `hvcC` parameter sets and `IMGD` picture NAL units into a NAL list, decodes with `libde265.dll` (already shipped; `de265_start_worker_threads` uses up to 4 workers, with a single-thread retry) and converts planar Y'CbCr directly to sRGB — BT.2020 PQ → SDR with the BT.2408 203-nit reference white and highlight roll-off, the same formulas as lumen-raw's `previews.py`.
+- **Performance / multi-core**: HEVC worker threads (≤ 4); `LinearDngReader` splits output rows across cores with one FileStream per worker; WPF `BitmapImage` / `BitmapDecoder` / `TransformedBitmap` decoding runs in the plugin's background `Task` and the result is frozen before the UI thread assigns it; WIC originals larger than 3840 px on the long edge are decoded straight to 3840 px; `PreviewPipeline.Build` takes a `CancellationToken` that QuickLook's fast file switching uses to drop stale work.
 - **EXIF** (`ExifReader`): MetadataExtractor 2.8.1 reads EXIF / GPS / Sony maker notes / HEIF metadata; common enumerations are localised to Chinese; Sony's `SonyRawFileType` (SubIFD tag `0x7000`) maps to `Sony Lossless Compressed RAW 2` etc.; bit depth comes from SubIFD `BitsPerSample`.
 - **Size**: the package is about 3.8 MB (LibRaw + libheif native DLLs ~2 MB each side); Magick.NET (used by QuickLook's own ImageViewer, ~100 MB) is not needed.
 
@@ -187,7 +192,8 @@ quicklook-photo-exif-preview/
 │   │   ├── PhotoFormats.cs                 # extension / magic-number routing
 │   │   ├── JpegProbe.cs                    # JPEG SOF size + APP1 orientation
 │   │   ├── EmbeddedPreviewExtractor.cs     # TIFF IFD / RAF embedded JPEG extraction
-│   │   ├── LinearDngReader.cs              # 16-bit linear RGB DNG reader
+│   │   ├── LinearDngReader.cs              # 16-bit linear RGB DNG reader (parallel row decode)
+│   │   ├── Cr3HevcPreview.cs               # CR3 HEVC box parser + libde265 + PQ→SDR
 │   │   ├── LibRawDecoder.cs                # Sdcb.LibRaw wrapper + native preloading
 │   │   ├── HeifDecoder.cs                  # libheif P/Invoke
 │   │   ├── ExifReader.cs / PhotoMetadata.cs
@@ -197,7 +203,7 @@ quicklook-photo-exif-preview/
 │   │   ├── PreviewSizing.cs                # window size from the photo aspect ratio
 │   │   └── PhotoPreviewPanel.cs            # image area + EXIF panel
 │   └── PhotoExifPreview.Cli/               # console verifier (photoexif)
-├── tests/PhotoExifPreview.Tests/           # xUnit tests (75)
+├── tests/PhotoExifPreview.Tests/           # xUnit tests (92)
 │   └── fixtures/                           # synthetic JPEGs (no personal data)
 ├── packaging/
 │   ├── QuickLook.Plugin.Metadata.config    # .qlplugin metadata
@@ -237,8 +243,10 @@ libheif paths: `PHOTOEXIF_LIBRAW_DIR=...\libraw`, `PHOTOEXIF_LIBHEIF_DIR=...\lib
 
 ### Verification done locally (cross-built on macOS)
 
-- `dotnet test`: **75 / 75 pass** (synthetic ARW/CR2/NEF/RAF TIFF structures, embedded JPEG extraction, EXIF parsing,
-  orientation rules, 16-bit linear DNG decoding with strips / predictor / downscaling / ColorMatrix1, libheif fallback).
+- `dotnet test`: **92 / 92 pass** (synthetic ARW/CR2/NEF/RAF TIFF structures, embedded JPEG extraction, EXIF parsing,
+  orientation rules, 16-bit linear DNG decoding with strips / predictor / downscaling / ColorMatrix1 and parallel rows,
+  CR3 HEVC box parsing, HEVC Y'CbCr → sRGB and PQ → SDR colour conversion (reference values from lumen-raw's maths),
+  cancellation, libheif fallback).
 - Real-sample CLI verification:
   - Sony A7M5 `A7V06409.ARW` (41 MB, 14-bit, Sony Lossless Compressed RAW 2) → `相机内嵌 JPEG · JpgFromRaw · 7008 × 4672 · 全尺寸`; EXIF `1/250 s · f/4 · ISO 100 · 200 mm · 0 EV · Sony ILCE-7M5 · FE 70-200mm F4 Macro G OSS II · 2026-11-29 16:48:57.865 (UTC+08:00)`;
   - Canon EOS 7D `IMG_0170.CR2` → `TIFF JPEG Strip · 5184 × 3456 · 全尺寸 · 应用方向 6`;
@@ -248,7 +256,7 @@ libheif paths: `PHOTOEXIF_LIBRAW_DIR=...\libraw`, `PHOTOEXIF_LIBHEIF_DIR=...\lib
 
 ## Windows verification checklist
 
-1. Double-click `QuickLook.Plugin.PhotoExifPreview-1.1.1.qlplugin` → install in the QuickLook panel → quit and restart QuickLook.
+1. Double-click `QuickLook.Plugin.PhotoExifPreview-1.2.0.qlplugin` → install in the QuickLook panel → quit and restart QuickLook.
 2. Select an A7M5 **ARW** and press Space:
    - upright, full 3:2 frame, no black borders or crop offset;
    - bottom-left badge: `相机内嵌 JPEG · JpgFromRaw · 7008 × 4672 · 全尺寸 · 14-bit · Sony Lossless Compressed RAW 2`;
@@ -261,8 +269,8 @@ libheif paths: `PHOTOEXIF_LIBRAW_DIR=...\libraw`, `PHOTOEXIF_LIBHEIF_DIR=...\lib
 
 ## Known limitations
 
-- Native libraries (LibRaw / libheif) are **Windows x64** only; ARM64/x86 hosts fall back to embedded JPEG / WIC (LibRaw-only formats such as CR3 may not preview there).
-- Canon CR3 HDR-PQ HEVC previews (HEVC payloads instead of JPEG thumbnails) are not decoded; such files fall back to LibRaw / WIC (lumen-raw decodes these with FFmpeg).
+- Native libraries (LibRaw / libheif / libde265) are **Windows x64** only; ARM64/x86 hosts fall back to embedded JPEG / WIC (LibRaw-only formats such as CR3 may not preview there).
+- Canon CR3 HDR-PQ HEVC preview decoding is implemented (libde265 + PQ → SDR) but has only been exercised with synthetic bitstreams so far — verification with a real HDR-PQ CR3 sample (e.g. EOS R5 Mark II) is still pending.
 - WebP relies on the Windows WIC codec (Windows 11 normally includes the WebP Image Extension).
 - Animated GIF shows the first frame only.
 - Preview decoding is capped at a 3840 px long edge for display (EXIF reading is unaffected; there is no export).
