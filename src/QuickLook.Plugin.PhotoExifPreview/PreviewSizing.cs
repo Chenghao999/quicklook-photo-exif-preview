@@ -44,7 +44,11 @@ namespace QuickLook.Plugin.PhotoExifPreview
                 {
                     using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
                     {
-                        var decoder = BitmapDecoder.Create(stream, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None);
+                        // Header-only probe: DelayCreation + CacheOption.None reads dimensions
+                        // without decoding pixels, keeping Prepare fast for large photos.
+                        var decoder = BitmapDecoder.Create(stream,
+                            BitmapCreateOptions.DelayCreation | BitmapCreateOptions.IgnoreColorProfile,
+                            BitmapCacheOption.None);
                         if (decoder.Frames.Count > 0)
                         {
                             var frame = decoder.Frames[0];

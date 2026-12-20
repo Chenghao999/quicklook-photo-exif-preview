@@ -314,7 +314,9 @@ namespace QuickLook.Plugin.PhotoExifPreview
             {
                 image.BeginInit();
                 image.CacheOption = BitmapCacheOption.OnLoad;
-                image.CreateOptions = BitmapCreateOptions.PreservePixelFormat;
+                // Do NOT set BitmapCreateOptions.PreservePixelFormat here: WPF throws
+                // InvalidOperationException when it is combined with DecodePixelWidth/Height, which
+                // is exactly what happens for the 7008x4672 JpgFromRaw of an A7 V ARW.
                 if (width > MaxDecodeEdge)
                 {
                     if (width >= height)
