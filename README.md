@@ -7,6 +7,12 @@ A photo preview plugin for [QuickLook](https://github.com/QL-Win/QuickLook) on W
 [![Release](https://img.shields.io/github/v/release/Chenghao999/quicklook-photo-exif-preview)](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
+## Documentation
+
+- [Supported formats & capabilities](docs/SUPPORT.md) — full support matrix, RAW pipeline, EXIF fields, platform requirements, limitations
+- [Testing plan](docs/TESTING.md) — what is verified today, the Windows test matrix, localisation checks and the release regression checklist
+- [Roadmap](docs/ROADMAP.md) — what to change next, including aligning the plugin with QuickLook's own `Translations.config` localisation
+
 ---
 
 ## About the author
@@ -197,6 +203,10 @@ quicklook-photo-exif-preview/
 │   ├── QuickLook.Plugin.Metadata.config    # .qlplugin metadata
 │   └── pack.sh                             # builds and produces .qlplugin / .zip
 ├── .github/workflows/build.yml             # CI: tests + package
+├── docs/
+│   ├── SUPPORT.md / SUPPORT.zh-CN.md       # support matrix (EN / 中文)
+│   ├── TESTING.md / TESTING.zh-CN.md       # testing plan (EN / 中文)
+│   └── ROADMAP.md / ROADMAP.zh-CN.md       # next changes (EN / 中文)
 ├── README.zh-CN.md                         # Chinese translation
 ├── THIRD-PARTY-NOTICES.md
 └── README.md

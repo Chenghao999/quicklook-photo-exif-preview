@@ -1,0 +1,105 @@
+# 支持说明 · QuickLook Photo EXIF Preview
+
+[English](SUPPORT.md) | **简体中文**
+
+状态：v1.1.1（2026-12-20）。本文档是插件支持范围的统一说明：支持什么、每种格式怎么处理、不支持什么。另见[测试计划](TESTING.zh-CN.md)与[后续修改计划](ROADMAP.zh-CN.md)。
+
+## 1. 定位
+
+一个 Windows 版 QuickLook 查看插件（.NET Framework 4.6.2，`IViewer`，优先级 20），接管照片格式并提供：
+
+1. 照片 / 相机 RAW 的快速预览（优先使用相机内嵌 JPEG）；
+2. 右侧完整的 EXIF 信息面板。
+
+只读预览软件，不做编辑和导出。非照片类文件（文档、压缩包、视频、SVG/PSD 等）仍由 QuickLook 自带插件处理。
+
+## 2. 平台与宿主
+
+| 项目 | 支持情况 | 说明 |
+| --- | --- | --- |
+| 操作系统 | Windows 10 / 11 **x64** | Windows ARM64 / x86 可运行，但无法加载 x64 原生 DLL（回退到内嵌 JPEG / WIC） |
+| 宿主 | QuickLook 4.6.0 | 基于 `QuickLook.Common` 4.6.0 编译；更早的 4.x 未验证 |
+| 运行时 | .NET Framework 4.6.2+ | Windows 10/11 自带 4.8 |
+| VC++ 运行库 | 建议安装 Microsoft Visual C++ 2015–2022 x64 | 仅 LibRaw / libheif 原生 DLL 需要 |
+| 安装包 | `.qlplugin`（含 `QuickLook.Plugin.Metadata.config` 的 zip），约 3.8 MB | 双击安装，或解压 `.zip` 手动安装 |
+| 界面语言 | 简体中文、English | 跟随 Windows 显示语言自动选择（`zh-*` → 简体中文，其余 → English）。与 QuickLook 29 种语言 `Translations.config` 的对齐见修改计划 |
+
+## 3. 相机 RAW 格式
+
+RAW 的预览分层管线（所有 RAW 都按这个顺序尝试）：
+
+| 层级 | 做法 | 通常处理的文件 |
+| --- | --- | --- |
+| 1 | 直接解析容器取内嵌 JPEG：TIFF IFD 链的 `0x0201/0x0202`（JpgFromRaw / PreviewImage）与 `0x0111/0x0117` JPEG Strip（Compression 6/7）；Fujifilm RAF 头（第 84 字节 JPEG 偏移、第 88 字节长度）。按像素数取最大的一张。 | Sony ARW/SR2/SRF、Canon CR2、Nikon NEF/NRW、Pentax PEF、Samsung SRW、Leica RWL、Hasselblad 3FR/FFF、Epson ERF、Kodak DCR/KDC、DNG、Fujifilm RAF |
+| 1b | 内置 `LinearDngReader`：未压缩 16-bit RGB / LinearRaw DNG（3 × 16-bit 采样、Predictor 1/2、Strip），线性 → sRGB 传递曲线，`ColorMatrix1` 原色 → sRGB。 | LUMEN RAW 导出的线性 DNG、其他线性 RGB DNG 导出 |
+| 2 | LibRaw 0.21.1（`Sdcb.LibRaw`）内嵌缩略图（`ExportThumbnail`，在索引 0–3 中取最大） | Canon CR3 / CRW、Olympus ORF、Panasonic RW2、Minolta MRW、Phase One IIQ、Leaf MOS、Mamiya MEF，以及没有标准 TIFF 预览的 RAW |
+| 3 | LibRaw 半尺寸传感器解码（相机白平衡、8-bit sRGB） | 没有可用内嵌预览的 RAW |
+| 4 | Windows WIC 直接解码原始文件 | 已安装 Microsoft Raw Image Extension 时，或 TIFF 可读的 RAW 容器 |
+
+方向规则：优先用内嵌 JPEG 自带的 EXIF Orientation；没有时用 RAW 的 Orientation，但若预览形状已经和竖直后的照片一致则不重复旋转（与 lumen-raw 的 `thumb_flip` / `already_upright` 等价）。
+
+| 品牌 | 扩展名 | 主要预览路径 | 状态 |
+| --- | --- | --- | --- |
+| **Sony** | `.arw` `.sr2` `.srf` | 内嵌 JPEG（JpgFromRaw / PreviewImage）→ LibRaw → WIC | ✅ **A7M5 / ILCE-7M5 真实样片验证**：14-bit、`Sony Lossless Compressed RAW 2`、JpgFromRaw 7008 × 4672。有损 `Compressed RAW 2`（ARW 6.0）走同一条内嵌 JPEG 路径（不依赖 LibRaw）。其他 Sony 机身同一路径，未逐一验证。 |
+| **Canon** | `.cr2` `.cr3` `.crw` | CR2：TIFF JPEG Strip → LibRaw。CR3 / CRW：LibRaw 缩略图 → 半尺寸解码 | ✅ CR2 用真实 EOS 7D 样片验证（5184 × 3456、方向 6）。CR3/CRW 依赖 LibRaw 0.21.1；CR3 的 HDR-PQ HEVC 专用预览不解码。 |
+| **Nikon** | `.nef` `.nrw` | 内嵌 JPEG → LibRaw → WIC | 高效率 / 高效率★ NEF 即使 LibRaw 无法解码传感器数据，也能用全尺寸内嵌 JPEG 预览。尚未用样片逐一验证。 |
+| **Fujifilm** | `.raf` | RAF 头部内嵌 JPEG → LibRaw | 含 X-Trans 机型（同一内嵌 JPEG 路径）。尚未逐一验证。 |
+| **Panasonic** | `.rw2` `.raw` | LibRaw 缩略图 → 半尺寸解码 → WIC | 预览在 Panasonic 厂商注释里，由 LibRaw 处理。尚未逐一验证。 |
+| **Olympus / OM System** | `.orf` | LibRaw 缩略图 → 半尺寸解码 → WIC | 路由与 TIFF 读取器识别 ORF 魔数（`IIRO`/`IIRS`/`MMOR`）。尚未逐一验证。 |
+| **Pentax** | `.pef` | 内嵌 JPEG → LibRaw → WIC | 尚未逐一验证。 |
+| **Samsung** | `.srw` | 内嵌 JPEG → LibRaw → WIC | 尚未逐一验证。 |
+| **Leica** | `.rwl` `.dng` | DNG 路径（内嵌 JPEG → 线性 DNG 读取器 → LibRaw） | 尚未逐一验证。 |
+| **Hasselblad** | `.3fr` `.fff` | 有内嵌 JPEG 时优先 → LibRaw → WIC | 尚未逐一验证。 |
+| **Phase One / Leaf / Mamiya** | `.iiq` `.mos` `.mef` | 有内嵌 JPEG 时优先 → LibRaw → WIC | 尚未逐一验证。 |
+| **Epson** | `.erf` | 内嵌 JPEG → LibRaw → WIC | 尚未逐一验证。 |
+| **Minolta** | `.mrw` | LibRaw 缩略图 → 半尺寸解码 → WIC | 尚未逐一验证。 |
+| **Kodak** | `.dcr` `.kdc` | 内嵌 JPEG → LibRaw → WIC | 尚未逐一验证。 |
+| **DNG**（Adobe、Apple、手机厂商、LUMEN RAW…） | `.dng` | 内嵌 JPEG → 16-bit 线性 DNG 读取器 → LibRaw → WIC | ✅ 真实 iPhone DNG 验证（4032 × 3024、方向 6）。✅ 16-bit 线性 DNG 有单元测试覆盖。 |
+
+扩展名集合与 lumen-raw 的 RAW 列表一致（`arw sr2 srf crw cr2 cr3 nef nrw raf rw2 raw orf pef srw rwl 3fr fff iiq mos mef erf mrw dcr kdc dng`）。
+
+## 4. 标准图片格式
+
+| 格式 | 扩展名 | 解码器 | EXIF 面板 |
+| --- | --- | --- | --- |
+| JPEG | `.jpg` `.jpeg` `.jpe` `.jfif` | Windows WIC（原始文件） | ✅ |
+| PNG | `.png` | Windows WIC | ✅ |
+| TIFF（含 16-bit） | `.tif` `.tiff` | Windows WIC | ✅ |
+| BMP | `.bmp` | Windows WIC | ✅ |
+| GIF（仅第一帧） | `.gif` | Windows WIC | ✅ |
+| WebP | `.webp` | Windows WIC（WebP 图像扩展） | ✅ |
+| HEIC / HEIF | `.heic` `.heif` `.hif` | 内置 libheif（libde265）→ Windows WIC | ✅（真实 HEIC 的 EXIF 已验证） |
+| AVIF | `.avif` | 内置 libheif + dav1d → Windows WIC | ✅ |
+| 无扩展名照片文件 | — | 魔数识别（JPEG/PNG/TIFF/ORF/RW2/RAF/HEIF/AVIF/CR3/WebP） | ✅ |
+
+## 5. EXIF 面板内容
+
+- **参数卡片**：快门速度、光圈、ISO、焦距、曝光补偿。
+- **拍摄参数**：曝光程序、曝光模式、测光模式、闪光灯、白平衡 / 光源、35mm 等效焦距、最大光圈、亮度值（APEX）、快门速度值（APEX）、光圈值（APEX）、数字变焦、场景拍摄类型、自定义处理、对比度 / 饱和度 / 锐度。
+- **器材**：相机品牌与型号、镜头、镜头制造商 / 规格 / 序列号、机身序列号、相机所有者。
+- **图像与文件**：像素尺寸（MP）、位深、Sony RAW 压缩类型、色彩空间、方向、软件 / 固件、文件格式、文件大小、EXIF 版本。
+- **时间**：拍摄时间（含亚秒与时区）、数字化时间、EXIF 修改时间、时区。
+- **位置**：纬度、经度、海拔（有 GPS 时）。
+- **作者与版权**：作者、版权、图像描述、用户注释。
+- **全部 EXIF 标签（N）**：MetadataExtractor 读到的所有目录与标签（含 Sony 厂商注释、GPS、文件信息）。
+- 枚举标签（曝光程序、测光、闪光灯、白平衡…）随界面语言本地化。
+
+## 6. 不接管的 QuickLook 功能
+
+- 插件只声明照片 / RAW 扩展名，以及无扩展名但魔数为照片的文件。
+- SVG、PSD、HDR、EXR、JPEG 2000、JXL、JXR、DICOM、动图 GIF/WebP/APNG 仍由 QuickLook 自带 ImageViewer 或其他插件处理。
+- QuickLook 的文档 / 压缩包 / 视频 / 音频预览不受影响。
+
+## 7. 不支持 / 已知限制
+
+| 项目 | 状态 / 变通 |
+| --- | --- |
+| Sigma X3F、GoPro GPR、ARRI RAW | 不支持（与 lumen-raw 列出的三个相同） |
+| Canon CR3 的 HDR-PQ HEVC 专用预览（无 JPEG 缩略图） | 不解码，回退 LibRaw / WIC。已列入修改计划 |
+| Windows ARM64 / x86 上的 RAW | x64 原生 DLL 无法加载；内嵌 JPEG 预览仍可用，依赖 LibRaw 的格式可能无法预览 |
+| 动图 GIF / WebP / HEIC 序列 | 只显示第一帧（聚焦静态照片） |
+| WebP | 需要 Windows WIC 的 WebP 解码器 |
+| 预览分辨率 | 显示解码上限为 3840 px 长边（仅预览；不影响 EXIF 读取） |
+| 缺少 VC++ 2015–2022 x64 运行库 | LibRaw / libheif 路径失败并在面板提示；内嵌 JPEG 路径仍可用 |
+| 界面语言 | 仅简体中文与 English（跟随 Windows 显示语言）；QuickLook 其余界面语言暂时回退 English，等待 `Translations.config` 对齐计划 |
+| 导出 / 编辑 | 不在范围内——只做预览 |

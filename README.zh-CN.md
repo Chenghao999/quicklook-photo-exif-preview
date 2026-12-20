@@ -7,6 +7,12 @@
 [![Release](https://img.shields.io/github/v/release/Chenghao999/quicklook-photo-exif-preview)](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
+## 文档
+
+- [支持说明](docs/SUPPORT.zh-CN.md) — 完整支持矩阵、RAW 预览管线、EXIF 字段、平台要求与限制
+- [测试计划](docs/TESTING.zh-CN.md) — 已验证内容、Windows 测试矩阵、多语言检查与发布回归清单
+- [后续修改计划](docs/ROADMAP.zh-CN.md) — 接下来要改什么，包括与 QuickLook 自身 `Translations.config` 多语言机制的对齐
+
 ---
 
 ## 作者的话
@@ -196,6 +202,10 @@ quicklook-photo-exif-preview/
 │   ├── QuickLook.Plugin.Metadata.config    # .qlplugin 元数据
 │   └── pack.sh                             # 构建并生成 .qlplugin / .zip
 ├── .github/workflows/build.yml             # CI：测试 + 打包
+├── docs/
+│   ├── SUPPORT.md / SUPPORT.zh-CN.md       # 支持说明（EN / 中文）
+│   ├── TESTING.md / TESTING.zh-CN.md       # 测试计划（EN / 中文）
+│   └── ROADMAP.md / ROADMAP.zh-CN.md       # 后续修改计划（EN / 中文）
 ├── README.md                               # 英文主文档
 ├── THIRD-PARTY-NOTICES.md
 └── README.zh-CN.md

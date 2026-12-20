@@ -1,0 +1,115 @@
+# Support Matrix · QuickLook Photo EXIF Preview
+
+**English** | [简体中文](SUPPORT.zh-CN.md)
+
+Status: v1.1.1 (2026-12-20). This document is the single reference for what the plugin supports, how each
+format is handled, and what it does not support. See also [Testing plan](TESTING.md) and [Roadmap](ROADMAP.md).
+
+## 1. Scope
+
+A QuickLook viewer plugin (Windows, .NET Framework 4.6.2, `IViewer`, priority 20) that takes over photo formats
+and shows:
+
+1. a fast preview of the photo / camera RAW (embedded camera JPEG first), and
+2. a complete EXIF panel next to it.
+
+It is read-only preview software — it does not edit or export photos. Non-photo formats (documents, archives,
+video, SVG/PSD, …) are left to QuickLook's built-in plugins.
+
+## 2. Platform & host
+
+| Item | Supported | Notes |
+| --- | --- | --- |
+| OS | Windows 10 / 11 **x64** | Windows ARM64 / x86 runs but cannot load the x64 native DLLs (falls back to embedded JPEG / WIC) |
+| Host | QuickLook 4.6.0 | Built against `QuickLook.Common` 4.6.0; earlier 4.x untested |
+| Runtime | .NET Framework 4.6.2+ | Windows 10/11 ship 4.8 |
+| VC++ runtime | Microsoft Visual C++ 2015–2022 x64 recommended | Needed only by the LibRaw / libheif native DLLs |
+| Package | `.qlplugin` (zip with `QuickLook.Plugin.Metadata.config`), ~3.8 MB | Double-click to install, or extract the `.zip` manually |
+| UI languages | English, 简体中文 | Selected automatically from the Windows display language (`zh-*` → 简体中文, otherwise English). See roadmap for alignment with QuickLook's 29-language `Translations.config` |
+
+## 3. Camera RAW formats
+
+Preview pipeline for RAW (same order for every RAW file):
+
+| Layer | What it does | Files it normally serves |
+| --- | --- | --- |
+| 1 | Embedded JPEG read directly from the container: TIFF IFD chain `0x0201/0x0202` (JpgFromRaw / PreviewImage) and `0x0111/0x0117` JPEG strips (Compression 6/7); Fujifilm RAF header (JPEG offset at byte 84, length at 88). Largest JPEG wins by pixel area. | Sony ARW/SR2/SRF, Canon CR2, Nikon NEF/NRW, Pentax PEF, Samsung SRW, Leica RWL, Hasselblad 3FR/FFF, Epson ERF, Kodak DCR/KDC, DNG, Fujifilm RAF |
+| 1b | Built-in `LinearDngReader`: uncompressed 16-bit RGB / LinearRaw DNG (3 × 16-bit samples, Predictor 1/2, strips), linear → sRGB transfer curve, `ColorMatrix1` primaries → sRGB when not sRGB. | LUMEN RAW exported linear DNGs, other linear RGB DNG exports |
+| 2 | LibRaw 0.21.1 (`Sdcb.LibRaw`) embedded thumbnail (`ExportThumbnail`, largest of indexes 0–3) | Canon CR3 / CRW, Olympus ORF, Panasonic RW2, Minolta MRW, Phase One IIQ, Leaf MOS, Mamiya MEF, any RAW without a standard TIFF preview |
+| 3 | LibRaw half-size sensor decode (camera white balance, 8-bit sRGB) | RAW files with no usable embedded preview |
+| 4 | Windows WIC on the original file | When the Microsoft Raw Image Extension is installed, or TIFF-readable RAW containers |
+
+Orientation: preview's own EXIF orientation wins; otherwise the RAW's orientation is applied, unless the preview
+shape already matches the upright picture (same rules as lumen-raw `thumb_flip` / `already_upright`).
+
+| Brand | Extensions | Primary preview path | Status |
+| --- | --- | --- | --- |
+| **Sony** | `.arw` `.sr2` `.srf` | Embedded JPEG (JpgFromRaw / PreviewImage) → LibRaw → WIC | ✅ **Verified on real A7M5 / ILCE-7M5 files**: 14-bit, `Sony Lossless Compressed RAW 2`, JpgFromRaw 7008 × 4672. Lossy `Compressed RAW 2` (ARW 6.0) uses the same embedded JPEG path (no LibRaw needed). Other Sony bodies use the same path — not individually verified. |
+| **Canon** | `.cr2` `.cr3` `.crw` | CR2: TIFF JPEG strip → LibRaw. CR3 / CRW: LibRaw thumbnail → half-size decode | ✅ CR2 verified on a real EOS 7D file (5184 × 3456, Orientation 6). CR3/CRW depend on LibRaw 0.21.1; CR3 HDR-PQ HEVC-only previews are not decoded. |
+| **Nikon** | `.nef` `.nrw` | Embedded JPEG → LibRaw → WIC | High Efficiency / High Efficiency★ NEFs open from the full-size embedded JPEG even though LibRaw cannot decode their sensor data. Not individually verified with samples yet. |
+| **Fujifilm** | `.raf` | RAF header embedded JPEG → LibRaw | Includes X-Trans models (same embedded JPEG path). Not individually verified yet. |
+| **Panasonic** | `.rw2` `.raw` | LibRaw thumbnail → half-size decode → WIC | Previews live in Panasonic maker notes, handled by LibRaw. Not individually verified yet. |
+| **Olympus / OM System** | `.orf` | LibRaw thumbnail → half-size decode → WIC | ORF magic (`IIRO`/`IIRS`/`MMOR`) recognised by the router and TIFF reader. Not individually verified yet. |
+| **Pentax** | `.pef` | Embedded JPEG → LibRaw → WIC | Not individually verified yet. |
+| **Samsung** | `.srw` | Embedded JPEG → LibRaw → WIC | Not individually verified yet. |
+| **Leica** | `.rwl` `.dng` | DNG path (embedded JPEG → linear DNG reader → LibRaw) | Not individually verified yet. |
+| **Hasselblad** | `.3fr` `.fff` | Embedded JPEG if present → LibRaw → WIC | Not individually verified yet. |
+| **Phase One / Leaf / Mamiya** | `.iiq` `.mos` `.mef` | Embedded JPEG if present → LibRaw → WIC | Not individually verified yet. |
+| **Epson** | `.erf` | Embedded JPEG → LibRaw → WIC | Not individually verified yet. |
+| **Minolta** | `.mrw` | LibRaw thumbnail → half-size decode → WIC | Not individually verified yet. |
+| **Kodak** | `.dcr` `.kdc` | Embedded JPEG → LibRaw → WIC | Not individually verified yet. |
+| **DNG** (Adobe, Apple, phones, LUMEN RAW, …) | `.dng` | Embedded JPEG → 16-bit linear DNG reader → LibRaw → WIC | ✅ Real iPhone DNG verified (4032 × 3024, Orientation 6). ✅ 16-bit linear DNG covered by unit tests. |
+
+Extension set is identical to lumen-raw's RAW list (`arw sr2 srf crw cr2 cr3 nef nrw raf rw2 raw orf pef srw rwl
+3fr fff iiq mos mef erf mrw dcr kdc dng`).
+
+## 4. Standard image formats
+
+| Format | Extensions | Decoder | EXIF panel |
+| --- | --- | --- | --- |
+| JPEG | `.jpg` `.jpeg` `.jpe` `.jfif` | Windows WIC (original file) | ✅ |
+| PNG | `.png` | Windows WIC | ✅ |
+| TIFF (incl. 16-bit) | `.tif` `.tiff` | Windows WIC | ✅ |
+| BMP | `.bmp` | Windows WIC | ✅ |
+| GIF (first frame only) | `.gif` | Windows WIC | ✅ |
+| WebP | `.webp` | Windows WIC (WebP Image Extension) | ✅ |
+| HEIC / HEIF | `.heic` `.heif` `.hif` | Bundled libheif (libde265) → Windows WIC | ✅ (EXIF verified on a real HEIC) |
+| AVIF | `.avif` | Bundled libheif + dav1d → Windows WIC | ✅ |
+| Extensionless photo files | — | Magic-number sniffing (JPEG/PNG/TIFF/ORF/RW2/RAF/HEIF/AVIF/CR3/WebP) | ✅ |
+
+## 5. EXIF panel content
+
+- **Chips**: shutter speed, aperture, ISO, focal length, exposure compensation.
+- **Shooting**: exposure program, exposure mode, metering mode, flash, white balance / light source, 35 mm
+  equivalent, max aperture, brightness (APEX), shutter speed (APEX), aperture (APEX), digital zoom, scene capture
+  type, custom rendered, contrast / saturation / sharpness.
+- **Gear**: camera make & model, lens, lens make/specification/serial, body serial, camera owner.
+- **Image & file**: pixel dimensions (MP), bit depth, Sony RAW compression type, colour space, orientation,
+  software / firmware, file format, file size, EXIF version.
+- **Time**: date taken (with sub-seconds and UTC offset), date digitized, EXIF date modified, time zone.
+- **Location**: latitude, longitude, altitude (when GPS is present).
+- **Author & copyright**: artist, copyright, image description, user comment.
+- **All EXIF tags (N)**: every directory/tag MetadataExtractor reports (including Sony maker notes, GPS, file
+  metadata).
+- Enum labels (exposure program, metering, flash, white balance, …) are localised in the UI language.
+
+## 6. QuickLook host features not covered
+
+- The plugin only claims photo/RAW extensions and files without an extension whose magic number is a photo.
+- SVG, PSD, HDR, EXR, JPEG 2000, JXL, JXR, DICOM, animated GIF/WebP/APNG remain with QuickLook's built-in
+  ImageViewer or other plugins.
+- QuickLook's document/archive/video/audio previews are unaffected.
+
+## 7. Not supported (known limitations)
+
+| Item | Status / workaround |
+| --- | --- |
+| Sigma X3F, GoPro GPR, ARRI RAW | Not supported (same three as lumen-raw) |
+| Canon CR3 HDR-PQ HEVC-only previews (no JPEG thumbnail) | Not decoded; falls back to LibRaw / WIC. Planned (see [Roadmap](ROADMAP.md)) |
+| RAW on Windows ARM64 / x86 | x64 native DLLs cannot load; embedded-JPEG previews still work, LibRaw-only formats may not preview |
+| Animated GIF / WebP / HEIC sequences | First frame only (still photos are the focus) |
+| WebP | Needs the Windows WIC WebP codec |
+| Preview resolution | Display decode is capped at a 3840 px long edge (preview only; EXIF is unaffected) |
+| Missing VC++ 2015–2022 x64 runtime | LibRaw / libheif paths fail with a message in the panel; embedded-JPEG paths still work |
+| UI languages | English and Simplified Chinese only (follows the Windows display language); other QuickLook UI languages fall back to English until the planned `Translations.config` alignment |
+| Export / editing | Out of scope — preview only |

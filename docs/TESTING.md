@@ -1,0 +1,155 @@
+# Testing Plan · QuickLook Photo EXIF Preview
+
+**English** | [简体中文](TESTING.zh-CN.md)
+
+Status: v1.1.1 (2026-12-20). Complements [Support matrix](SUPPORT.md) and [Roadmap](ROADMAP.md).
+
+## 1. What has already been verified
+
+| Area | How | Result |
+| --- | --- | --- |
+| Core logic | `dotnet test` (xUnit, net8.0, runs on macOS/Linux/Windows) — 75 tests: format routing & magic numbers, JPEG header/orientation probe, synthetic ARW/CR2/NEF/RAF TIFF structures, embedded-JPEG extraction (INCL. strip offsets, big endian, out-of-range, IFD loop), EXIF parsing (Chinese + English labels/enums), orientation resolution rules, 16-bit linear DNG (strips, predictor, downscaling, ColorMatrix1), RAW fallback to WIC, libheif-unavailable fallback | ✅ 75 / 75 pass |
+| CI | GitHub Actions `.github/workflows/build.yml` (ubuntu-latest): `dotnet test` + `packaging/pack.sh` + upload `.qlplugin` artifact on every push | ✅ passing (≈40 s) |
+| Real-sample CLI (macOS, cross-built net462 plugin) | `PhotoExifPreview.Cli` on real files: Sony A7M5 `A7V06409.ARW` (41 MB, 14-bit, Lossless Compressed RAW 2 → JpgFromRaw 7008 × 4672 + full EXIF), additional A7M5 ARWs, Canon EOS 7D `CR2` (5184 × 3456, applied orientation 6), iPhone DNG (4032 × 3024, applied orientation 6), in-camera A7M5 JPEG, HEIC (EXIF) | ✅ |
+| Plugin build | `dotnet build` net462 WPF plugin on macOS (`EnableWindowsTargeting`), package structure checked by `pack.sh` (required DLLs present, `QuickLook.Common.dll` not shipped) | ✅ |
+| Release assets | Downloaded the published `.qlplugin` from GitHub and compared SHA-256 with the local build | ✅ |
+
+**Not yet verified (needs Windows):** the WPF panel rendering and interaction, plugin loading inside QuickLook.exe,
+and the Windows native DLL paths (LibRaw thumbnail/sensor decode, libheif HEIC/AVIF decode). Everything below
+is the plan for that verification.
+
+## 2. Test levels
+
+| Level | When | Who | Tooling |
+| --- | --- | --- | --- |
+| **T0 — Automated** | Every commit / PR | CI | `dotnet test`, `pack.sh` |
+| **T1 — Windows smoke test** | Before each release | Maintainer | Manual checklist (§3) |
+| **T2 — Windows format matrix** | Each feature release / when samples arrive | Maintainer + contributors | Manual matrix (§4) |
+| **T3 — Native-path verification** | Each release touching native DLLs | Maintainer | Manual + CLI with `PHOTOEXIF_LIBRAW_DIR` / `PHOTOEXIF_LIBHEIF_DIR` (§5) |
+| **T4 — Localisation** | Each release touching UI strings | Maintainer | Manual (§6) |
+| **T5 — Robustness / regression** | Each release | Maintainer | Manual (§7) |
+
+## 3. T1 — Windows smoke test (must pass, first priority)
+
+Environment: Windows 10/11 x64, QuickLook 4.6.0 installed. Prepare one Sony A7M5 ARW (lossless compressed),
+optionally a portrait ARW and a lossy *Compressed RAW* ARW, plus one JPEG.
+
+1. **Install**: double-click `QuickLook.Plugin.PhotoExifPreview-1.1.1.qlplugin` → QuickLook installer panel →
+   Install → tray icon right-click → Quit → start QuickLook again. Expected: no "plugin failed to load" dialog.
+2. **A7M5 ARW**: select it in Explorer and press Space. Expected:
+   - full 3:2 frame, upright, no black borders or crop offset;
+   - bottom-left badge: `相机内嵌 JPEG · JpgFromRaw · 7008 × 4672 · 全尺寸 · 14-bit · Sony Lossless Compressed RAW 2`
+     (English UI: `Camera embedded JPEG · JpgFromRaw · 7008 × 4672 · full size · 14-bit · Sony Lossless Compressed RAW 2`);
+   - right panel: chips `快门 1/250 s`, `光圈 f/4`, `ISO 100`, `焦距 200 mm`, `曝光补偿 0 EV`;
+   - camera `Sony ILCE-7M5`, lens `FE 70-200mm F4 Macro G OSS II`, date `2026-11-29 16:48:57.865 (UTC+08:00)`;
+   - **全部 EXIF 标签 (N)** expands the full list without freezing.
+3. **Portrait ARW**: upright, not rotated twice; window is taller than wide.
+4. **Lossy Compressed RAW** ARW: still shows the full-size embedded JPEG (same badge text).
+5. **Panel toggle**: click the top-right button; click once inside the window and press `I`; both toggle the panel.
+6. **Resize**: drag the window; image keeps its aspect ratio, no clipping of the panel.
+7. **Viewer chrome**: title bar shows the file name; Space/Esc still close the window; switching files quickly does
+   not leak the old preview or throw.
+8. **Log check**: `%AppData%\pooi.moe\QuickLook\QuickLook.Exception.log` has no new entries.
+
+## 4. T2 — Windows format matrix
+
+For every row: open the file with Space; record pass/fail, the badge text, whether the EXIF panel is filled, and a
+screenshot if something is off. Samples marked ⬜ are still needed from contributors.
+
+### 4.1 Standard images
+
+| File | Expected preview | Expected EXIF | Status |
+| --- | --- | --- | --- |
+| JPEG (A7M5) | WIC original, upright | chips + camera + lens | ⬜ Windows |
+| JPEG (portrait, Orientation 6/8) | auto-rotated | orientation applied | ⬜ Windows |
+| PNG (no EXIF) | WIC | dimensions only, no chips | ⬜ Windows |
+| TIFF 8-bit / 16-bit | WIC | dimensions | ⬜ Windows |
+| BMP, GIF (first frame) | WIC | dimensions | ⬜ Windows |
+| WebP | WIC (WebP extension) | dimensions / EXIF | ⬜ Windows |
+| HEIC (iPhone or camera, with EXIF) | libheif decode (badge `libheif 解码`), fallback WIC | chips + camera + lens | ⬜ Windows |
+| HEIC on a system without HEIF/HEVC Store extensions | must still decode via bundled libheif | same | ⬜ Windows |
+| AVIF | libheif + dav1d | dimensions | ⬜ Windows |
+
+### 4.2 Camera RAW
+
+| Brand / sample | File | Expected preview source | Status |
+| --- | --- | --- | --- |
+| Sony A7M5 ARW (landscape, portrait, lossy) | own files | Embedded JPEG `JpgFromRaw` | ⬜ Windows (CLI ✅) |
+| Sony ARW other body (A7M2 / A7 III / A7R V …) | needed | Embedded JPEG or LibRaw | ⬜ need sample |
+| Canon CR2 (EOS 7D) | `IMG_0170.CR2` | TIFF JPEG Strip + orientation 6 | ⬜ Windows (CLI ✅) |
+| Canon CR3 (R / R5 / R6 …) | needed | LibRaw thumbnail (or half-size decode) | ⬜ need sample |
+| Canon CR3 HDR-PQ (R5 Mark II HDR mode) | needed | currently LibRaw/WIC fallback; decode planned | ⬜ need sample |
+| Nikon NEF (incl. High Efficiency Z 8/Z 9/Z 50 II/Z 5 II) | needed | Embedded JPEG | ⬜ need sample |
+| Nikon NRW | needed | Embedded JPEG / LibRaw | ⬜ need sample |
+| Fujifilm RAF (X-Trans) | needed | RAF embedded JPEG | ⬜ need sample |
+| Panasonic RW2 / RAW | needed | LibRaw thumbnail | ⬜ need sample |
+| Olympus / OM System ORF | needed | LibRaw thumbnail | ⬜ need sample |
+| Pentax PEF, Samsung SRW | needed | Embedded JPEG / LibRaw | ⬜ need sample |
+| Leica RWL / DNG | needed | DNG path | ⬜ need sample |
+| Hasselblad 3FR / FFF | needed | Embedded JPEG / LibRaw | ⬜ need sample |
+| Phase One IIQ, Leaf MOS, Mamiya MEF | needed | Embedded JPEG / LibRaw | ⬜ need sample |
+| Epson ERF, Minolta MRW, Kodak DCR / KDC | needed | Embedded JPEG / LibRaw | ⬜ need sample |
+| DNG (iPhone, Adobe, camera) | own sample | Embedded JPEG + orientation 6 | ⬜ Windows (CLI ✅) |
+| DNG 16-bit linear RGB (LUMEN RAW export) | produce with LUMEN RAW | `16-bit 线性 DNG`, linear → sRGB | ⬜ Windows (unit tests ✅) |
+
+## 5. T3 — Native path verification on Windows
+
+| Path | How to force it | Expected |
+| --- | --- | --- |
+| LibRaw thumbnail | A RAW with no standard TIFF preview (e.g. CR3, ORF, RW2) | Badge `LibRaw 缩略图`; if it fails the panel says so and WIC is tried |
+| LibRaw half-size sensor decode | RAW without embedded preview | Badge `LibRaw 传感器解码 · 半尺寸` |
+| libheif decode | HEIC/AVIF on a machine without Store HEIF extensions | Badge `libheif 解码` |
+| Missing VC++ runtime | (VM without VC++ 2015–2022 x64) | A7M5 ARW still previews (embedded JPEG); LibRaw/libheif show a clear error message |
+| CLI on Windows | `PHOTOEXIF_LIBRAW_DIR=<plugin>\libraw PHOTOEXIF_LIBHEIF_DIR=<plugin>\libheif dotnet run --project src/PhotoExifPreview.Cli -c Release -- sample.cr3 --lang en` | Reports `Source: LibRaw thumbnail/sensor decode` or `libheif decode` |
+
+## 6. T4 — Localisation checks
+
+1. With the Windows display language = 中文（简体）: panel headings are `拍摄参数 / 器材 / 图像与文件 / 时间 / 位置 /
+   作者与版权`, chips `快门 / 光圈 / ISO / 焦距 / 曝光补偿`, button `隐藏信息 (I)`, enumerated values in Chinese.
+2. With display language = English: `Shooting / Gear / Image & file / Time / Location / Author & copyright`,
+   chips `Shutter / Aperture / ISO / Focal length / Exposure comp.`, button `Hide info (I)`, values like
+   `Manual (M)`, `Multi-segment / evaluative`, `Off, did not fire`.
+3. Other display languages (e.g. 日本語, Deutsch) currently fall back to English — confirm it is usable and note it
+   as expected until the `Translations.config` alignment lands.
+4. CLI: `--lang zh` and `--lang en` produce the matching labels.
+
+## 7. T5 — Robustness and regression
+
+- Empty / truncated / renamed file (`foo.arw` that is really a text file) → error panel with a readable message, no crash.
+- File locked by another program or being copied → preview still opens or shows an error, no crash.
+- Path with Chinese characters, spaces, `#`, `%` → opens correctly.
+- Folder with mixed RAW/JPG/PNG/TIFF/HEIC → arrows/Space through files quickly; each switches cleanly.
+- Panel wheel scrolling; the "All EXIF tags" list scrolls inside the panel.
+- Memory: opening 20 × 33 MP ARW in a row keeps QuickLook responsive (no growing memory from leaked bitmaps).
+- QuickLook log has no new exceptions after any of the above.
+
+## 8. Defect report template
+
+```
+- Windows version / QuickLook version:
+- File: camera model, extension, approximate size (do not attach personal photos publicly; a small description or a
+  synthetic/CC0 sample is enough):
+- Expected vs actual (badge text, panel contents, screenshot):
+- Log tail from %AppData%\pooi.moe\QuickLook\QuickLook.Exception.log:
+- Display language:
+```
+
+## 9. Sample collection plan (community)
+
+Needed first: **Canon CR3 (incl. R5 Mark II HDR), Nikon NEF (incl. High-Efficiency), Fujifilm RAF, Olympus ORF,
+Panasonic RW2, Pentax PEF, Samsung SRW, Leica RWL, Hasselblad 3FR/FFF, Phase One IIQ, Leaf MOS, Mamiya MEF,
+Epson ERF, Minolta MRW, Kodak DCR/KDC**, and portrait ARWs. Each sample is verified with the CLI first
+(`--out-dir`), then on Windows; once a brand passes, its row in [SUPPORT](SUPPORT.md) is marked verified.
+
+A repository issue template for "sample / bug report" is on the roadmap.
+
+## 10. Release regression checklist
+
+1. `dotnet test` — all green.
+2. `PHOTOEXIF_TEST_ARW=<real A7M5 ARW> dotnet test --filter RealSonyA7M5Arw_WhenProvidedViaEnvironment` — green.
+3. CLI spot check: A7M5 ARW, CR2, DNG, JPEG, HEIC, a linear DNG, `--lang zh` and `--lang en`.
+4. Version synchronised in `packaging/QuickLook.Plugin.Metadata.config` and both `.csproj` files; README asset
+   names updated.
+5. `./packaging/pack.sh`; install the `.qlplugin` on Windows and repeat T1.
+6. Publish the GitHub release with `.qlplugin` + `.zip`; verify the downloaded asset SHA-256 against the local file.
+7. Update [SUPPORT](SUPPORT.md) / this document if any status changed.
