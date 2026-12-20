@@ -225,6 +225,199 @@ internal static class TestFixtures
     }
 
     /// <summary>
+    /// Builds a minimal uncompressed 16-bit linear RGB DNG (little endian, Photometric=34892,
+    /// 3 samples of 16 bits) with the given strips/predictor and optional ColorMatrix1.
+    /// </summary>
+    public static byte[] BuildLinearDng(ushort[] rgb, int width, int height, int rowsPerStrip, int predictor,
+        double[] colorMatrix1 = null, string model = "Linear Test DNG", ushort photometric = 34892)
+    {
+        bool little = true;
+        int stripCount = (height + rowsPerStrip - 1) / rowsPerStrip;
+        var stripOffsets = new uint[stripCount];
+        var stripCounts = new uint[stripCount];
+        var strips = new List<byte[]>();
+
+        for (int s = 0; s < stripCount; s++)
+        {
+            int firstRow = s * rowsPerStrip;
+            int rows = Math.Min(rowsPerStrip, height - firstRow);
+            var strip = new byte[rows * width * 6];
+            for (int r = 0; r < rows; r++)
+            {
+                int srcRow = firstRow + r;
+                int rowStart = r * width * 6;
+                ushort prevSample = 0;
+                for (int x = 0; x < width; x++)
+                {
+                    int src = (srcRow * width + x) * 3;
+                    int dst = rowStart + x * 6;
+                    ushort rv = rgb[src], gv = rgb[src + 1], bv = rgb[src + 2];
+                    if (predictor == 2)
+                    {
+                        // TIFF horizontal differencing: each 16-bit sample is stored as the
+                        // difference from the immediately preceding sample in the row.
+                        rv = (ushort)(rv - prevSample);
+                        prevSample = rgb[src];
+                        gv = (ushort)(gv - prevSample);
+                        prevSample = rgb[src + 1];
+                        bv = (ushort)(bv - prevSample);
+                        prevSample = rgb[src + 2];
+                    }
+                    WriteU16(strip, dst, rv, little);
+                    WriteU16(strip, dst + 2, gv, little);
+                    WriteU16(strip, dst + 4, bv, little);
+                }
+            }
+            strips.Add(strip);
+            stripCounts[s] = (uint)strip.Length;
+        }
+
+        var entryDefs = new List<(ushort tag, ushort type, uint count, byte[] value)>();
+        void AddScalar(ushort tag, ushort type, uint value)
+        {
+            var v = new byte[4];
+            if (type == TypeShort) WriteU16(v, 0, (ushort)value, little);
+            else WriteU32(v, 0, value, little);
+            entryDefs.Add((tag, type, 1, v));
+        }
+
+        AddScalar(256, TypeLong, (uint)width);
+        AddScalar(257, TypeLong, (uint)height);
+        var bits = new byte[6];
+        WriteU16(bits, 0, 16, little); WriteU16(bits, 2, 16, little); WriteU16(bits, 4, 16, little);
+        entryDefs.Add((258, TypeShort, 3, bits));
+        AddScalar(259, TypeShort, 1);
+        AddScalar(262, TypeShort, photometric);
+        entryDefs.Add((273, TypeLong, (uint)stripCount, null)); // filled below
+        AddScalar(277, TypeShort, 3);
+        AddScalar(278, TypeLong, (uint)rowsPerStrip);
+        entryDefs.Add((279, TypeLong, (uint)stripCount, null)); // filled below
+        AddScalar(284, TypeShort, 1);
+        AddScalar(317, TypeShort, (uint)predictor);
+        AddScalar(339, TypeShort, 1);
+        var modelBytes = Encoding.ASCII.GetBytes(model + "\0");
+        entryDefs.Add((50708, 2, (uint)modelBytes.Length, modelBytes));
+        if (colorMatrix1 != null)
+        {
+            // ColorMatrix1 is SRATIONAL[18]: nine numerator/denominator pairs (the 3x3 matrix).
+            var cm = new byte[18 * 4];
+            for (int k = 0; k < 9; k++)
+            {
+                WriteU32(cm, (2 * k) * 4, unchecked((uint)(int)Math.Round(colorMatrix1[k] * 100000.0)), little);
+                WriteU32(cm, (2 * k + 1) * 4, 100000u, little);
+            }
+            entryDefs.Add((50721, 10, 9, cm));
+        }
+
+        entryDefs.Sort((a, b) => a.tag.CompareTo(b.tag));
+        int ifdSize = 2 + entryDefs.Count * 12 + 4;
+        int extraSize = 0;
+        var extraOffsets = new int[entryDefs.Count];
+        for (int i = 0; i < entryDefs.Count; i++)
+        {
+            if (entryDefs[i].value != null && entryDefs[i].value.Length > 4)
+            {
+                extraOffsets[i] = extraSize;
+                extraSize += (entryDefs[i].value.Length + 1) & ~1;
+            }
+            else extraOffsets[i] = -1;
+        }
+
+        int extraStart = 8 + ifdSize;
+        int dataStart = extraStart + extraSize;
+        uint cursor = (uint)dataStart;
+        for (int s = 0; s < stripCount; s++)
+        {
+            stripOffsets[s] = cursor;
+            cursor += stripCounts[s];
+        }
+
+        // Fill the strip array entries (out-of-line).
+        for (int i = 0; i < entryDefs.Count; i++)
+        {
+            if (entryDefs[i].tag == 273)
+            {
+                var arr = new byte[stripCount * 4];
+                for (int s = 0; s < stripCount; s++) WriteU32(arr, s * 4, stripOffsets[s], little);
+                entryDefs[i] = (273, TypeLong, (uint)stripCount, arr);
+            }
+            else if (entryDefs[i].tag == 279)
+            {
+                var arr = new byte[stripCount * 4];
+                for (int s = 0; s < stripCount; s++) WriteU32(arr, s * 4, stripCounts[s], little);
+                entryDefs[i] = (279, TypeLong, (uint)stripCount, arr);
+            }
+        }
+
+        // Recompute extra layout (strip arrays changed from null to arrays).
+        extraSize = 0;
+        for (int i = 0; i < entryDefs.Count; i++)
+        {
+            if (entryDefs[i].value != null && entryDefs[i].value.Length > 4)
+            {
+                extraOffsets[i] = extraSize;
+                extraSize += (entryDefs[i].value.Length + 1) & ~1;
+            }
+            else extraOffsets[i] = -1;
+        }
+        extraStart = 8 + ifdSize;
+        dataStart = extraStart + extraSize;
+
+        long totalStripBytes = 0;
+        for (int s = 0; s < stripCount; s++) totalStripBytes += stripCounts[s];
+        var file = new byte[dataStart + (int)totalStripBytes];
+        // Recompute strip offsets after final dataStart.
+        uint dataCursor = (uint)dataStart;
+        for (int s = 0; s < stripCount; s++)
+        {
+            stripOffsets[s] = dataCursor;
+            dataCursor += stripCounts[s];
+        }
+        for (int i = 0; i < entryDefs.Count; i++)
+        {
+            if (entryDefs[i].tag == 273 || entryDefs[i].tag == 279)
+            {
+                var arr = entryDefs[i].value!;
+                var src = entryDefs[i].tag == 273 ? stripOffsets : stripCounts;
+                for (int s = 0; s < stripCount; s++) WriteU32(arr, s * 4, src[s], little);
+            }
+        }
+
+        file[0] = (byte)'I'; file[1] = (byte)'I';
+        WriteU16(file, 2, 42, little);
+        WriteU32(file, 4, 8, little);
+        WriteU16(file, 8, (ushort)entryDefs.Count, little);
+        for (int i = 0; i < entryDefs.Count; i++)
+        {
+            int e = 10 + i * 12;
+            WriteU16(file, e, entryDefs[i].tag, little);
+            WriteU16(file, e + 2, entryDefs[i].type, little);
+            WriteU32(file, e + 4, entryDefs[i].count, little);
+            var value = entryDefs[i].value;
+            if (value.Length <= 4)
+                Array.Copy(value, 0, file, e + 8, value.Length);
+            else
+                WriteU32(file, e + 8, (uint)(extraStart + extraOffsets[i]), little);
+        }
+        WriteU32(file, 10 + entryDefs.Count * 12, 0, little);
+
+        for (int i = 0; i < entryDefs.Count; i++)
+        {
+            var value = entryDefs[i].value;
+            if (value.Length > 4)
+                Array.Copy(value, 0, file, extraStart + extraOffsets[i], value.Length);
+        }
+
+        int offset = dataStart;
+        foreach (var strip in strips)
+        {
+            strip.CopyTo(file, offset);
+            offset += strip.Length;
+        }
+        return file;
+    }
+
+    /// <summary>
     /// Minimal JPEG with an APP1 EXIF segment carrying Orientation=<paramref name="orientation"/>
     /// and an SOF0 segment with the given size.
     /// </summary>

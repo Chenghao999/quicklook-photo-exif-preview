@@ -17,6 +17,8 @@ namespace PhotoExifPreview.Core
         LibRawSensor,
         /// <summary>Decoded by the bundled libheif.</summary>
         HeifDecoded,
+        /// <summary>Uncompressed 16-bit linear RGB DNG decoded by the built-in LinearDngReader.</summary>
+        LinearDng,
     }
 
     public sealed class PreviewResult
@@ -172,6 +174,31 @@ namespace PhotoExifPreview.Core
                 return;
             }
 
+            // 1b. 16-bit linear RGB DNG (LUMEN RAW exports, linear DNG exports): no embedded JPEG,
+            //     decoded directly like lumen-raw's dng.py (linear -> sRGB, ColorMatrix1 primaries).
+            if (string.Equals(Path.GetExtension(path), ".dng", StringComparison.OrdinalIgnoreCase))
+            {
+                string linearError;
+                var linear = LinearDngReader.TryRead(path, 3840, out linearError);
+                if (linear != null)
+                {
+                    result.Source = PreviewSourceKind.LinearDng;
+                    result.SourceLabel = "16-bit 线性 DNG";
+                    var detail = string.Format("{0} × {1} · 16-bit RGB → sRGB", linear.SourceWidth, linear.SourceHeight);
+                    if (linear.ConvertedPrimaries)
+                        detail += " · 按 ColorMatrix1 转换到 sRGB";
+                    if (linear.Downscaled)
+                        detail += string.Format(" · 预览 {0} × {1}", linear.Width, linear.Height);
+                    result.SourceDetail = detail;
+                    result.RgbPixels = linear.RgbPixels;
+                    result.PixelWidth = linear.Width;
+                    result.PixelHeight = linear.Height;
+                    result.Orientation = 1;
+                    result.ApplyOrientation = false;
+                    return;
+                }
+            }
+
             // 2. LibRaw: camera thumbnail, then sensor decode (half size).
             string librawThumbError;
             var thumb = LibRawDecoder.TryExtractThumbnail(path, out librawThumbError);
@@ -215,7 +242,15 @@ namespace PhotoExifPreview.Core
                 return;
             }
 
-            result.ErrorMessage = BuildRawErrorMessage(librawThumbError, librawSensorError);
+            // 3. Last resort: let the host WIC try the original file. This covers systems with the
+            //    Microsoft Raw Image Extension installed and RAW files that are TIFF-readable.
+            result.Warning = BuildRawErrorMessage(librawThumbError, librawSensorError);
+            result.IsOriginalFile = true;
+            result.Source = PreviewSourceKind.OriginalFile;
+            result.SourceLabel = "系统 WIC / RAW 扩展（回退）";
+            result.SourceDetail = metadata != null && metadata.FormatLabel != null ? metadata.FormatLabel : "RAW";
+            result.Orientation = 1;
+            result.ApplyOrientation = false;
         }
 
         private static void BuildHeif(string path, PhotoMetadata metadata, PreviewResult result)

@@ -298,7 +298,13 @@ namespace QuickLook.Plugin.PhotoExifPreview
             }
 
             if (result.Kind == PhotoKind.Raw)
-                return "RAW 预览解码失败：" + ex.Message;
+            {
+                var rawMessage = "无法解码此 RAW 文件：内嵌 JPEG、LibRaw 与系统 WIC 均不可用。";
+                if (!string.IsNullOrEmpty(result.Warning))
+                    rawMessage += "\n" + result.Warning;
+                rawMessage += "\n" + ex.Message;
+                return rawMessage;
+            }
 
             return ex.Message;
         }

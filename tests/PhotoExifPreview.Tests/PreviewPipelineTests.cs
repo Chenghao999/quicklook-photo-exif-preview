@@ -75,10 +75,11 @@ public class PreviewPipelineTests : IDisposable
     }
 
     [Fact]
-    public void RawWithoutEmbeddedPreviewAndWithoutLibRawReportsError()
+    public void RawWithoutEmbeddedPreviewFallsBackToWicOriginalFile()
     {
         // Valid TIFF header but no JPEG candidate. On non-Windows LibRaw is unavailable, so the
-        // pipeline must fail gracefully with a readable message instead of throwing.
+        // pipeline falls back to letting the UI decode the original file through WIC and keeps a
+        // readable warning about the RAW decoders that were skipped/failed.
         Func<long, uint, byte[]> ifd0 = (d, c) => TestFixtures.Entries(true, d, c,
             new TestFixtures.Entry(0x0100, TestFixtures.TypeShort, 100),
             new TestFixtures.Entry(0x0101, TestFixtures.TypeShort, 100));
@@ -87,12 +88,45 @@ public class PreviewPipelineTests : IDisposable
 
         var onWindows = Environment.OSVersion.Platform == PlatformID.Win32NT;
         if (onWindows)
-            return; // On Windows the LibRaw runtime may legitimately decode or report its own error.
+            return; // On Windows the LibRaw runtime may legitimately decode the file itself.
 
         var result = PreviewPipeline.Build(path);
-        Assert.False(result.HasPreview);
-        Assert.NotNull(result.ErrorMessage);
-        Assert.Contains("无法解码此 RAW", result.ErrorMessage);
+        Assert.Null(result.ErrorMessage);
+        Assert.True(result.IsOriginalFile);
+        Assert.True(result.HasPreview);
+        Assert.Equal(PreviewSourceKind.OriginalFile, result.Source);
+        Assert.NotNull(result.Warning);
+        Assert.Contains("无法解码此 RAW", result.Warning);
+    }
+
+    [Fact]
+    public void LinearSixteenBitDngIsDecodedByBuiltInReader()
+    {
+        const int width = 32, height = 16;
+        var rgb = new ushort[width * height * 3];
+        for (int i = 0; i < width * height; i++)
+        {
+            rgb[i * 3] = 16384;
+            rgb[i * 3 + 1] = 32768;
+            rgb[i * 3 + 2] = 65535;
+        }
+        var file = TestFixtures.BuildLinearDng(rgb, width, height, rowsPerStrip: 8, predictor: 1);
+        var path = WriteTemp("rendered.dng", file);
+
+        var result = PreviewPipeline.Build(path);
+
+        Assert.Null(result.ErrorMessage);
+        Assert.Equal(PhotoKind.Raw, result.Kind);
+        Assert.Equal(PreviewSourceKind.LinearDng, result.Source);
+        Assert.Equal(width, result.PixelWidth);
+        Assert.Equal(height, result.PixelHeight);
+        Assert.Equal(width * height * 3, result.RgbPixels.Length);
+        Assert.False(result.IsOriginalFile);
+        Assert.Contains("16-bit", result.SourceDetail);
+        // sanity: sRGB-encoded 50% linear is ~188
+        Assert.InRange(result.RgbPixels[0], (byte)136, (byte)138);
+        Assert.InRange(result.RgbPixels[1], (byte)187, (byte)189);
+        Assert.Equal((byte)255, result.RgbPixels[2]);
     }
 
     // --- orientation resolution (same rules as lumen-raw) ---------------------------------
