@@ -15,6 +15,8 @@ I am a photography enthusiast and my main camera is the **Sony A7M5**. I have pr
 
 So I built this plugin: **the photo fills the window and the shooting parameters plus the complete EXIF data sit in the right-hand panel**, without opening an editor or the file properties dialog just to check a value. Because I shoot with an A7M5, Sony ARW comes first; other brands are supported along the same pipeline (see [Supported formats](#supported-formats)).
 
+Also, when using QuickLook myself I found that **many RAW formats are simply not supported** by its built-in viewer — that is why I made this plugin.
+
 **Contributions are very welcome!** If you can share more photo samples (RAW / HEIC / JPEG from other cameras and brands), help extend the plugin to more formats, suggest ways to make it more useful, or join in to improve it together — please open an issue or a pull request. More photography enthusiasts are always welcome!
 
 ## Features
