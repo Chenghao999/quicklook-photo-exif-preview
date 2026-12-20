@@ -11,11 +11,11 @@ A photo preview plugin for [QuickLook](https://github.com/QL-Win/QuickLook) on W
 
 ## About the author
 
-I am a photography enthusiast and my main camera is the **Sony A7M5**. I have previously shot with the **Sony α7 II (A7M2)**, the **Canon EOS R6 Mark III** and the **Canon EOS 7D**. When culling photos in Explorer I like to select a file and hit Space to flip through them quickly. QuickLook's built-in Image Viewer only draws the picture, though: it does not show shutter speed, aperture, ISO or lens, and its handling of ARW files from new bodies like the A7M5 is not ideal — the thumbnail is small, the picture is the wrong size, or the file does not open at all.
+I am a photography enthusiast. My main camera is the **Sony A7M5**; I have previously shot with the **Sony α7 II (A7M2)**, the **Canon EOS R6 Mark III** and the **Canon EOS 7D**.
 
-So I built this plugin: **the photo fills the window and the shooting parameters plus the complete EXIF data sit in the right-hand panel**, without opening an editor or the file properties dialog just to check a value. Because I shoot with an A7M5, Sony ARW comes first; other brands are supported along the same pipeline (see [Supported formats](#supported-formats)).
+Windows and QuickLook do not natively support camera RAW preview, and checking a photo's shooting information one photo at a time is a chore — you either open an editing app or dig through the file properties in Explorer. QuickLook's built-in Image Viewer only draws the picture as well: shutter speed, aperture, ISO and lens are nowhere to be seen, and ARW files from new bodies like the A7M5 are not handled well (small thumbnail, wrong picture size, or the file does not open at all).
 
-Also, when using QuickLook myself I found that **many RAW formats are simply not supported** by its built-in viewer — that is why I made this plugin.
+So I built this plugin: **press Space to preview a photo or camera RAW file, with the key shooting parameters and the complete EXIF data in a panel on the right** — everything you need without leaving Explorer or opening an editor. Because I shoot with an A7M5, Sony ARW comes first; other brands are supported along the same pipeline (see [Supported formats](#supported-formats)).
 
 **Contributions are very welcome!** If you can share more photo samples (RAW / HEIC / JPEG from other cameras and brands), help extend the plugin to more formats, suggest ways to make it more useful, or join in to improve it together — please open an issue or a pull request. More photography enthusiasts are always welcome!
 
@@ -111,7 +111,7 @@ The orientation rules mirror lumen-raw's `thumb_flip` / `already_upright`: the e
 | Software | UI languages |
 | --- | --- |
 | **QuickLook 4.6.0** (host) | 29 languages: العربية, Català, Deutsch, Ελληνικά, English, Español, Français, עברית, हिन्दी, Magyar, Indonesia, Italiano, 日本語, 한국어, मराठी, Norsk bokmål, Nederlands, Polski, Português (Brasil), Português (Portugal), Română, Русский, Slovenčina, Svenska, Türkçe, Українська, Tiếng Việt, 简体中文, 繁體中文 |
-| **This plugin** (v1.1.0) | **English** and **简体中文 (Simplified Chinese)** — chosen automatically from the Windows display language (`zh-*` → 简体中文, every other language → English). This covers the viewer panel, chips, EXIF headings, enumerated EXIF values (exposure program, metering, flash, white balance…), preview-source labels and error messages. Documentation: [English](README.md) / [简体中文](README.zh-CN.md). |
+| **This plugin** (v1.1.1) | **English** and **简体中文 (Simplified Chinese)** — chosen automatically from the Windows display language (`zh-*` → 简体中文, every other language → English). This covers the viewer panel, chips, EXIF headings, enumerated EXIF values (exposure program, metering, flash, white balance…), preview-source labels and error messages. Documentation: [English](README.md) / [简体中文](README.zh-CN.md). |
 
 More plugin UI languages are welcome — the strings are a small set of `Pick(zh, en)` pairs in `ExifReader.cs`, `PreviewPipeline.cs`, `PhotoPreviewPanel.cs` and the two decoders, so adding a language is a compact pull request.
 
@@ -128,12 +128,12 @@ More plugin UI languages are welcome — the strings are a small set of `Pick(zh
 
 ## Installation
 
-1. Open [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases) and download `QuickLook.Plugin.PhotoExifPreview-1.1.0.qlplugin`.
+1. Open [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases) and download `QuickLook.Plugin.PhotoExifPreview-1.1.1.qlplugin`.
 2. **Double-click** it (or select it in Explorer and press Space). QuickLook opens the plugin installer panel — click install.
 3. Right-click the QuickLook tray icon → **Quit**, then start QuickLook again.
 4. Select a photo in Explorer and press Space.
 
-**Manual install**: extract `QuickLook.Plugin.PhotoExifPreview-1.1.0.zip` into
+**Manual install**: extract `QuickLook.Plugin.PhotoExifPreview-1.1.1.zip` into
 
 ```
 %AppData%\pooi.moe\QuickLook\QuickLook.Plugin\QuickLook.Plugin.PhotoExifPreview\
@@ -238,7 +238,7 @@ libheif paths: `PHOTOEXIF_LIBRAW_DIR=...\libraw`, `PHOTOEXIF_LIBHEIF_DIR=...\lib
 
 ## Windows verification checklist
 
-1. Double-click `QuickLook.Plugin.PhotoExifPreview-1.1.0.qlplugin` → install in the QuickLook panel → quit and restart QuickLook.
+1. Double-click `QuickLook.Plugin.PhotoExifPreview-1.1.1.qlplugin` → install in the QuickLook panel → quit and restart QuickLook.
 2. Select an A7M5 **ARW** and press Space:
    - upright, full 3:2 frame, no black borders or crop offset;
    - bottom-left badge: `相机内嵌 JPEG · JpgFromRaw · 7008 × 4672 · 全尺寸 · 14-bit · Sony Lossless Compressed RAW 2`;
