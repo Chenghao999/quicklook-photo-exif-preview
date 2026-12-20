@@ -110,6 +110,19 @@ namespace PhotoExifPreview.Core
                         return false;
                     }
 
+                    // libheif imports its codec libraries at load time; preload them from the
+                    // same folder with absolute paths first.
+                    foreach (var dependency in new[] { "libde265.dll", "dav1d.dll" })
+                    {
+                        string dependencyPath = Path.Combine(heifDir, dependency);
+                        if (File.Exists(dependencyPath) && LoadLibraryW(dependencyPath) == IntPtr.Zero)
+                        {
+                            _error = "无法加载 libheif 依赖 " + dependency + "（Win32 错误 " + Marshal.GetLastWin32Error() + "）";
+                            error = _error;
+                            return false;
+                        }
+                    }
+
                     if (LoadLibraryW(dllPath) == IntPtr.Zero)
                     {
                         _error = "无法加载 libheif 运行库（Win32 错误 " + Marshal.GetLastWin32Error() + "；可能需要 x64 版 QuickLook）";

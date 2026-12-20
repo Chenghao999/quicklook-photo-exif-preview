@@ -28,7 +28,7 @@
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
     <!-- Native runtimes are copied explicitly below into libraw/ and libheif/. -->
     <PackageReference Include="Sdcb.LibRaw.runtime.win64" Version="0.21.1" ExcludeAssets="all" GeneratePathProperty="true" />
-    <PackageReference Include="LibHeif.Native.Runtime" Version="1.20.2" ExcludeAssets="all" GeneratePathProperty="true" />
+    <PackageReference Include="FileOnQ.Imaging.Heif" Version="1.0.1" ExcludeAssets="all" GeneratePathProperty="true" />
   </ItemGroup>
 
   <ItemGroup>
@@ -42,8 +42,11 @@
     <None Include="$(PkgSdcb_LibRaw_runtime_win64)\runtimes\win-x64\native\lcms2.dll" Link="libraw\lcms2.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
     <None Include="$(PkgSdcb_LibRaw_runtime_win64)\runtimes\win-x64\native\zlib1.dll" Link="libraw\zlib1.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
     <None Include="$(PkgSdcb_LibRaw_runtime_win64)\runtimes\win-x64\native\raw_r.dll" Link="libraw\libraw.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
-    <!-- libheif 1.20.2 with libde265 + dav1d/libaom built in (HEIC/HEIF/AVIF). -->
-    <None Include="$(PkgLibHeif_Native_Runtime)\runtimes\win-x64\native\libheif.dll" Link="libheif\libheif.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <!-- libheif (HEIC/AVIF) from FileOnQ.Imaging.Heif 1.0.1: heif.dll + libde265.dll (HEVC) +
+         dav1d.dll (AV1). heif.dll is shipped as libheif.dll so HeifDecoder's DllImport name holds. -->
+    <None Include="$(PkgFileOnQ_Imaging_Heif)\runtimes\win-x64\native\heif.dll" Link="libheif\libheif.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="$(PkgFileOnQ_Imaging_Heif)\runtimes\win-x64\native\libde265.dll" Link="libheif\libde265.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="$(PkgFileOnQ_Imaging_Heif)\runtimes\win-x64\native\dav1d.dll" Link="libheif\dav1d.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
 
 </Project>

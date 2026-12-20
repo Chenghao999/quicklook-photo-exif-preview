@@ -22,7 +22,7 @@
   - 面板里会显示位深（14 bit）和 Sony 的 RAW 压缩类型（如 `Sony Lossless Compressed RAW 2`）。
 - **拍摄参数一屏可见**：右侧面板顶部用「参数卡片」展示 快门 / 光圈 / ISO / 焦距 / 曝光补偿，下面按分组列出：拍摄参数、器材、图像与文件、时间、位置（有 GPS 时）、作者与版权，以及可展开的「全部 EXIF 标签」。
 - **自动纠正方向**：完整支持 EXIF Orientation 1–8（含旋转与镜像），并按 lumen-raw 的同款规则处理「内嵌 JPEG 自带方向」与「RAW 自身方向」的合并。
-- **HEIF/HEIC/AVIF 自带解码**：内置 libheif（含 libde265 与 dav1d/libaom），不依赖 Microsoft Store 的 HEIF/HEVC 扩展；失败时回退系统 WIC。
+- **HEIF/HEIC/AVIF 自带解码**：内置 libheif + libde265 + dav1d，不依赖 Microsoft Store 的 HEIF/HEVC 扩展；失败时回退系统 WIC。
 - **顺手的小交互**：按 `I` 或点击右上角按钮隐藏/显示 EXIF 面板；面板可滚动；窗口按照片比例自适应；左下角徽标显示预览来源与耗时。
 
 ## 截图 / 效果
@@ -111,9 +111,9 @@ Sony ARW（A7M5）为第一优先级；所有 RAW 采用与 [lumen-raw](https://
 - **RAW 内嵌 JPEG 直读**（`EmbeddedPreviewExtractor`）：遍历 TIFF IFD 链（支持大小端、ORF/RW2 魔数），收集 `JPEGInterchangeFormat/Length (0x0201/0x0202)` 与 JPEG 压缩的 Strip `(0x0111/0x0117)`，用 JPEG SOF 读出尺寸后取像素数最大的一张；Fujifilm RAF 读 84/88 字节处的偏移与长度。lumen-raw 在 LibRaw 无法打开文件（Sony *Compressed RAW 2*，ILCE-7M5）时调用 ExifTool 取内嵌 JPEG；这里改为纯托管解析，零外部依赖、速度更快（A7M5 的 41 MB ARW：内嵌 JPEG 提取约 4 ms，完整 EXIF 解析约 0.5 s，都在后台线程执行；QuickLook 的 `Prepare` 阶段只读尺寸头）。
 - **方向合并规则**（`PreviewPipeline.ResolveEmbeddedOrientation`）：与 lumen-raw 的 `thumb_flip` / `already_upright` 等价——优先用内嵌 JPEG 自带的 Orientation；没有时用 RAW 的 Orientation，但若预览形状已经和竖直后的照片一致则不重复旋转。
 - **LibRaw**（`Sdcb.LibRaw` 0.21.1.7 + `Sdcb.LibRaw.runtime.win64` 原生库）：插件启动后按需从插件目录 `libraw\` 预加载 `libraw.dll`（由 `raw_r.dll` 改名，匹配 P/Invoke 名）及其依赖 `jpeg8.dll`、`lcms2.dll`、`zlib1.dll`；依次尝试 `ExportThumbnail` 与半尺寸 `DcrawProcess`。
-- **HEIF/AVIF**（`HeifDecoder`）：自写约 10 个 libheif C API 的 P/Invoke，调用 `libheif\libheif.dll`（1.20.2，内置 libde265 与 dav1d/libaom），失败时由界面回退 WIC。
+- **HEIF/AVIF**（`HeifDecoder`）：自写约 10 个 libheif C API 的 P/Invoke，调用 `libheif\libheif.dll`（来自 `FileOnQ.Imaging.Heif` 1.0.1 的原生 `heif.dll`，搭配 `libde265.dll` 与 `dav1d.dll`，合计约 2 MB），失败时由界面回退 WIC。
 - **EXIF**（`ExifReader`）：[MetadataExtractor](https://github.com/drewnoakes/metadata-extractor-dotnet) 2.8.1 读取 EXIF / GPS / Sony MakerNote / HEIF 元数据；对常见枚举做了中文化（曝光程序、测光、闪光灯、白平衡等）；Sony 的 `SonyRawFileType`（SubIFD tag `0x7000`）映射为 `Sony Lossless Compressed RAW 2` 等文本；位深取 SubIFD `BitsPerSample`。
-- **为什么不用 Magick.NET / LibHeifSharp**：QuickLook 的 ImageViewer 已依赖约 100 MB 的 Magick.NET，主要靠 ImageMagick 的 LibRaw 委托处理 RAW，对新机型支持取决于其内置 LibRaw 版本；本插件改用约 13 MB 的 libheif 与 2 MB 的 LibRaw 动态库，包体 8.4 MB，行为可预测。LibHeifSharp 是 LGPL 托管封装且版本较旧，直接 P/Invoke 更简单。
+- **为什么不用 Magick.NET / LibHeifSharp**：QuickLook 的 ImageViewer 已依赖约 100 MB 的 Magick.NET，主要靠 ImageMagick 的 LibRaw 委托处理 RAW，对新机型支持取决于其内置 LibRaw 版本；本插件改用约 2 MB 的 libheif 原生组合与约 2 MB 的 LibRaw 动态库，安装包仅 3.8 MB，行为可预测。LibHeifSharp 是 LGPL 托管封装且版本较旧，直接 P/Invoke 更简单。
 
 ## 项目结构
 

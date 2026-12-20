@@ -19,6 +19,9 @@ STAGE="$ROOT/artifacts/stage"
 ART="$ROOT/artifacts"
 
 echo "==> Building QuickLook.Plugin.PhotoExifPreview $VERSION (Release, net462)"
+# Remove stale outputs first: PreserveNewest leaves older-dated native files (and removed
+# dependencies) behind, which would otherwise end up in the package.
+rm -rf "$OUT"
 dotnet build "$PLUGIN_PROJ" -c Release -v q
 
 rm -rf "$STAGE"
@@ -47,7 +50,9 @@ for required in \
     libraw/jpeg8.dll \
     libraw/lcms2.dll \
     libraw/zlib1.dll \
-    libheif/libheif.dll; do
+    libheif/libheif.dll \
+    libheif/libde265.dll \
+    libheif/dav1d.dll; do
     if [ ! -f "$STAGE/$required" ]; then
         echo "ERROR: missing $required in staged package" >&2
         exit 1
