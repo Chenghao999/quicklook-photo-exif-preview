@@ -11,9 +11,11 @@ A photo preview plugin for [QuickLook](https://github.com/QL-Win/QuickLook) on W
 
 ## About the author
 
-I am a photography enthusiast and my main camera is the **Sony A7M5**. When culling photos in Explorer I like to select a file and hit Space to flip through them quickly. QuickLook's built-in Image Viewer only draws the picture, though: it does not show shutter speed, aperture, ISO or lens, and its handling of ARW files from new bodies like the A7M5 is not ideal — the thumbnail is small, the picture is the wrong size, or the file does not open at all.
+I am a photography enthusiast and my main camera is the **Sony A7M5**. I have previously shot with the **Sony α7 II (A7M2)**, the **Canon EOS R6 Mark III** and the **Canon EOS 7D**. When culling photos in Explorer I like to select a file and hit Space to flip through them quickly. QuickLook's built-in Image Viewer only draws the picture, though: it does not show shutter speed, aperture, ISO or lens, and its handling of ARW files from new bodies like the A7M5 is not ideal — the thumbnail is small, the picture is the wrong size, or the file does not open at all.
 
 So I built this plugin: **the photo fills the window and the shooting parameters plus the complete EXIF data sit in the right-hand panel**, without opening an editor or the file properties dialog just to check a value. Because I shoot with an A7M5, Sony ARW comes first; other brands are supported along the same pipeline (see [Supported formats](#supported-formats)).
+
+**Contributions are very welcome!** If you can share more photo samples (RAW / HEIC / JPEG from other cameras and brands), help extend the plugin to more formats, suggest ways to make it more useful, or join in to improve it together — please open an issue or a pull request. More photography enthusiasts are always welcome!
 
 ## Features
 
