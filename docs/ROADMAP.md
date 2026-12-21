@@ -2,13 +2,13 @@
 
 **English** | [简体中文](ROADMAP.zh-CN.md)
 
-Status: v1.2.4 (2026-12-21). Companion to [Support matrix](SUPPORT.md) and [Testing plan](TESTING.md).
+Status: v1.2.5 (2026-12-21). Companion to [Support matrix](SUPPORT.md) and [Testing plan](TESTING.md).
 Priorities: **P0** = blocks a trustworthy release, **P1** = next feature release, **P2** = nice to have.
 Items marked ⬜ are not started; ✅ done.
 
 ## P0 — Windows verification and fixes
 
-- ⬜ Install the v1.2.4 `.qlplugin` on Windows 10/11 x64 with QuickLook 4.6.0 and run the full T1 checklist
+- ⬜ Install the v1.2.5 `.qlplugin` on Windows 10/11 x64 with QuickLook 4.6.0 and run the full T1 checklist
   ([Testing plan §3](TESTING.md#3-t1--windows-smoke-test-must-pass-first-priority)).
 - ⬜ Verify the WPF panel rendering (fonts, dark palette, scroll, toggle button, `I` shortcut) and fix anything that
   differs from the design — the UI has only been compile-checked on macOS so far.
@@ -68,6 +68,22 @@ Items marked ⬜ are not started; ✅ done.
   camera does not write EXIF `FocalLengthIn35mmFormat` (Canon EOS 7D, APS-C 1.6×), `ExifReader` derives the
   equivalent from `FocalPlaneXResolution` + `FocalPlaneResolutionUnit` + EXIF image size (24 mm → 38 mm,
   28 mm → 44 mm; R6 Mark III full frame 24 mm → 24 mm; A7 V uses the EXIF tag). Unit tests build focal-plane TIFFs.
+
+- ✅ **Lens specification formatting and raw bit depth from TIFF SubIFDs (Apple ProRAW DNG).**
+  `LensSpecification` (0xA432, four RATIONALs) is now formatted readably instead of MetadataExtractor's raw
+  fractions — iPhone 17 Pro Max DNG: `2.22-16.89mm f/1.78-2.8` (was `1551800/699009-1081/64mm f/1.8-2.8`);
+  equal min/max collapse (`70mm f/4`), aperture 0 is omitted (`24-105mm` for the 7D). New `TiffSubIfdReader` parses
+  TIFF SubIFDs via tag 0x014A and reads `BitsPerSample` of the CFA / LinearRaw SubIFD, so the RAW bit depth is the
+  sensor's instead of IFD0's 8-bit preview: iPhone ProRAW DNG now reports `10-bit` / `位深 10 bit` (previously
+  `8-bit`), Sony A7 V ARW stays 14-bit. Note: Sony A7 V ARW/JPG EXIF carries only `BodySerialNumber` (0xA431) and
+  no `LensSerialNumber` (0xA435), so the panel correctly omits the lens serial number for those files (R6 Mark III
+  CR3 does store it and it is shown). 5 new unit tests (201 total).
+
+## P1 — Viewer zoom shortcuts (next version, planned)
+
+- ⬜ `1` key: toggle the photo to **100%** (1:1 pixels); pressing it again returns to fit-to-window.
+- ⬜ Hold **Ctrl** to zoom in / out — Ctrl + mouse wheel (and Ctrl + `+` / `-`), with zoom range limits and a
+  way to pan the zoomed image; reset to fit when switching files.
 
 ## P1 — Align localisation with QuickLook's own localisation system
 

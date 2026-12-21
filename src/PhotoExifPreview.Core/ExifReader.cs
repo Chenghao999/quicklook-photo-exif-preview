@@ -165,7 +165,7 @@ namespace PhotoExifPreview.Core
             meta.LensDisplay = lensModel;
             if (string.IsNullOrEmpty(meta.LensDisplay))
             {
-                var spec = FirstSub(subIfds, TagLensSpecification);
+                var spec = FirstLensSpecification(subIfds);
                 if (!string.IsNullOrEmpty(spec) && !spec.StartsWith("["))
                     meta.LensDisplay = spec;
             }
@@ -203,6 +203,15 @@ namespace PhotoExifPreview.Core
             var bits = FirstSubInt(exifSubIfds, TagBitsPerSample) ?? Int(ifd0, TagBitsPerSample);
             if (bits.HasValue && bits.Value > 0 && bits.Value <= 64)
                 meta.BitsPerSample = bits.Value;
+            if (meta.IsRaw)
+            {
+                // Apple ProRAW DNG (and other DNG/ARW files) keep the sensor data in TIFF SubIFDs:
+                // IFD0 is only an 8-bit preview, the LinearRaw / CFA SubIFD has the real depth
+                // (10-bit per channel for the iPhone, 14-bit for Sony ARW). Prefer that value.
+                var rawBits = TiffSubIfdReader.TryGetRawBitsPerSample(meta.FilePath);
+                if (rawBits.HasValue && rawBits.Value > 0 && rawBits.Value <= 64)
+                    meta.BitsPerSample = rawBits.Value;
+            }
 
             // Sony RAW compression flavour (Lossless Compressed RAW 2, Compressed RAW 2, ...)
             string sonyRawType = null;
@@ -311,7 +320,7 @@ namespace PhotoExifPreview.Core
             Add(gear, L.Pick(lang, "制造商", "Make"), makeRaw);
             Add(gear, L.Pick(lang, "镜头", "Lens"), meta.LensDisplay);
             Add(gear, L.Pick(lang, "镜头制造商", "Lens make"), meta.LensMake);
-            Add(gear, L.Pick(lang, "镜头规格", "Lens specification"), FirstSub(subIfds, TagLensSpecification));
+            Add(gear, L.Pick(lang, "镜头规格", "Lens specification"), FirstLensSpecification(subIfds));
             Add(gear, L.Pick(lang, "镜头序列号", "Lens serial number"), FirstSub(subIfds, TagLensSerialNumber));
             Add(gear, L.Pick(lang, "机身序列号", "Body serial number"), FirstSub(subIfds, TagBodySerialNumber));
             Add(gear, L.Pick(lang, "相机所有者", "Camera owner"), FirstSub(subIfds, TagCameraOwnerName));
@@ -491,6 +500,65 @@ namespace PhotoExifPreview.Core
                 }
             }
             return null;
+        }
+
+        /// <summary>
+        /// LensSpecification (0xA432) is four RATIONALs: min/max focal length (mm) and min/max
+        /// aperture (f-number). MetadataExtractor's default description prints raw fractions such as
+        /// "1551800/699009-1081/64mm f/1.8-2.8"; format them as "2.22-16.89mm f/1.78-2.8" instead
+        /// (focal ranges collapsed when equal, aperture omitted when the camera writes 0).
+        /// </summary>
+        private static string FirstLensSpecification(List<MDirectory> dirs)
+        {
+            foreach (var dir in dirs)
+            {
+                if (dir == null || !dir.ContainsTag(TagLensSpecification))
+                    continue;
+                var formatted = TryFormatLensSpecification(dir);
+                if (formatted != null)
+                    return formatted;
+                var raw = Str(dir, TagLensSpecification);
+                if (raw != null)
+                    return raw;
+            }
+            return null;
+        }
+
+        private static string TryFormatLensSpecification(MDirectory dir)
+        {
+            try
+            {
+                var spec = dir.GetRationalArray(TagLensSpecification);
+                if (spec == null || spec.Length < 4)
+                    return null;
+
+                double minFocal = spec[0].ToDouble();
+                double maxFocal = spec[1].ToDouble();
+                double minAperture = spec[2].ToDouble();
+                double maxAperture = spec[3].ToDouble();
+                if (double.IsNaN(minFocal) || double.IsNaN(maxFocal) || minFocal <= 0 || maxFocal <= 0)
+                    return null;
+                if (maxFocal < minFocal)
+                    maxFocal = minFocal;
+
+                string focalMin = Num(minFocal);
+                string focalMax = Num(maxFocal);
+                string result = focalMin == focalMax ? focalMin + "mm" : focalMin + "-" + focalMax + "mm";
+
+                if (!double.IsNaN(minAperture) && !double.IsNaN(maxAperture) && minAperture > 0 && maxAperture > 0)
+                {
+                    if (maxAperture < minAperture)
+                        maxAperture = minAperture;
+                    string apertureMin = Num(minAperture);
+                    string apertureMax = Num(maxAperture);
+                    result += " f/" + (apertureMin == apertureMax ? apertureMin : apertureMin + "-" + apertureMax);
+                }
+                return result;
+            }
+            catch
+            {
+                return null;
+            }
         }
 
         // Each entry is { Chinese, English }.

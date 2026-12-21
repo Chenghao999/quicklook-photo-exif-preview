@@ -185,6 +185,41 @@ public class ExifReaderTests
     }
 
     [Fact]
+    public void FormatsLensSpecificationRationalsLikeTheCamera()
+    {
+        // Apple iPhone 17 Pro Max: 1551800/699009-1081/64mm f/1.78-2.8 (raw fractions in EXIF).
+        byte[] iphone = TestFixtures.BuildTiffWithLensInIfd0("iPhone 17 Pro Max back triple camera 6.765mm f/1.78", 0,
+            "serial", new uint[] { 1551800, 1081, 89, 224 }, new uint[] { 699009, 64, 50, 80 });
+        string path = Path.Combine(Path.GetTempPath(), "photoexif-lensspec-" + Guid.NewGuid() + ".tif");
+        File.WriteAllBytes(path, iphone);
+        try
+        {
+            var meta = ExifReader.Read(path);
+            Assert.Null(meta.Error);
+            var gear = Assert.Single(meta.Sections, s => s.Title == "器材");
+            Assert.Contains(gear.Items, i => i.Label == "镜头规格" && i.Value == "2.22-16.89mm f/1.78-2.8");
+
+            // Canon EOS 7D: 24-105mm with aperture 0 (unknown) → aperture part omitted.
+            File.WriteAllBytes(path, TestFixtures.BuildTiffWithLensInIfd0("EF24-105mm f/4L IS USM", 0, "serial",
+                new uint[] { 24, 105, 0, 0 }, new uint[] { 1, 1, 1, 1 }));
+            var meta7d = ExifReader.Read(path);
+            var gear7d = Assert.Single(meta7d.Sections, s => s.Title == "器材");
+            Assert.Contains(gear7d.Items, i => i.Label == "镜头规格" && i.Value == "24-105mm");
+
+            // Prime lens: equal min/max focal and aperture collapse to "70mm f/4".
+            File.WriteAllBytes(path, TestFixtures.BuildTiffWithLensInIfd0("FE 70-200mm", 0, "serial",
+                new uint[] { 70, 70, 4, 4 }, new uint[] { 1, 1, 1, 1 }));
+            var metaPrime = ExifReader.Read(path);
+            var gearPrime = Assert.Single(metaPrime.Sections, s => s.Title == "器材");
+            Assert.Contains(gearPrime.Items, i => i.Label == "镜头规格" && i.Value == "70mm f/4");
+        }
+        finally
+        {
+            try { File.Delete(path); } catch { }
+        }
+    }
+
+    [Fact]
     public void MissingOrUnreadableFileDoesNotThrow()
     {
         var meta = ExifReader.Read(Path.Combine(Path.GetTempPath(), "does-not-exist-" + Guid.NewGuid() + ".jpg"));

@@ -539,16 +539,19 @@ internal static class TestFixtures
     /// and CustomRendered (0xA401) — the layout seen in in-camera Canon EOS 7D JPEGs (e.g. IMG_0107.JPG)
     /// — while the Exif IFD (0x8769) holds only ExposureTime / FNumber / ISO / DateTimeOriginal.
     /// </summary>
-    public static byte[] BuildTiffWithLensInIfd0(string lensModel, int exposureMode, string bodySerialNumber)
+    public static byte[] BuildTiffWithLensInIfd0(string lensModel, int exposureMode, string bodySerialNumber,
+        uint[] lensSpecNumerators = null, uint[] lensSpecDenominators = null)
     {
         byte[] make = Encoding.ASCII.GetBytes("Canon\0");
         byte[] model = Encoding.ASCII.GetBytes("EOS 7D\0");
         byte[] lens = Encoding.ASCII.GetBytes(lensModel + "\0");
         byte[] serial = Encoding.ASCII.GetBytes(bodySerialNumber + "\0");
         byte[] date = Encoding.ASCII.GetBytes("2016:02:15 12:38:18\0");
+        bool hasLensSpec = lensSpecNumerators != null && lensSpecDenominators != null &&
+                           lensSpecNumerators.Length == 4 && lensSpecDenominators.Length == 4;
 
         const int ifd0Offset = 8;
-        const int ifd0Entries = 8;
+        int ifd0Entries = hasLensSpec ? 9 : 8;
         int exifOffset = ifd0Offset + 2 + ifd0Entries * 12 + 4;
         const int exifEntries = 4;
         int dataOffset = exifOffset + 2 + exifEntries * 12 + 4;
@@ -561,6 +564,7 @@ internal static class TestFixtures
         int dateOff = dataOffset + cursor; cursor += date.Length;
         int expOff = dataOffset + cursor; cursor += 8;
         int fnumOff = dataOffset + cursor; cursor += 8;
+        int lensSpecOff = dataOffset + cursor; if (hasLensSpec) cursor += 32;
 
         var file = new byte[dataOffset + cursor];
         file[0] = (byte)'I'; file[1] = (byte)'I';
@@ -568,7 +572,7 @@ internal static class TestFixtures
         WriteU32(file, 4, ifd0Offset, true);
 
         int p = ifd0Offset;
-        WriteU16(file, p, ifd0Entries, true); p += 2;
+        WriteU16(file, p, (ushort)ifd0Entries, true); p += 2;
         void Entry(ushort tag, ushort type, uint count, uint value)
         {
             WriteU16(file, p, tag, true);
@@ -584,6 +588,8 @@ internal static class TestFixtures
         Entry(0xA401, TypeShort, 1, 0); // CustomRendered = Normal process
         Entry(0xA402, TypeShort, 1, (uint)exposureMode);
         Entry(0xA431, TypeAscii, (uint)serial.Length, (uint)serialOff);
+        if (hasLensSpec)
+            Entry(0xA432, TypeRational, 4, (uint)lensSpecOff); // LensSpecification: 4 RATIONALs
         Entry(0xA434, TypeAscii, (uint)lens.Length, (uint)lensOff);
         WriteU32(file, p, 0, true);
 
@@ -602,6 +608,91 @@ internal static class TestFixtures
         date.CopyTo(file, dateOff);
         WriteU32(file, expOff, 1, true); WriteU32(file, expOff + 4, 6400, true);
         WriteU32(file, fnumOff, 4, true); WriteU32(file, fnumOff + 4, 1, true);
+        if (hasLensSpec)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                WriteU32(file, lensSpecOff + i * 8, lensSpecNumerators[i], true);
+                WriteU32(file, lensSpecOff + i * 8 + 4, lensSpecDenominators[i], true);
+            }
+        }
+        return file;
+    }
+
+    /// <summary>
+    /// Apple ProRAW-like DNG: IFD0 is an 8-bit RGB preview (BitsPerSample [8 8 8]) and tag 0x014A
+    /// points to two SubIFDs — a full-size 10-bit LinearRaw SubIFD (photometric 34892) and a smaller
+    /// 8-bit semantic mask (NewSubfileType 65540). Used to test SubIFD raw bit-depth detection.
+    /// </summary>
+    public static byte[] BuildDngLikeFileWithSubIfds(int rawBits, int maskBits)
+    {
+        const int ifd0Offset = 8;
+        const int ifd0Entries = 9;
+        int sub1 = ifd0Offset + 2 + ifd0Entries * 12 + 4;
+        const int sub1Entries = 7;
+        int sub2 = sub1 + 2 + sub1Entries * 12 + 4;
+        const int sub2Entries = 5;
+        int dataStart = sub2 + 2 + sub2Entries * 12 + 4;
+
+        const int bits8Len = 6, subIfdArrayLen = 8, bitsRawLen = 6, pixelLen = 64;
+        int bits8Off = dataStart;
+        int subIfdArrayOff = bits8Off + bits8Len;
+        int bitsRawOff = subIfdArrayOff + subIfdArrayLen;
+        int pixelOff = bitsRawOff + bitsRawLen;
+        var file = new byte[pixelOff + pixelLen];
+
+        file[0] = (byte)'I'; file[1] = (byte)'I';
+        WriteU16(file, 2, 42, true);
+        WriteU32(file, 4, ifd0Offset, true);
+
+        int p = ifd0Offset;
+        WriteU16(file, p, ifd0Entries, true); p += 2;
+        void Entry(ushort tag, ushort type, uint count, uint value)
+        {
+            WriteU16(file, p, tag, true);
+            WriteU16(file, p + 2, type, true);
+            WriteU32(file, p + 4, count, true);
+            WriteU32(file, p + 8, value, true);
+            p += 12;
+        }
+        Entry(0x00FE, TypeLong, 1, 0);                          // NewSubfileType: full image
+        Entry(0x0100, TypeLong, 1, 4032);                       // ImageWidth
+        Entry(0x0101, TypeLong, 1, 3024);                       // ImageLength
+        Entry(0x0102, TypeShort, 3, (uint)bits8Off);            // BitsPerSample [8 8 8]
+        Entry(0x0103, TypeShort, 1, 1);                         // Compression: none
+        Entry(0x0106, TypeShort, 1, 2);                         // Photometric: RGB
+        Entry(0x0111, TypeLong, 1, (uint)pixelOff);             // StripOffsets
+        Entry(0x0117, TypeLong, 1, pixelLen);                   // StripByteCounts
+        Entry(0x014A, TypeLong, 2, (uint)subIfdArrayOff);       // SubIFDs [sub1, sub2]
+        WriteU32(file, p, 0, true);
+
+        // SubIFD 1: full-size LinearRaw sensor data.
+        p = sub1;
+        WriteU16(file, p, sub1Entries, true); p += 2;
+        Entry(0x00FE, TypeLong, 1, 0);
+        Entry(0x0100, TypeLong, 1, 4032);
+        Entry(0x0101, TypeLong, 1, 3024);
+        Entry(0x0102, TypeShort, 3, (uint)bitsRawOff);
+        Entry(0x0103, TypeShort, 1, 52546);                     // JPEG XL
+        Entry(0x0106, TypeShort, 1, 34892);                     // LinearRaw
+        Entry(0x0115, TypeShort, 1, 3);                         // SamplesPerPixel
+        WriteU32(file, p, 0, true);
+
+        // SubIFD 2: reduced-resolution semantic mask.
+        p = sub2;
+        WriteU16(file, p, sub2Entries, true); p += 2;
+        Entry(0x00FE, TypeLong, 1, 65540);
+        Entry(0x0100, TypeLong, 1, 2016);
+        Entry(0x0101, TypeLong, 1, 1512);
+        Entry(0x0102, TypeShort, 1, (uint)maskBits);
+        Entry(0x0106, TypeShort, 1, 4);                         // Transparency mask
+        WriteU32(file, p, 0, true);
+
+        WriteU16(file, bits8Off, 8, true); WriteU16(file, bits8Off + 2, 8, true); WriteU16(file, bits8Off + 4, 8, true);
+        WriteU32(file, subIfdArrayOff, (uint)sub1, true); WriteU32(file, subIfdArrayOff + 4, (uint)sub2, true);
+        WriteU16(file, bitsRawOff, (ushort)rawBits, true);
+        WriteU16(file, bitsRawOff + 2, (ushort)rawBits, true);
+        WriteU16(file, bitsRawOff + 4, (ushort)rawBits, true);
         return file;
     }
 
