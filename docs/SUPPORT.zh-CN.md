@@ -42,7 +42,7 @@ RAW 的预览分层管线（所有 RAW 都按这个顺序尝试）：
 | 品牌 | 扩展名 | 主要预览路径 | 状态 |
 | --- | --- | --- | --- |
 | **Sony** | `.arw` `.sr2` `.srf` | 内嵌 JPEG（JpgFromRaw / PreviewImage）→ LibRaw → WIC | ✅ **A7M5 / ILCE-7M5 真实样片验证**：14-bit、`Sony Lossless Compressed RAW 2`、JpgFromRaw 7008 × 4672。有损 `Compressed RAW 2`（ARW 6.0）走同一条内嵌 JPEG 路径（不依赖 LibRaw）。其他 Sony 机身同一路径，未逐一验证。 |
-| **Canon** | `.cr2` `.cr3` `.crw` | CR2：TIFF JPEG Strip → LibRaw。CR3：JPEG `PRVW` 盒直接提取 → 有 HEVC 预览时走 libde265 → 否则 LibRaw 缩略图 → 半尺寸解码。CRW：LibRaw | ✅ CR2 用真实 EOS 7D 样片验证（5184 × 3456、方向 6）。✅ CR3 JPEG `PRVW` 用真实 EOS R6 Mark III 样片验证（32.3 MP，1620 × 1080 预览，方向 8）。✅ CR3 HEVC HDR-PQ 解码已实现并有单元测试（盒解析、PQ→SDR 参考值）；待真实 HDR-PQ CR3 样片验证。⬜ EOS 7D 的 CR2 预览在 Windows 上被反馈很暗，见修改计划。 |
+| **Canon** | `.cr2` `.cr3` `.crw` | CR2：TIFF JPEG Strip → LibRaw。CR3：JPEG `PRVW` 盒直接提取 → 有 HEVC 预览时走 libde265 → 否则 LibRaw 缩略图 → 半尺寸解码。CRW：LibRaw | ✅ CR2 用真实 EOS 7D 样片验证（5184 × 3456、方向 6）。✅ CR3 JPEG `PRVW` 用真实 EOS R6 Mark III 样片验证（32.3 MP，1620 × 1080 预览，方向 8）。✅ CR3 HEVC HDR-PQ 解码已实现并有单元测试（盒解析、PQ→SDR 参考值）；待真实 HDR-PQ CR3 样片验证。EOS 7D 的 CR2 也已在 Windows（v1.2.1）验证正常。 |
 | **Nikon** | `.nef` `.nrw` | 内嵌 JPEG → LibRaw → WIC | 高效率 / 高效率★ NEF 即使 LibRaw 无法解码传感器数据，也能用全尺寸内嵌 JPEG 预览。尚未用样片逐一验证。 |
 | **Fujifilm** | `.raf` | RAF 头部内嵌 JPEG → LibRaw | 含 X-Trans 机型（同一内嵌 JPEG 路径）。尚未逐一验证。 |
 | **Panasonic** | `.rw2` `.raw` | LibRaw 缩略图 → 半尺寸解码 → WIC | 预览在 Panasonic 厂商注释里，由 LibRaw 处理。尚未逐一验证。 |

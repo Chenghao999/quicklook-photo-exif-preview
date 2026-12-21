@@ -29,14 +29,11 @@ Items marked ⬜ are not started; ✅ done.
   synthetic CRX files (JPEG preview, HEVC payload, truncated box, two PRVW boxes, pipeline routing); verified with the
   real R6 Mark III sample via the CLI (`CR3 PRVW · 1620 × 1080 · preview size`, Orientation 8 applied) and an older
   CR3 sample; confirm in the Windows UI with the next build.
-- ⬜ **Fix: Canon CR2 preview is very dark on Windows.** Reported with Canon EOS 7D files from a 2016 folder
-  (e.g. `2016_02_15/IMG_0069.CR2`; the folder's 162 CR2s share the same layout). On macOS the extractor and the
-  CLI pick the bright IFD0 full-size preview (`TIFF JPEG Strip`, 5184 × 3456, 2,590,969 bytes, mean luma ≈ 139/255,
-  identical to the sibling `.JPG`; IFD1 is a 160 × 120 thumbnail and IFD3 is the 1340 × 3516 SOF3 raw slice, both
-  smaller), so the Windows run must be taking a different path. Next: read the bottom-left source badge on Windows
-  (expected `相机内嵌 JPEG · TIFF JPEG Strip · 5184 × 3456 · 全尺寸`; `LibRaw …` or `系统 WIC / RAW 扩展（回退）`
-  means the embedded JPEG path was skipped) and check whether the sibling `.JPG` previews normally, then fix the
-  Windows-only path and add a regression test with a real CR2 sample.
+- ✅ **Resolved: Canon CR2 preview appeared very dark on Windows.** Reported with Canon EOS 7D files from a 2016
+  folder (162 CR2s sharing the same layout; on macOS the IFD0 full-size preview, 5184 × 3456, 2,590,969 bytes, mean
+  luma ≈ 139/255, is extracted correctly). No CR2-specific code change was made — the files preview normally again
+  on Windows with v1.2.1. If it recurs, check the bottom-left source badge (`相机内嵌 JPEG · TIFF JPEG Strip ·
+  5184 × 3456 · 全尺寸` vs `LibRaw …` / `系统 WIC / RAW 扩展（回退）`) to see which path the Windows run took.
 - ✅ **Fixed: plugin UI was English on a Chinese Windows with Chinese QuickLook.** `UiText.DetectLanguage()` only
   checked `CultureInfo.CurrentUICulture` (the same value QuickLook's own `TranslationHelper` reads; v1.0.0 was
   Chinese-only, v1.1.0+ switched on CurrentUICulture). It now goes through `UiLanguageDetector`: CurrentUICulture →
