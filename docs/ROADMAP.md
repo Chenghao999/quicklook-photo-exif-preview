@@ -19,6 +19,16 @@ Items marked ⬜ are not started; ✅ done.
 ### Windows test findings (2026-12-21, v1.2.0 on real hardware)
 
 - ✅ Sony A7 V (ILCE-7M5) ARW, iPhone 17 Pro Max HEIC and Nikon Z5 NEF: preview + EXIF panel work on Windows.
+- ✅ **Fixed: Canon EOS R6 Mark III CR3 files did not open.** Reported with a folder of R6 Mark III CR3s (32.3 MP,
+  6960 × 4640 sensor, ~41 MB, Orientation 8). The CRX container's `PRVW` box holds a plain 1620 × 1080 JPEG
+  (`FF D8 … FF D9`, 735,965 bytes), not HEVC, so `EmbeddedPreviewExtractor` (TIFF / RAF only) returned null,
+  `Cr3HevcPreview` found no `hvcC`, LibRaw 0.21.1 does not know the camera, and the WIC fallback could not decode
+  CR3. `EmbeddedPreviewExtractor` now parses the CRX `PRVW` box (first 4 MiB; width/height/length fields; JPEG
+  payload check) and picks the largest JPEG preview — this works for every CR3 with a JPEG preview regardless of
+  LibRaw camera support, while HEVC (`hvcC`) PRVW payloads are still left to `Cr3HevcPreview`. Unit tests build
+  synthetic CRX files (JPEG preview, HEVC payload, truncated box, two PRVW boxes, pipeline routing); verified with the
+  real R6 Mark III sample via the CLI (`CR3 PRVW · 1620 × 1080 · preview size`, Orientation 8 applied) and an older
+  CR3 sample; confirm in the Windows UI with the next build.
 - ⬜ **Fix: Canon CR2 preview is very dark on Windows.** Reported with Canon EOS 7D files from a 2016 folder
   (e.g. `2016_02_15/IMG_0069.CR2`; the folder's 162 CR2s share the same layout). On macOS the extractor and the
   CLI pick the bright IFD0 full-size preview (`TIFF JPEG Strip`, 5184 × 3456, 2,590,969 bytes, mean luma ≈ 139/255,
@@ -27,18 +37,26 @@ Items marked ⬜ are not started; ✅ done.
   (expected `相机内嵌 JPEG · TIFF JPEG Strip · 5184 × 3456 · 全尺寸`; `LibRaw …` or `系统 WIC / RAW 扩展（回退）`
   means the embedded JPEG path was skipped) and check whether the sibling `.JPG` previews normally, then fix the
   Windows-only path and add a regression test with a real CR2 sample.
-- ⬜ **Fix: plugin UI is English on a Chinese Windows with Chinese QuickLook.** `UiText.DetectLanguage()` only checks
-  `CultureInfo.CurrentUICulture` (the same value QuickLook's own `TranslationHelper` reads; v1.0.0 was Chinese-only,
-  v1.1.0+ switches on CurrentUICulture). Harden the detection: keep CurrentUICulture first, then fall back to
-  `CultureInfo.InstalledUICulture` and Win32 `GetUserDefaultUILanguage()` / `GetUserDefaultLocaleName()` (primary
-  language 0x04 = Chinese) so a Chinese display language always gets 中文; add unit tests for the fallback chain.
+- ✅ **Fixed: plugin UI was English on a Chinese Windows with Chinese QuickLook.** `UiText.DetectLanguage()` only
+  checked `CultureInfo.CurrentUICulture` (the same value QuickLook's own `TranslationHelper` reads; v1.0.0 was
+  Chinese-only, v1.1.0+ switched on CurrentUICulture). It now goes through `UiLanguageDetector`: CurrentUICulture →
+  `CultureInfo.InstalledUICulture` → Win32 `GetUserDefaultUILanguage()` (primary language 0x04 = Chinese; zh-CN /
+  zh-SG → 简体中文, zh-TW / zh-HK / zh-MO → 繁體中文), so a Chinese display language always gets Chinese. Unit tests
+  cover the full fallback chain; confirm on the Chinese Windows machine with the next build.
+- ✅ **Added Traditional Chinese (繁體中文) UI.** zh-TW / zh-HK / zh-MO / zh-Hant* display languages now get Traditional
+  Chinese instead of being treated as Simplified: `UiLanguage.ChineseTraditional` + `ChineseTraditional.cs`
+  (phrase table for Taiwan/HK wording such as 文件 → 檔案, 信息 → 資訊, 软件 → 軟體, 扩展 → 擴充功能, 插件 → 外掛程式, plus
+  a Simplified → Traditional character map) is applied inside `Localized.Pick`, so every UI string, EXIF label,
+  enumerated value, badge and error message is covered; the WPF font list adds Microsoft JhengHei for Traditional
+  Windows; the CLI accepts `--lang zh-tw` / `zh-Hant`. Unit tests cover representative strings and the detector.
 
 ## P1 — Align localisation with QuickLook's own localisation system
 
-**Current state (v1.2.0):** the plugin detects the language from `CultureInfo.CurrentUICulture` and selects between
-two hard-coded strings via `Localized.Pick(language, zh, en)`; only `简体中文` and `English` exist; labels and
-enumerated EXIF values live in `ExifReader.cs`, `PreviewPipeline.cs`, `LibRawDecoder.cs`, `HeifDecoder.cs`,
-`PhotoPreviewPanel.cs`, `UiText.cs`.
+**Current state (v1.2.0 + next build):** the plugin detects the language with `UiLanguageDetector`
+(`CurrentUICulture` → `InstalledUICulture` → Win32 `GetUserDefaultUILanguage()`) and selects between hard-coded
+strings via `Localized.Pick(language, zh, en)`: `简体中文` (source), `繁體中文` (derived by `ChineseTraditional.cs`)
+and `English`; labels and enumerated EXIF values live in `ExifReader.cs`, `PreviewPipeline.cs`, `LibRawDecoder.cs`,
+`HeifDecoder.cs`, `Cr3HevcPreview.cs`, `PhotoPreviewPanel.cs`, `UiText.cs`.
 
 **Target state — the same mechanism QuickLook itself uses:**
 

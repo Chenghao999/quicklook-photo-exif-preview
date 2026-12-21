@@ -8,7 +8,7 @@ Status: v1.2.0 (2026-12-20). Complements [Support matrix](SUPPORT.md) and [Roadm
 
 | Area | How | Result |
 | --- | --- | --- |
-| Core logic | `dotnet test` (xUnit, net8.0, runs on macOS/Linux/Windows) — 92 tests: format routing & magic numbers, JPEG header/orientation probe, synthetic ARW/CR2/NEF/RAF TIFF structures, embedded-JPEG extraction (incl. strip offsets, big endian, out-of-range, IFD loop), EXIF parsing (Chinese + English labels/enums), orientation resolution rules, 16-bit linear DNG (strips, predictor, downscaling, ColorMatrix1, parallel row decode), CR3 HEVC box parsing (PRVW/THMB, hvcC arrays, IMGD NAL lengths, colr nclx), HEVC Y'CbCr → sRGB and PQ → SDR conversion against lumen-raw reference values, cancellation, RAW fallback to WIC, libheif-unavailable fallback | ✅ 92 / 92 pass |
+| Core logic | `dotnet test` (xUnit, net8.0, runs on macOS/Linux/Windows) — 193 tests: format routing & magic numbers, JPEG header/orientation probe, synthetic ARW/CR2/NEF/RAF TIFF and CRX (CR3) structures, embedded-JPEG extraction (incl. strip offsets, big endian, out-of-range, IFD loop, CR3 PRVW JPEG/HEVC/truncated/multiple boxes), EXIF parsing (Chinese + English labels/enums), orientation resolution rules, 16-bit linear DNG (strips, predictor, downscaling, ColorMatrix1, parallel row decode), CR3 HEVC box parsing (PRVW/THMB, hvcC arrays, IMGD NAL lengths, colr nclx), HEVC Y'CbCr → sRGB and PQ → SDR conversion against lumen-raw reference values, UI language detection (CurrentUICulture → InstalledUICulture → GetUserDefaultUILanguage, Simplified / Traditional / English) and Simplified → Traditional conversion, cancellation, RAW fallback to WIC, libheif-unavailable fallback | ✅ 193 / 193 pass |
 | CI | GitHub Actions `.github/workflows/build.yml` (ubuntu-latest): `dotnet test` + `packaging/pack.sh` + upload `.qlplugin` artifact on every push | ✅ passing (≈40 s) |
 | Real-sample CLI (macOS, cross-built net462 plugin) | `PhotoExifPreview.Cli` on real files: Sony A7M5 `A7V06409.ARW` (41 MB, 14-bit, Lossless Compressed RAW 2 → JpgFromRaw 7008 × 4672 + full EXIF), additional A7M5 ARWs, Canon EOS 7D `CR2` (5184 × 3456, applied orientation 6), iPhone DNG (4032 × 3024, applied orientation 6), in-camera A7M5 JPEG, HEIC (EXIF) | ✅ |
 | Plugin build | `dotnet build` net462 WPF plugin on macOS (`EnableWindowsTargeting`), package structure checked by `pack.sh` (required DLLs present, `QuickLook.Common.dll` not shipped) | ✅ |
@@ -107,12 +107,16 @@ screenshot if something is off. Samples marked ⬜ are still needed from contrib
 
 1. With the Windows display language = 中文（简体）: panel headings are `拍摄参数 / 器材 / 图像与文件 / 时间 / 位置 /
    作者与版权`, chips `快门 / 光圈 / ISO / 焦距 / 曝光补偿`, button `隐藏信息 (I)`, enumerated values in Chinese.
-2. With display language = English: `Shooting / Gear / Image & file / Time / Location / Author & copyright`,
+2. With display language = 中文（繁體）(zh-TW / zh-HK): panel headings are `拍攝參數 / 器材 / 影像與檔案 / 時間 / 位置 /
+   作者與版權`, chips `快門 / 光圈 / ISO / 焦距 / 曝光補償`, button `隱藏資訊 (I)`, values like `手動 (M)`,
+   `多重測光（評價測光）`, `關閉（未閃光）`. On a Chinese Windows the panel must stay Chinese even if the host thread's
+   `CurrentUICulture` reports English (the `InstalledUICulture` / `GetUserDefaultUILanguage()` fallback).
+3. With display language = English: `Shooting / Gear / Image & file / Time / Location / Author & copyright`,
    chips `Shutter / Aperture / ISO / Focal length / Exposure comp.`, button `Hide info (I)`, values like
    `Manual (M)`, `Multi-segment / evaluative`, `Off, did not fire`.
-3. Other display languages (e.g. 日本語, Deutsch) currently fall back to English — confirm it is usable and note it
+4. Other display languages (e.g. 日本語, Deutsch) currently fall back to English — confirm it is usable and note it
    as expected until the `Translations.config` alignment lands.
-4. CLI: `--lang zh` and `--lang en` produce the matching labels.
+5. CLI: `--lang zh`, `--lang zh-tw` (or `zh-Hant`) and `--lang en` produce the matching labels.
 
 ## 7. T5 — Robustness and regression
 

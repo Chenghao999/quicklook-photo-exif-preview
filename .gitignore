@@ -16,3 +16,6 @@ Thumbs.db
 # NuGet
 *.nupkg
 packages/
+
+# Local notes with private file paths / sample locations (never upload)
+*.local.md

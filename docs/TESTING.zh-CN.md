@@ -8,7 +8,7 @@
 
 | 方面 | 方式 | 结果 |
 | --- | --- | --- |
-| 核心逻辑 | `dotnet test`（xUnit，net8.0，可在 macOS/Linux/Windows 运行）共 92 项：格式路由与魔数识别、JPEG 头/方向探测、合成 ARW/CR2/NEF/RAF TIFF 结构、内嵌 JPEG 提取（含 Strip 偏移、大端、越界、IFD 环）、EXIF 解析（中英文标签/枚举）、方向合并规则、16-bit 线性 DNG（Strip、Predictor、缩放、ColorMatrix1、并行行解码）、CR3 HEVC 盒解析（PRVW/THMB、hvcC 数组、IMGD NAL 长度、colr nclx）、HEVC Y'CbCr → sRGB 与 PQ → SDR 转换（对照 lumen-raw 参考值）、任务取消、RAW 回退到 WIC、libheif 不可用回退 | ✅ 92 / 92 通过 |
+| 核心逻辑 | `dotnet test`（xUnit，net8.0，可在 macOS/Linux/Windows 运行）共 193 项：格式路由与魔数识别、JPEG 头/方向探测、合成 ARW/CR2/NEF/RAF TIFF 与 CRX（CR3）结构、内嵌 JPEG 提取（含 Strip 偏移、大端、越界、IFD 环、CR3 PRVW 的 JPEG/HEVC/截断/多盒）、EXIF 解析（中英文标签/枚举）、方向合并规则、16-bit 线性 DNG（Strip、Predictor、缩放、ColorMatrix1、并行行解码）、CR3 HEVC 盒解析（PRVW/THMB、hvcC 数组、IMGD NAL 长度、colr nclx）、HEVC Y'CbCr → sRGB 与 PQ → SDR 转换（对照 lumen-raw 参考值）、界面语言检测（CurrentUICulture → InstalledUICulture → GetUserDefaultUILanguage，简体 / 繁体 / English）与简繁转换、任务取消、RAW 回退到 WIC、libheif 不可用回退 | ✅ 193 / 193 通过 |
 | CI | GitHub Actions `.github/workflows/build.yml`（ubuntu-latest）：每次推送自动跑 `dotnet test` + `packaging/pack.sh` + 上传 `.qlplugin` 构建产物 | ✅ 通过（约 40 秒） |
 | 真实样片 CLI（macOS 交叉构建的 net462 插件） | `PhotoExifPreview.Cli` 实测：Sony A7M5 `A7V06409.ARW`（41 MB、14-bit、Lossless Compressed RAW 2 → JpgFromRaw 7008 × 4672 + 完整 EXIF）、多张 A7M5 ARW、Canon EOS 7D `CR2`（5184 × 3456、应用方向 6）、iPhone DNG（4032 × 3024、应用方向 6）、机内 A7M5 JPEG、HEIC（EXIF） | ✅ |
 | 插件构建 | macOS 上 `dotnet build` 编译 net462 WPF 插件（`EnableWindowsTargeting`）；`pack.sh` 检查包结构（必要 DLL 齐全、不包含 `QuickLook.Common.dll`） | ✅ |
@@ -99,9 +99,10 @@
 ## 6. T4 — 多语言检查
 
 1. Windows 显示语言 = 中文（简体）：面板标题为 `拍摄参数 / 器材 / 图像与文件 / 时间 / 位置 / 作者与版权`，卡片为 `快门 / 光圈 / ISO / 焦距 / 曝光补偿`，按钮 `隐藏信息 (I)`，枚举值为中文。
-2. 显示语言 = English：`Shooting / Gear / Image & file / Time / Location / Author & copyright`，卡片 `Shutter / Aperture / ISO / Focal length / Exposure comp.`，按钮 `Hide info (I)`，枚举值如 `Manual (M)`、`Multi-segment / evaluative`、`Off, did not fire`。
-3. 其他显示语言（如 日本語、Deutsch）目前回退 English——确认可用，并在 `Translations.config` 对齐完成前视为预期行为。
-4. CLI：`--lang zh` 与 `--lang en` 输出对应语言的标签。
+2. 显示语言 = 中文（繁體）（zh-TW / zh-HK）：面板标题为 `拍攝參數 / 器材 / 影像與檔案 / 時間 / 位置 / 作者與版權`，卡片为 `快門 / 光圈 / ISO / 焦距 / 曝光補償`，按钮 `隱藏資訊 (I)`，枚举值如 `手動 (M)`、`多重測光（評價測光）`、`關閉（未閃光）`。中文 Windows 上即使宿主线程的 `CurrentUICulture` 为英文，面板也必须保持中文（`InstalledUICulture` / `GetUserDefaultUILanguage()` 回退）。
+3. 显示语言 = English：`Shooting / Gear / Image & file / Time / Location / Author & copyright`，卡片 `Shutter / Aperture / ISO / Focal length / Exposure comp.`，按钮 `Hide info (I)`，枚举值如 `Manual (M)`、`Multi-segment / evaluative`、`Off, did not fire`。
+4. 其他显示语言（如 日本語、Deutsch）目前回退 English——确认可用，并在 `Translations.config` 对齐完成前视为预期行为。
+5. CLI：`--lang zh`、`--lang zh-tw`（或 `zh-Hant`）与 `--lang en` 输出对应语言的标签。
 
 ## 7. T5 — 健壮性与回归
 

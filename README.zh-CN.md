@@ -36,7 +36,7 @@ Windows 和 QuickLook 本身并不支持相机 RAW 的预览；平时选片时�
 - **自动纠正方向**：完整支持 EXIF Orientation 1–8（含旋转与镜像），按 lumen-raw 的同款规则合并「内嵌 JPEG 自带方向」与「RAW 自身方向」。
 - **HEIF/HEIC/AVIF 不依赖商店扩展**：内置 libheif（libde265 + dav1d）；不可用时回退 Windows WIC。
 - **16-bit 线性 RGB DNG**：LUMEN RAW 导出的线性 DNG 等文件由内置读取器解码（线性 → sRGB 传递曲线、`ColorMatrix1` 宽色域 → sRGB），数学与 lumen-raw 的 `dng.py` 一致。
-- **中文 / English 双语界面**：插件跟随 Windows 显示语言——中文系统显示简体中文，其他语言显示 English（EXIF 面板标签、枚举值、提示信息均已双语化）。
+- **简体中文 / 繁體中文 / English 三语界面**：插件跟随 Windows 显示语言——`zh-CN` / `zh-SG` / `zh-Hans*` 显示简体中文，`zh-TW` / `zh-HK` / `zh-MO` / `zh-Hant*` 显示繁體中文，其他语言显示 English（EXIF 面板标签、枚举值、提示信息均已三语化）。
 - **CR3 HEVC（HDR PQ）预览**：以 HDR PQ 拍摄的 Canon CR3（如 EOS R5 Mark II）内嵌的是 HEVC 码流而不是 JPEG。插件解析 `PRVW` / `THMB` 盒中的 HEVC 负载，用随包的 `libde265` 解码，并按与 lumen-raw 相同的数学做 BT.2020 PQ → SDR 色调映射。
 - **多核调度与大图性能**：HEVC 预览使用 libde265 工作线程（最多 4 个）解码；16-bit 线性 DNG 按行分区多核并行解码；WPF 位图解码放在后台线程，只把冻结后的位图交给界面；超大原图直接按 3840 px 预览尺寸解码；快速翻页切换文件时会取消过期任务，不与新预览争抢 CPU。
 - **顺手的小交互**：按 `I`（或点击右上角按钮）隐藏/显示 EXIF 面板；面板可滚动；窗口按照片比例自适应；左下角徽标显示预览来源与耗时。
@@ -119,7 +119,7 @@ Windows 和 QuickLook 本身并不支持相机 RAW 的预览；平时选片时�
 | 软件 | 界面语言 |
 | --- | --- |
 | **QuickLook 4.6.0**（宿主） | 29 种语言：العربية、Català、Deutsch、Ελληνικά、English、Español、Français、עברית、हिन्दी、Magyar、Indonesia、Italiano、日本語、한국어、मराठी、Norsk bokmål、Nederlands、Polski、Português (Brasil)、Português (Portugal)、Română、Русский、Slovenčina、Svenska、Türkçe、Українська、Tiếng Việt、简体中文、繁體中文 |
-| **本插件**（v1.2.0） | **简体中文** 与 **English**——根据 Windows 显示语言自动选择（`zh-*` → 简体中文，其余语言 → English）。覆盖查看面板、参数卡片、EXIF 分组标题、枚举值（曝光程序、测光、闪光灯、白平衡…）、预览来源说明与错误提示。文档：[English](README.md) / [简体中文](README.zh-CN.md)。 |
+| **本插件**（v1.2.0） | **简体中文**、**繁體中文** 与 **English**——根据 Windows 显示语言自动选择（`zh-CN` / `zh-SG` / `zh-Hans*` → 简体中文，`zh-TW` / `zh-HK` / `zh-MO` / `zh-Hant*` → 繁體中文，其余语言 → English）；若宿主线程的界面语言在中文 Windows 上不是中文，还会回退检查 `InstalledUICulture` 与 Win32 `GetUserDefaultUILanguage()`。覆盖查看面板、参数卡片、EXIF 分组标题、枚举值（曝光程序、测光、闪光灯、白平衡…）、预览来源说明与错误提示。文档：[English](README.md) / [简体中文](README.zh-CN.md)。 |
 
 欢迎为插件补充更多界面语言——需要翻译的字符串是 `ExifReader.cs`、`PreviewPipeline.cs`、`PhotoPreviewPanel.cs` 与两个解码器里的一小组 `Pick(zh, en)` 文本，添加一种语言就是一个很小的 Pull Request。
 
@@ -132,7 +132,7 @@ Windows 和 QuickLook 本身并不支持相机 RAW 的预览；平时选片时�
 | EXIF 信息 | 没有专门的 EXIF 面板（仅用于方向和缩略图） | 完整 EXIF 面板：关键参数卡片、分组明细、GPS、厂商注释、全部标签 |
 | 新机型 RAW（Sony A7 V / A7M5） | 取决于 ImageViewer 内置 LibRaw 版本 | 直接读取 TIFF IFD 的 `JpgFromRaw`，显示 14-bit 位深与 Sony RAW 压缩类型，有损 *Compressed RAW 2* 也能全尺寸预览 |
 | 16-bit 线性 RGB DNG | — | 内置 `LinearDngReader`（LUMEN RAW 导出等，支持 `ColorMatrix1` 宽色域转换） |
-| 多语言 | 29 种界面语言 | 简体中文 + English（跟随 Windows 显示语言） |
+| 多语言 | 29 种界面语言 | 简体中文 + 繁體中文 + English（跟随 Windows 显示语言） |
 
 ## 安装
 
@@ -270,7 +270,7 @@ dotnet run --project src/PhotoExifPreview.Cli -- /path/to/photo.ARW --out-dir ou
 - WebP 依赖 Windows 自带的 WIC 解码器（Windows 11 通常已内置 WebP 图像扩展）。
 - 动画 GIF 只显示第一帧。
 - 仅用于预览显示：预览解码上限为 3840 px 长边（不影响 EXIF 读取，不做导出）。
-- 界面语言：简体中文 / English（跟随 Windows 显示语言自动选择）。
+- 界面语言：简体中文 / 繁體中文 / English（跟随 Windows 显示语言自动选择；宿主线程语言不是中文时回退到 `InstalledUICulture` / `GetUserDefaultUILanguage()`）。
 - Sigma X3F、GoPro GPR、ARRI RAW 暂不支持。
 
 ## 致谢与许可

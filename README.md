@@ -36,7 +36,7 @@ So I built this plugin: **press Space to preview a photo or camera RAW file, wit
 - **Automatic orientation**: full EXIF Orientation 1–8 (rotations and mirrors), combining the embedded JPEG's own orientation with the RAW's orientation using the same rules as lumen-raw.
 - **HEIF/HEIC/AVIF without Store codecs**: a bundled libheif (libde265 + dav1d) decodes them; if that is unavailable the plugin falls back to Windows WIC.
 - **16-bit linear RGB DNG**: exported linear DNGs such as LUMEN RAW's output are decoded by a built-in reader (linear → sRGB transfer curve, `ColorMatrix1` wider-gamut primaries → sRGB) — the same maths as lumen-raw's `dng.py`.
-- **English and Simplified Chinese UI**: the plugin follows the Windows display language — Chinese systems get 简体中文, everything else gets English (EXIF panel labels, enumerated values and messages included).
+- **English, Simplified Chinese and Traditional Chinese UI**: the plugin follows the Windows display language — `zh-CN` / `zh-SG` / `zh-Hans*` systems get 简体中文, `zh-TW` / `zh-HK` / `zh-MO` / `zh-Hant*` systems get 繁體中文, everything else gets English (EXIF panel labels, enumerated values and messages included).
 - **CR3 HEVC (HDR PQ) previews**: Canon CR3 files shot with HDR PQ (e.g. EOS R5 Mark II) embed an HEVC stream instead of a JPEG. The plugin extracts the HEVC payload (`PRVW` / `THMB` boxes), decodes it with the bundled `libde265` and tonemaps BT.2020 PQ → SDR with the same maths as lumen-raw.
 - **Multi-core and large-image performance**: HEVC previews decode on libde265 worker threads (up to 4); 16-bit linear DNG rows decode in parallel across CPU cores; WPF bitmap decoding runs on a background thread and only a frozen bitmap reaches the UI; very large originals are decoded straight to a 3840 px preview size; flipping through files quickly cancels stale work so it never competes for CPU.
 - **Small conveniences**: press `I` (or click the top-right button) to hide/show the EXIF panel; the panel scrolls; the window adapts to the photo's aspect ratio; the bottom-left badge shows the preview source and timing.
@@ -120,7 +120,7 @@ The orientation rules mirror lumen-raw's `thumb_flip` / `already_upright`: the e
 | Software | UI languages |
 | --- | --- |
 | **QuickLook 4.6.0** (host) | 29 languages: العربية, Català, Deutsch, Ελληνικά, English, Español, Français, עברית, हिन्दी, Magyar, Indonesia, Italiano, 日本語, 한국어, मराठी, Norsk bokmål, Nederlands, Polski, Português (Brasil), Português (Portugal), Română, Русский, Slovenčina, Svenska, Türkçe, Українська, Tiếng Việt, 简体中文, 繁體中文 |
-| **This plugin** (v1.2.0) | **English** and **简体中文 (Simplified Chinese)** — chosen automatically from the Windows display language (`zh-*` → 简体中文, every other language → English). This covers the viewer panel, chips, EXIF headings, enumerated EXIF values (exposure program, metering, flash, white balance…), preview-source labels and error messages. Documentation: [English](README.md) / [简体中文](README.zh-CN.md). |
+| **This plugin** (v1.2.0) | **English**, **简体中文 (Simplified Chinese)** and **繁體中文 (Traditional Chinese)** — chosen automatically from the Windows display language (`zh-CN` / `zh-SG` / `zh-Hans*` → 简体中文, `zh-TW` / `zh-HK` / `zh-MO` / `zh-Hant*` → 繁體中文, every other language → English). If the host thread reports a non-Chinese UI culture on a Chinese Windows, the plugin also checks `InstalledUICulture` and Win32 `GetUserDefaultUILanguage()`. This covers the viewer panel, chips, EXIF headings, enumerated EXIF values (exposure program, metering, flash, white balance…), preview-source labels and error messages. Documentation: [English](README.md) / [简体中文](README.zh-CN.md). |
 
 More plugin UI languages are welcome — the strings are a small set of `Pick(zh, en)` pairs in `ExifReader.cs`, `PreviewPipeline.cs`, `PhotoPreviewPanel.cs` and the two decoders, so adding a language is a compact pull request.
 
@@ -133,7 +133,7 @@ More plugin UI languages are welcome — the strings are a small set of `Pick(zh
 | EXIF data | No dedicated EXIF panel (only used for orientation/thumbnail) | Full EXIF panel: key chips, grouped sections, GPS, maker notes, all tags |
 | New-camera RAW (Sony A7 V / A7M5) | Depends on the ImageViewer's bundled LibRaw version | Direct TIFF IFD `JpgFromRaw` extraction, 14-bit info, Sony RAW compression type, full-size preview for *Compressed RAW 2* |
 | 16-bit linear RGB DNG | — | Built-in `LinearDngReader` (LUMEN RAW exports and similar, with `ColorMatrix1` conversion) |
-| Languages | 29 UI languages | English + 简体中文 (follows the Windows display language) |
+| Languages | 29 UI languages | English + 简体中文 + 繁體中文 (follows the Windows display language) |
 
 ## Installation
 
@@ -274,7 +274,7 @@ libheif paths: `PHOTOEXIF_LIBRAW_DIR=...\libraw`, `PHOTOEXIF_LIBHEIF_DIR=...\lib
 - WebP relies on the Windows WIC codec (Windows 11 normally includes the WebP Image Extension).
 - Animated GIF shows the first frame only.
 - Preview decoding is capped at a 3840 px long edge for display (EXIF reading is unaffected; there is no export).
-- UI languages: Simplified Chinese and English (selected from the Windows display language).
+- UI languages: Simplified Chinese, Traditional Chinese and English (selected from the Windows display language; falls back to `InstalledUICulture` / `GetUserDefaultUILanguage()` when the host thread culture is not Chinese).
 - Sigma X3F, GoPro GPR and ARRI RAW are not supported.
 
 ## Credits and license

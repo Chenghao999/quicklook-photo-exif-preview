@@ -25,7 +25,7 @@ video, SVG/PSD, …) are left to QuickLook's built-in plugins.
 | Runtime | .NET Framework 4.6.2+ | Windows 10/11 ship 4.8 |
 | VC++ runtime | Microsoft Visual C++ 2015–2022 x64 recommended | Needed only by the LibRaw / libheif native DLLs |
 | Package | `.qlplugin` (zip with `QuickLook.Plugin.Metadata.config`), ~3.8 MB | Double-click to install, or extract the `.zip` manually |
-| UI languages | English, 简体中文 | Selected automatically from the Windows display language (`zh-*` → 简体中文, otherwise English). See roadmap for alignment with QuickLook's 29-language `Translations.config` |
+| UI languages | English, 简体中文, 繁體中文 | Selected automatically from the Windows display language (`zh-CN` / `zh-SG` / `zh-Hans*` → 简体中文, `zh-TW` / `zh-HK` / `zh-MO` / `zh-Hant*` → 繁體中文, otherwise English; falls back to `InstalledUICulture` and Win32 `GetUserDefaultUILanguage()` when the host thread culture is not Chinese). Traditional Chinese is derived from the Simplified strings via the phrase + character table in `ChineseTraditional.cs`. See roadmap for alignment with QuickLook's 29-language `Translations.config` |
 
 ## 3. Camera RAW formats
 
@@ -33,7 +33,7 @@ Preview pipeline for RAW (same order for every RAW file):
 
 | Layer | What it does | Files it normally serves |
 | --- | --- | --- |
-| 1 | Embedded JPEG read directly from the container: TIFF IFD chain `0x0201/0x0202` (JpgFromRaw / PreviewImage) and `0x0111/0x0117` JPEG strips (Compression 6/7); Fujifilm RAF header (JPEG offset at byte 84, length at 88). Largest JPEG wins by pixel area. | Sony ARW/SR2/SRF, Canon CR2, Nikon NEF/NRW, Pentax PEF, Samsung SRW, Leica RWL, Hasselblad 3FR/FFF, Epson ERF, Kodak DCR/KDC, DNG, Fujifilm RAF |
+| 1 | Embedded JPEG read directly from the container: TIFF IFD chain `0x0201/0x0202` (JpgFromRaw / PreviewImage) and `0x0111/0x0117` JPEG strips (Compression 6/7); Fujifilm RAF header (JPEG offset at byte 84, length at 88); Canon CR3 `PRVW` box inside the CRX container when its payload is a JPEG (`FF D8 …`). Largest JPEG wins by pixel area. | Sony ARW/SR2/SRF, Canon CR2, **Canon CR3 with a JPEG preview (any model, incl. EOS R6 Mark III)**, Nikon NEF/NRW, Pentax PEF, Samsung SRW, Leica RWL, Hasselblad 3FR/FFF, Epson ERF, Kodak DCR/KDC, DNG, Fujifilm RAF |
 | 1b | Built-in `LinearDngReader`: uncompressed 16-bit RGB / LinearRaw DNG (3 × 16-bit samples, Predictor 1/2, strips), linear → sRGB transfer curve, `ColorMatrix1` primaries → sRGB when not sRGB. Output rows are decoded in parallel across cores. | LUMEN RAW exported linear DNGs, other linear RGB DNG exports |
 | 1c | `Cr3HevcPreview`: for `.cr3`, parse the `PRVW` / `THMB` box (`hvcC` + `IMGD` + `colr`), decode the HEVC stream with the bundled `libde265` (worker threads up to 4), convert planar Y'CbCr → sRGB; BT.2020 **HDR PQ → SDR** tonemapping follows lumen-raw (`previews.py`) | Canon CR3 shot with HDR PQ (e.g. EOS R5 Mark II HDR mode) |
 | 2 | LibRaw 0.21.1 (`Sdcb.LibRaw`) embedded thumbnail (`ExportThumbnail`, largest of indexes 0–3) | Canon CR3 / CRW, Olympus ORF, Panasonic RW2, Minolta MRW, Phase One IIQ, Leaf MOS, Mamiya MEF, any RAW without a standard TIFF preview |
@@ -46,7 +46,7 @@ shape already matches the upright picture (same rules as lumen-raw `thumb_flip` 
 | Brand | Extensions | Primary preview path | Status |
 | --- | --- | --- | --- |
 | **Sony** | `.arw` `.sr2` `.srf` | Embedded JPEG (JpgFromRaw / PreviewImage) → LibRaw → WIC | ✅ **Verified on real A7M5 / ILCE-7M5 files**: 14-bit, `Sony Lossless Compressed RAW 2`, JpgFromRaw 7008 × 4672. Lossy `Compressed RAW 2` (ARW 6.0) uses the same embedded JPEG path (no LibRaw needed). Other Sony bodies use the same path — not individually verified. |
-| **Canon** | `.cr2` `.cr3` `.crw` | CR2: TIFF JPEG strip → LibRaw. CR3: HEVC preview via libde265 when present → else LibRaw thumbnail → half-size decode. CRW: LibRaw | ✅ CR2 verified on a real EOS 7D file (5184 × 3456, Orientation 6). ✅ CR3 HEVC HDR-PQ decode implemented and covered by unit tests (box parser, PQ→SDR reference values); awaiting a real HDR-PQ CR3 sample for verification. |
+| **Canon** | `.cr2` `.cr3` `.crw` | CR2: TIFF JPEG strip → LibRaw. CR3: JPEG `PRVW` box extracted directly → HEVC preview via libde265 when present → else LibRaw thumbnail → half-size decode. CRW: LibRaw | ✅ CR2 verified on a real EOS 7D file (5184 × 3456, Orientation 6). ✅ CR3 JPEG `PRVW` verified on a real EOS R6 Mark III file (32.3 MP, 1620 × 1080 preview, Orientation 8). ✅ CR3 HEVC HDR-PQ decode implemented and covered by unit tests (box parser, PQ→SDR reference values); awaiting a real HDR-PQ CR3 sample for verification. ⬜ EOS 7D CR2 preview was reported very dark on Windows — see roadmap. |
 | **Nikon** | `.nef` `.nrw` | Embedded JPEG → LibRaw → WIC | High Efficiency / High Efficiency★ NEFs open from the full-size embedded JPEG even though LibRaw cannot decode their sensor data. Not individually verified with samples yet. |
 | **Fujifilm** | `.raf` | RAF header embedded JPEG → LibRaw | Includes X-Trans models (same embedded JPEG path). Not individually verified yet. |
 | **Panasonic** | `.rw2` `.raw` | LibRaw thumbnail → half-size decode → WIC | Previews live in Panasonic maker notes, handled by LibRaw. Not individually verified yet. |
@@ -112,7 +112,7 @@ Extension set is identical to lumen-raw's RAW list (`arw sr2 srf crw cr2 cr3 nef
 | WebP | Needs the Windows WIC WebP codec |
 | Preview resolution | Display decode is capped at a 3840 px long edge (preview only; EXIF is unaffected) |
 | Missing VC++ 2015–2022 x64 runtime | LibRaw / libheif / libde265 paths fail with a message in the panel; embedded-JPEG paths still work |
-| UI languages | English and Simplified Chinese only (follows the Windows display language); other QuickLook UI languages fall back to English until the planned `Translations.config` alignment |
+| UI languages | English, Simplified Chinese and Traditional Chinese (follows the Windows display language); other QuickLook UI languages fall back to English until the planned `Translations.config` alignment |
 | Export / editing | Out of scope — preview only |
 
 ## 8. Performance and multi-core scheduling
