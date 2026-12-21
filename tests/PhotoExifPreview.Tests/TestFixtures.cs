@@ -225,6 +225,63 @@ internal static class TestFixtures
     }
 
     /// <summary>
+    /// CR3-like CRX container: "ftypcrx " header, a moov box wrapping a Canon uuid box, and inside it a
+    /// PRVW box laid out like a real EOS R6 Mark III file:
+    ///   [size u32][PRVW][version u32][u16][width u16][height u16][u16][length u32][payload padded to 4]
+    /// <paramref name="payload"/> defaults to the fixture JPEG (a normal JPEG preview); pass a non-JPEG
+    /// payload to model an HDR-PQ CR3 whose PRVW box carries HEVC instead. <paramref name="claimedLength"/>
+    /// overrides the length field to build broken boxes.
+    /// </summary>
+    public static byte[] BuildCr3LikeFile(out byte[] jpeg, int width = 640, int height = 480,
+        byte[] payload = null, int? claimedLength = null)
+    {
+        byte[] payloadBytes = payload ?? FixtureBytes("sample-exif.jpg");
+        jpeg = payloadBytes;
+        int padded = (payloadBytes.Length + 3) & ~3;
+
+        // PRVW box: 8 (size + type) + 16 (version, flags, width, height, flags, length) + payload.
+        int prvwSize = 8 + 16 + padded;
+        int uuidSize = 8 + 16 + prvwSize;
+        int moovSize = 8 + uuidSize;
+        int headerSize = 24; // ftyp
+        int mdatSize = 16;
+        var file = new byte[headerSize + moovSize + mdatSize];
+
+        // ftyp: [size][ftyp][major=crx ][minor=1][compatible=crx ][isom]
+        WriteU32(file, 0, 24, false);
+        Encoding.ASCII.GetBytes("ftypcrx ").CopyTo(file, 4);
+        WriteU32(file, 12, 1, false);
+        Encoding.ASCII.GetBytes("crx isom").CopyTo(file, 16);
+
+        int moov = headerSize;
+        WriteU32(file, moov, (uint)moovSize, false);
+        Encoding.ASCII.GetBytes("moov").CopyTo(file, moov + 4);
+
+        int uuid = moov + 8;
+        WriteU32(file, uuid, (uint)uuidSize, false);
+        Encoding.ASCII.GetBytes("uuid").CopyTo(file, uuid + 4);
+        // Canon preview uuid (eaf42b5e1c984b88b9fbb7dc...) as seen in real CR3 files.
+        new byte[] { 0xEA, 0xF4, 0x2B, 0x5E, 0x1C, 0x98, 0x4B, 0x88, 0xB9, 0xFB, 0xB7, 0xDC, 0x00, 0x00, 0x00, 0x01 }
+            .CopyTo(file, uuid + 8);
+
+        int prvw = uuid + 24;
+        WriteU32(file, prvw, (uint)prvwSize, false);
+        Encoding.ASCII.GetBytes("PRVW").CopyTo(file, prvw + 4);
+        WriteU32(file, prvw + 8, 0, false);                         // version
+        WriteU16(file, prvw + 12, 1, false);                        // flags
+        WriteU16(file, prvw + 14, (ushort)width, false);
+        WriteU16(file, prvw + 16, (ushort)height, false);
+        WriteU16(file, prvw + 18, 1, false);                        // flags
+        WriteU32(file, prvw + 20, (uint)(claimedLength ?? payloadBytes.Length), false);
+        payloadBytes.CopyTo(file, prvw + 24);
+
+        int mdat = headerSize + moovSize;
+        WriteU32(file, mdat, (uint)mdatSize, false);
+        Encoding.ASCII.GetBytes("mdat").CopyTo(file, mdat + 4);
+        return file;
+    }
+
+    /// <summary>
     /// Builds a minimal uncompressed 16-bit linear RGB DNG (little endian, Photometric=34892,
     /// 3 samples of 16 bits) with the given strips/predictor and optional ColorMatrix1.
     /// </summary>

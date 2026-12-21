@@ -79,6 +79,84 @@ public class EmbeddedPreviewExtractorTests : IDisposable
     }
 
     [Fact]
+    public void ReadsCr3JpegPreviewFromPrvwBox()
+    {
+        var file = TestFixtures.BuildCr3LikeFile(out byte[] jpeg);
+        var path = WriteTemp("sample.CR3", file);
+
+        var preview = EmbeddedPreviewExtractor.TryExtract(path);
+
+        Assert.NotNull(preview);
+        Assert.Equal("CR3 PRVW", preview.Origin);
+        Assert.Equal(640, preview.Width);
+        Assert.Equal(480, preview.Height);
+        Assert.Equal(jpeg, preview.Data);
+    }
+
+    [Fact]
+    public void IgnoresCr3PrvwBoxWithNonJpegPayload()
+    {
+        // HDR-PQ CR3: the PRVW payload starts with box headers (hvcC), not FF D8. The extractor must
+        // return null so the pipeline hands the file to Cr3HevcPreview.
+        var payload = new byte[4096];
+        payload[3] = 24;
+        System.Text.Encoding.ASCII.GetBytes("hvcC").CopyTo(payload, 4);
+        var file = TestFixtures.BuildCr3LikeFile(out _, payload: payload);
+        var path = WriteTemp("hdr-pq.CR3", file);
+
+        Assert.Null(EmbeddedPreviewExtractor.TryExtract(path));
+    }
+
+    [Fact]
+    public void IgnoresCr3PrvwBoxWhosePayloadRunsPastEndOfFile()
+    {
+        var file = TestFixtures.BuildCr3LikeFile(out _, claimedLength: 5_000_000);
+        var path = WriteTemp("truncated.CR3", file);
+
+        Assert.Null(EmbeddedPreviewExtractor.TryExtract(path));
+    }
+
+    [Fact]
+    public void PicksLargestCr3JpegPreviewWhenSeveralPrvwBoxesExist()
+    {
+        var file = TestFixtures.BuildCr3LikeFile(out byte[] jpeg);
+        // Append a second PRVW box with a smaller fixture JPEG (160 x 120) before mdat.
+        byte[] small = TestFixtures.FixtureBytes("small.jpg");
+        int padded = (small.Length + 3) & ~3;
+        var extra = new byte[8 + 16 + padded];
+        TestFixtures.WriteU32(extra, 0, (uint)extra.Length, false);
+        System.Text.Encoding.ASCII.GetBytes("PRVW").CopyTo(extra, 4);
+        TestFixtures.WriteU16(extra, 14, 160, false);
+        TestFixtures.WriteU16(extra, 16, 120, false);
+        TestFixtures.WriteU32(extra, 20, (uint)small.Length, false);
+        small.CopyTo(extra, 24);
+        var combined = file.Concat(extra).ToArray();
+        var path = WriteTemp("two-previews.CR3", combined);
+
+        var preview = EmbeddedPreviewExtractor.TryExtract(path);
+
+        Assert.NotNull(preview);
+        Assert.Equal(640, preview.Width);
+        Assert.Equal(jpeg, preview.Data);
+    }
+
+    [Fact]
+    public void Cr3JpegPreviewGoesThroughPipelineAsEmbeddedJpeg()
+    {
+        var file = TestFixtures.BuildCr3LikeFile(out byte[] jpeg);
+        var path = WriteTemp("pipeline.CR3", file);
+
+        var result = PreviewPipeline.Build(path);
+
+        Assert.Equal(PreviewSourceKind.EmbeddedJpeg, result.Source);
+        Assert.Equal(640, result.PixelWidth);
+        Assert.Equal(480, result.PixelHeight);
+        Assert.Equal(jpeg, result.JpegBytes);
+        Assert.Equal(1, result.Orientation);
+        Assert.False(result.ApplyOrientation);
+    }
+
+    [Fact]
     public void ReturnsNullForNonTiffFiles()
     {
         var path = WriteTemp("sample.bin", new byte[4096]);

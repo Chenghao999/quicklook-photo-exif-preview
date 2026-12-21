@@ -14,7 +14,7 @@ namespace PhotoExifPreview.Core
         public int Height { get; set; }
         public long Offset { get; set; }
         public int IfdIndex { get; set; }
-        /// <summary>"JpgFromRaw", "PreviewImage", "TIFF JPEG" or "RAF JPEG"</summary>
+        /// <summary>"JpgFromRaw", "PreviewImage", "TIFF JPEG", "RAF JPEG" or "CR3 PRVW"</summary>
         public string Origin { get; set; }
         /// <summary>Orientation tag (0x0112) from IFD0 of the RAW container, 1 when absent.</summary>
         public int RawOrientation { get; set; } = 1;
@@ -39,6 +39,9 @@ namespace PhotoExifPreview.Core
         private const int MaxIfds = 16;
         private const int MaxEntriesPerIfd = 1024;
         private const int MaxArrayValues = 64;
+        private const int CrxHeadBytes = 4 * 1024 * 1024; // CR3 previews precede the sensor data (mdat)
+
+        private static readonly byte[] CrxPreviewType = { (byte)'P', (byte)'R', (byte)'V', (byte)'W' };
 
         private sealed class Candidate
         {
@@ -68,6 +71,8 @@ namespace PhotoExifPreview.Core
                         return ExtractFromTiff(stream, fileLength);
                     if (IsRaf(head))
                         return ExtractFromRaf(stream, fileLength);
+                    if (IsCrx(head))
+                        return ExtractFromCrx(stream, fileLength);
                     return null;
                 }
             }
@@ -102,6 +107,81 @@ namespace PhotoExifPreview.Core
         {
             return h[0] == 0x46 && h[1] == 0x55 && h[2] == 0x4A && h[3] == 0x49 &&
                    h[4] == 0x46 && h[5] == 0x49 && h[6] == 0x4C && h[7] == 0x4D;
+        }
+
+        private static bool IsCrx(byte[] h)
+        {
+            // ISO BMFF "ftyp" box with the Canon CRX brand: "....ftypcrx ".
+            return h.Length >= 12 &&
+                   h[4] == 0x66 && h[5] == 0x74 && h[6] == 0x79 && h[7] == 0x70 &&
+                   h[8] == 0x63 && h[9] == 0x72 && h[10] == 0x78 && h[11] == 0x20;
+        }
+
+        /// <summary>
+        /// Canon CR3 (CRX container): the full-size preview is a PRVW box inside the moov/uuid boxes
+        /// before the sensor data. With a normal JPEG preview its payload starts with FF D8, e.g.
+        /// 1620 x 1080 on an EOS R6 Mark III. HDR-PQ files carry HEVC (hvcC) in the same box instead;
+        /// those are skipped here and decoded by Cr3HevcPreview.
+        ///
+        /// Box layout, with <c>p</c> at the 'P' of "PRVW":
+        ///   [size u32][PRVW][version u32][u16][width u16][height u16][u16][length u32][payload]
+        /// </summary>
+        private static EmbeddedJpeg ExtractFromCrx(FileStream stream, long fileLength)
+        {
+            int readLength = (int)Math.Min(fileLength, CrxHeadBytes);
+            var head = new byte[readLength];
+            ReadAt(stream, 0, head, readLength);
+
+            var candidates = new List<Candidate>();
+            int position = 0;
+            while (position + 24 <= readLength)
+            {
+                int p = IndexOf(head, position, readLength, CrxPreviewType);
+                if (p < 0)
+                    break;
+                position = p + 1;
+                if (p < 4 || p + 20 > readLength)
+                    continue;
+
+                int width = (head[p + 10] << 8) | head[p + 11];
+                int height = (head[p + 12] << 8) | head[p + 13];
+                long payloadLength = ((long)head[p + 16] << 24) | ((long)head[p + 17] << 16) |
+                                     ((long)head[p + 18] << 8) | head[p + 19];
+                if (width <= 0 || height <= 0 || payloadLength < MinLength || payloadLength > MaxLength)
+                    continue;
+                if (p + 20 + payloadLength > readLength)
+                    continue;
+                if (!JpegProbe.IsJpeg(head, p + 20, 3))
+                    continue;
+
+                candidates.Add(new Candidate
+                {
+                    Offset = p + 20,
+                    Length = payloadLength,
+                    IfdIndex = 0,
+                    Origin = "CR3 PRVW",
+                });
+            }
+
+            // CR3 has no TIFF Orientation tag in the box header; the pipeline applies the RAW
+            // orientation (EXIF Orientation 8 = rotate 270 CW on a portrait R6 Mark III shot) itself.
+            return PickBest(stream, fileLength, candidates, 1);
+        }
+
+        private static int IndexOf(byte[] data, int start, int end, byte[] pattern)
+        {
+            int last = end - pattern.Length;
+            for (int i = start; i <= last; i++)
+            {
+                if (data[i] != pattern[0])
+                    continue;
+                int j = 1;
+                while (j < pattern.Length && data[i + j] == pattern[j])
+                    j++;
+                if (j == pattern.Length)
+                    return i;
+            }
+            return -1;
         }
 
         private static EmbeddedJpeg ExtractFromTiff(FileStream stream, long fileLength)
