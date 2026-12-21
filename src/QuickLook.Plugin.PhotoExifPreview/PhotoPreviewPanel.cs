@@ -499,7 +499,12 @@ namespace QuickLook.Plugin.PhotoExifPreview
                 AddChip(chips, meta.Shutter, UiText.Pick(_language, "快门", "Shutter"));
                 AddChip(chips, meta.Aperture, UiText.Pick(_language, "光圈", "Aperture"));
                 AddChip(chips, meta.Iso, "ISO");
-                AddChip(chips, meta.Focal, UiText.Pick(_language, "焦距", "Focal length"));
+                // Photographers compare focal lengths as 35 mm equivalents (phones, APS-C, full frame);
+                // fall back to the real focal length only when no equivalent could be determined.
+                if (!string.IsNullOrEmpty(meta.Focal35))
+                    AddChip(chips, meta.Focal35, UiText.Pick(_language, "等效焦距", "35mm equiv."));
+                else
+                    AddChip(chips, meta.Focal, UiText.Pick(_language, "焦距", "Focal length"));
                 AddChip(chips, meta.ExposureComp, UiText.Pick(_language, "曝光补偿", "Exposure comp."));
                 _panelContent.Children.Add(chips);
             }

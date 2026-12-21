@@ -57,6 +57,8 @@ namespace PhotoExifPreview.Core
         private const int TagCustomRendered = 0xA401;
         private const int TagExposureMode = 0xA402;
         private const int TagWhiteBalanceMode = 0xA403;
+        private const int TagFocalPlaneXResolution = 0xA20E;
+        private const int TagFocalPlaneResolutionUnit = 0xA210;
         private const int TagDigitalZoomRatio = 0xA404;
         private const int TagFocalLength35 = 0xA405;
         private const int TagSceneCaptureType = 0xA406;
@@ -220,6 +222,10 @@ namespace PhotoExifPreview.Core
             var iso = FirstSubInt(subIfds, TagIsoEquivalent);
             var focal = FirstSubDouble(subIfds, TagFocalLength);
             var focal35 = FirstSubDouble(subIfds, TagFocalLength35);
+            // Cameras such as the Canon EOS 7D do not write EXIF FocalLengthIn35mmFormat; derive the
+            // 35 mm equivalent from the focal plane pixel density and the EXIF image size instead.
+            if ((!focal35.HasValue || focal35.Value <= 0) && focal.HasValue && focal.Value > 0)
+                focal35 = EstimateFocalLength35(exifSubIfds, focal.Value);
             var ev = FirstSubDouble(subIfds, TagExposureBiasValue);
 
             meta.Shutter = exposure.HasValue && exposure.Value > 0 ? FormatShutter(exposure.Value) : null;
@@ -715,6 +721,45 @@ namespace PhotoExifPreview.Core
         private static string Num(double value)
         {
             return value.ToString("0.##", CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>
+        /// Estimates the 35 mm equivalent focal length when EXIF FocalLengthIn35mmFormat (0xA405) is
+        /// absent (e.g. Canon EOS 7D, APS-C): sensor width from FocalPlaneXResolution +
+        /// FocalPlaneResolutionUnit + ExifImageWidth, sensor height from the pixel aspect, then
+        /// equivalent = focal × 43.27 mm / sensor diagonal, rounded to whole millimetres.
+        /// </summary>
+        private static double? EstimateFocalLength35(List<MDirectory> exifSubIfds, double focalMm)
+        {
+            var resolution = FirstSubDouble(exifSubIfds, TagFocalPlaneXResolution);
+            var unit = FirstSubInt(exifSubIfds, TagFocalPlaneResolutionUnit);
+            var pixelWidth = FirstSubInt(exifSubIfds, TagExifImageWidth);
+            var pixelHeight = FirstSubInt(exifSubIfds, TagExifImageHeight);
+            if (!resolution.HasValue || resolution.Value <= 0 || !unit.HasValue ||
+                !pixelWidth.HasValue || !pixelHeight.HasValue || pixelWidth.Value <= 0 || pixelHeight.Value <= 0)
+                return null;
+
+            double unitMm;
+            switch (unit.Value)
+            {
+                case 2: unitMm = 25.4; break;   // inch
+                case 3: unitMm = 10.0; break;   // centimetre
+                case 4: unitMm = 1.0; break;    // millimetre
+                case 5: unitMm = 0.001; break;  // micrometre
+                default: return null;
+            }
+
+            double sensorWidthMm = pixelWidth.Value / (resolution.Value / unitMm);
+            double sensorHeightMm = sensorWidthMm * pixelHeight.Value / pixelWidth.Value;
+            double diagonalMm = Math.Sqrt(sensorWidthMm * sensorWidthMm + sensorHeightMm * sensorHeightMm);
+            if (diagonalMm < 1.0 || diagonalMm > 200.0)
+                return null;
+
+            const double FullFrameDiagonalMm = 43.2666153;
+            double equivalent = focalMm * FullFrameDiagonalMm / diagonalMm;
+            if (equivalent <= 0 || equivalent > 5000)
+                return null;
+            return Math.Round(equivalent, MidpointRounding.AwayFromZero);
         }
 
         private static string FormatExifDate(string value, string subSeconds)

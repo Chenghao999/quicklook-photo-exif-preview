@@ -2,13 +2,13 @@
 
 **English** | [简体中文](ROADMAP.zh-CN.md)
 
-Status: v1.2.3 (2026-12-21). Companion to [Support matrix](SUPPORT.md) and [Testing plan](TESTING.md).
+Status: v1.2.4 (2026-12-21). Companion to [Support matrix](SUPPORT.md) and [Testing plan](TESTING.md).
 Priorities: **P0** = blocks a trustworthy release, **P1** = next feature release, **P2** = nice to have.
 Items marked ⬜ are not started; ✅ done.
 
 ## P0 — Windows verification and fixes
 
-- ⬜ Install the v1.2.3 `.qlplugin` on Windows 10/11 x64 with QuickLook 4.6.0 and run the full T1 checklist
+- ⬜ Install the v1.2.4 `.qlplugin` on Windows 10/11 x64 with QuickLook 4.6.0 and run the full T1 checklist
   ([Testing plan §3](TESTING.md#3-t1--windows-smoke-test-must-pass-first-priority)).
 - ⬜ Verify the WPF panel rendering (fonts, dark palette, scroll, toggle button, `I` shortcut) and fix anything that
   differs from the design — the UI has only been compile-checked on macOS so far.
@@ -62,6 +62,12 @@ Items marked ⬜ are not started; ✅ done.
   body serial number and those shooting enums were blank. The reader now searches the Exif IFD first and falls back
   to IFD0 (RAW-only sensor-grid / Sony / BitsPerSample lookups stay Exif-IFD-only). Verified with the real
   `IMG_0107.JPG` pair and 20 sampled 7D JPEGs (all show `EF24-105mm f/4L IS USM`); unit test builds an IFD0-lens TIFF.
+
+- ✅ **Top focal-length chip now shows the 35 mm equivalent.** The chips row displays `等效焦距` / `35mm equiv.`
+  from `Focal35` (real focal length stays in the Shooting section together with the 35 mm equivalent row). When a
+  camera does not write EXIF `FocalLengthIn35mmFormat` (Canon EOS 7D, APS-C 1.6×), `ExifReader` derives the
+  equivalent from `FocalPlaneXResolution` + `FocalPlaneResolutionUnit` + EXIF image size (24 mm → 38 mm,
+  28 mm → 44 mm; R6 Mark III full frame 24 mm → 24 mm; A7 V uses the EXIF tag). Unit tests build focal-plane TIFFs.
 
 ## P1 — Align localisation with QuickLook's own localisation system
 

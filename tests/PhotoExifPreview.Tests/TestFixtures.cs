@@ -481,6 +481,60 @@ internal static class TestFixtures
     /// and an SOF0 segment with the given size.
     /// </summary>
     /// <summary>
+    /// TIFF with FocalLength and FocalPlaneXResolution / FocalPlaneResolutionUnit / ExifImageWidth /
+    /// ExifImageHeight but no FocalLengthIn35mmFormat (0xA405) — the layout of Canon EOS 7D files —
+    /// so the 35 mm equivalent has to be derived from the focal plane pixel density.
+    /// </summary>
+    public static byte[] BuildTiffWithFocalPlane(double focalMm, uint resolutionNumerator, uint resolutionDenominator,
+        int pixelWidth, int pixelHeight, int resolutionUnitCode)
+    {
+        const int ifd0Offset = 8;
+        const int ifd0Entries = 2;
+        int exifOffset = ifd0Offset + 2 + ifd0Entries * 12 + 4;
+        const int exifEntries = 6;
+        int dataOffset = exifOffset + 2 + exifEntries * 12 + 4;
+
+        int focalOff = dataOffset;
+        int expOff = focalOff + 8;
+        int resOff = expOff + 8;
+        var file = new byte[resOff + 8];
+
+        file[0] = (byte)'I'; file[1] = (byte)'I';
+        WriteU16(file, 2, 42, true);
+        WriteU32(file, 4, ifd0Offset, true);
+
+        int p = ifd0Offset;
+        WriteU16(file, p, ifd0Entries, true); p += 2;
+        void Entry(ushort tag, ushort type, uint count, uint value)
+        {
+            WriteU16(file, p, tag, true);
+            WriteU16(file, p + 2, type, true);
+            WriteU32(file, p + 4, count, true);
+            WriteU32(file, p + 8, value, true);
+            p += 12;
+        }
+        Entry(0x0112, TypeShort, 1, 1);
+        Entry(0x8769, TypeLong, 1, (uint)exifOffset);
+        WriteU32(file, p, 0, true);
+
+        p = exifOffset;
+        WriteU16(file, p, exifEntries, true); p += 2;
+        Entry(0x829A, TypeRational, 1, (uint)expOff);      // ExposureTime 1/250
+        Entry(0x920A, TypeRational, 1, (uint)focalOff);    // FocalLength
+        Entry(0xA002, TypeLong, 1, (uint)pixelWidth);      // ExifImageWidth
+        Entry(0xA003, TypeLong, 1, (uint)pixelHeight);     // ExifImageHeight
+        Entry(0xA20E, TypeRational, 1, (uint)resOff);      // FocalPlaneXResolution
+        Entry(0xA210, TypeShort, 1, (uint)resolutionUnitCode); // FocalPlaneResolutionUnit
+        WriteU32(file, p, 0, true);
+
+        // Rationals are stored as whole units: focal 24 mm → 24/1; resolution × 1000 → 5715546/1000.
+        WriteU32(file, focalOff, (uint)Math.Round(focalMm), true); WriteU32(file, focalOff + 4, 1, true);
+        WriteU32(file, expOff, 1, true); WriteU32(file, expOff + 4, 250, true);
+        WriteU32(file, resOff, resolutionNumerator, true); WriteU32(file, resOff + 4, resolutionDenominator, true);
+        return file;
+    }
+
+    /// <summary>
     /// TIFF whose IFD0 itself holds LensModel (0xA434), BodySerialNumber (0xA431), ExposureMode (0xA402)
     /// and CustomRendered (0xA401) — the layout seen in in-camera Canon EOS 7D JPEGs (e.g. IMG_0107.JPG)
     /// — while the Exif IFD (0x8769) holds only ExposureTime / FNumber / ISO / DateTimeOriginal.

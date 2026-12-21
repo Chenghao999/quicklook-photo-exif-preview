@@ -137,6 +137,54 @@ public class ExifReaderTests
     }
 
     [Fact]
+    public void Derives35mmEquivalentFromFocalPlaneWhenTagIsMissing()
+    {
+        // Canon EOS 7D (APS-C 1.6×) writes FocalPlaneXResolution 5715.545755 px/inch, 5184 × 3456,
+        // but no FocalLengthIn35mmFormat (0xA405): 24 mm → 38 mm equivalent, 28 mm → 44 mm.
+        byte[] file = TestFixtures.BuildTiffWithFocalPlane(24, 5715546, 1000, 5184, 3456, 2);
+        string path = Path.Combine(Path.GetTempPath(), "photoexif-focalplane-" + Guid.NewGuid() + ".tif");
+        File.WriteAllBytes(path, file);
+        try
+        {
+            var meta = ExifReader.Read(path);
+
+            Assert.Null(meta.Error);
+            Assert.Equal("24 mm", meta.Focal);
+            Assert.Equal("38 mm", meta.Focal35);
+
+            byte[] file28 = TestFixtures.BuildTiffWithFocalPlane(28, 5715546, 1000, 5184, 3456, 2);
+            File.WriteAllBytes(path, file28);
+            var meta28 = ExifReader.Read(path);
+            Assert.Equal("28 mm", meta28.Focal);
+            Assert.Equal("44 mm", meta28.Focal35);
+        }
+        finally
+        {
+            try { File.Delete(path); } catch { }
+        }
+    }
+
+    [Fact]
+    public void FullFrameFocalPlaneGivesSameEquivalent()
+    {
+        // Canon EOS R6 Mark III: 4922.206506 px/inch, 6960 × 4640 → ~35.9 mm wide, ≈ 1.0×: 24 mm → 24 mm.
+        byte[] file = TestFixtures.BuildTiffWithFocalPlane(24, 4922207, 1000, 6960, 4640, 2);
+        string path = Path.Combine(Path.GetTempPath(), "photoexif-focalplane-" + Guid.NewGuid() + ".tif");
+        File.WriteAllBytes(path, file);
+        try
+        {
+            var meta = ExifReader.Read(path);
+            Assert.Null(meta.Error);
+            Assert.Equal("24 mm", meta.Focal);
+            Assert.Equal("24 mm", meta.Focal35);
+        }
+        finally
+        {
+            try { File.Delete(path); } catch { }
+        }
+    }
+
+    [Fact]
     public void MissingOrUnreadableFileDoesNotThrow()
     {
         var meta = ExifReader.Read(Path.Combine(Path.GetTempPath(), "does-not-exist-" + Guid.NewGuid() + ".jpg"));
