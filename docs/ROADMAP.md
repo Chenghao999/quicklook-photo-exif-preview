@@ -2,13 +2,13 @@
 
 **English** | [简体中文](ROADMAP.zh-CN.md)
 
-Status: v1.2.8 (2026-12-21). Companion to [Support matrix](SUPPORT.md) and [Testing plan](TESTING.md).
+Status: v1.2.9 (2026-12-21). Companion to [Support matrix](SUPPORT.md) and [Testing plan](TESTING.md).
 Priorities: **P0** = blocks a trustworthy release, **P1** = next feature release, **P2** = nice to have.
 Items marked ⬜ are not started; ✅ done.
 
 ## P0 — Windows verification and fixes
 
-- ⬜ Install the v1.2.8 `.qlplugin` on Windows 10/11 x64 with QuickLook 4.6.0 and run the full T1 checklist
+- ⬜ Install the v1.2.9 `.qlplugin` on Windows 10/11 x64 with QuickLook 4.6.0 and run the full T1 checklist
   ([Testing plan §3](TESTING.md#3-t1--windows-smoke-test-must-pass-first-priority)).
 - ⬜ Verify the WPF panel rendering (fonts, dark palette, scroll, toggle button, `I` shortcut) and fix anything that
   differs from the design — the UI has only been compile-checked on macOS so far.
@@ -92,6 +92,9 @@ Items marked ⬜ are not started; ✅ done.
 - ✅ **Pin on top button**: a `置顶` / `Pin on top` button next to the top-right info toggle flips the QuickLook viewer
   window's `Topmost` and saves it to QuickLook's own `Topmost` setting, so the window stays always-on-top for the
   next preview and after a restart; the label shows `已置顶` / `Pinned` while active. WPF-only; confirm in Windows UI.
+- ✅ **Fixed: window width when the EXIF panel is hidden.** `Plugin.Prepare` always added the 348 px panel width to
+  the preferred window size, so after hiding the panel with `I` the next preview still opened at the show-panel
+  width (black space beside the photo). The preferred width now only includes the panel when it is visible.
   way to pan the zoomed image; reset to fit when switching files.
 
 ## P1 — Align localisation with QuickLook's own localisation system

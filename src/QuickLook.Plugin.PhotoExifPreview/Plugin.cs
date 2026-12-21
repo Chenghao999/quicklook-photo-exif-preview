@@ -42,7 +42,9 @@ namespace QuickLook.Plugin.PhotoExifPreview
         {
             // Cheap dimension probe (embedded JPEG header / WIC header) gives the aspect ratio for
             // a window that fits the photo instead of a fixed 800x600 box. Full EXIF stays in View.
-            Size preferred = PreviewSizing.ProbePreferredSize(path, PanelWidth);
+            // When the EXIF panel was hidden with I, its width is not part of the preferred window size.
+            double panelWidth = PluginSettings.ShowInfoPanel ? PanelWidth : 0;
+            Size preferred = PreviewSizing.ProbePreferredSize(path, panelWidth);
             context.SetPreferredSizeFit(preferred, 0.82);
 
             context.TitlebarOverlap = false;

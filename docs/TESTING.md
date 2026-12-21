@@ -2,7 +2,7 @@
 
 **English** | [简体中文](TESTING.zh-CN.md)
 
-Status: v1.2.8 (2026-12-21). Complements [Support matrix](SUPPORT.md) and [Roadmap](ROADMAP.md).
+Status: v1.2.9 (2026-12-21). Complements [Support matrix](SUPPORT.md) and [Roadmap](ROADMAP.md).
 
 ## 1. What has already been verified
 
@@ -34,7 +34,7 @@ is the plan for that verification.
 Environment: Windows 10/11 x64, QuickLook 4.6.0 installed. Prepare one Sony A7M5 ARW (lossless compressed),
 optionally a portrait ARW and a lossy *Compressed RAW* ARW, plus one JPEG.
 
-1. **Install**: double-click `QuickLook.Plugin.PhotoExifPreview-1.2.8.qlplugin` → QuickLook installer panel →
+1. **Install**: double-click `QuickLook.Plugin.PhotoExifPreview-1.2.9.qlplugin` → QuickLook installer panel →
    Install → tray icon right-click → Quit → start QuickLook again. Expected: no "plugin failed to load" dialog.
 2. **A7M5 ARW**: select it in Explorer and press Space. Expected:
    - full 3:2 frame, upright, no black borders or crop offset;
