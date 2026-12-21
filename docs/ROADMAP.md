@@ -67,7 +67,7 @@ Items marked ⬜ are not started; ✅ done.
   from `Focal35` (real focal length stays in the Shooting section together with the 35 mm equivalent row). When a
   camera does not write EXIF `FocalLengthIn35mmFormat` (Canon EOS 7D, APS-C 1.6×), `ExifReader` derives the
   equivalent from `FocalPlaneXResolution` + `FocalPlaneResolutionUnit` + EXIF image size (24 mm → 38 mm,
-  28 mm → 44 mm; R6 Mark III full frame 24 mm → 24 mm; A7 V uses the EXIF tag). Unit tests build focal-plane TIFFs.
+  28 mm → 44 mm; R6 Mark III full frame 24 mm → 24 mm; A7 V uses the EXIF tag). Unit tests build focal-plane TIFFs. Confirmed in the Windows UI (v1.2.4).
 
 - ✅ **Lens specification formatting and raw bit depth from TIFF SubIFDs (Apple ProRAW DNG).**
   `LensSpecification` (0xA432, four RATIONALs) is now formatted readably instead of MetadataExtractor's raw
