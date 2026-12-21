@@ -192,7 +192,7 @@ monopolise the CPU.
 - ⬜ HEIC/AVIF: verify 10-bit and grid images with real phone samples; confirm irot/imir transforms with libheif.
 - ⬜ GoPro GPR / Sigma X3F / ARRI RAW remain unsupported unless a reliable decoder path is found (same as lumen-raw).
 
-## P1 / P2 — Performance and caching — caching implemented in the next build
+## P1 / P2 — Performance and caching — implemented in v1.2.8
 
 - ✅ **In-memory LRU preview cache** (`PreviewCache.Shared`, process-wide — QuickLook creates a new plugin instance
   per preview): up to 12 entries / 64 MB of `PreviewResult` (EXIF metadata + embedded JPEG bytes or RGB pixels),
@@ -212,11 +212,6 @@ monopolise the CPU.
 - Benchmarks (macOS, Synology CloudStorage): CR3 563 ms cold → 0 ms memory hit / 2 ms disk hit; ARW 23 ms → 0 / 1 ms;
   JPEG 20 ms → 0 / 0 ms. Caching unit tests: LRU order, byte budget, language separation, key invalidation, disk
   round-trip, disk eviction, corrupt entries, `BuildCached` memory → disk → rebuild flow.
-- ⬜ **Profile first, then consider native acceleration**: the heavy decoders are already native and multithreaded
-  (WIC JPEG, libde265 / libheif, dav1d, LibRaw). A Rust rewrite would only help CPU-bound managed code
-  (`LinearDngReader` row decode/colour conversion, HEVC PQ→SDR tonemap) and adds a second toolchain + DLL; profile
-  a folder flip-through on Windows before deciding. Cheaper C# wins first: lazy "All EXIF tags", `System.Numerics`
-  SIMD in `LinearDngReader`, avoiding extra bitmap copies.
 
 ## P2 — Engineering and community
 

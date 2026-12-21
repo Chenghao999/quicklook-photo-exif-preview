@@ -97,14 +97,13 @@ lumen-raw 对 HDR PQ 拍摄的 CR3（如 EOS R5 Mark II）用 FFmpeg 解码内�
 - ⬜ HEIC/AVIF：用真实手机样片验证 10-bit 与 grid 图；确认 libheif 的 irot/imir 变换。
 - ⬜ GoPro GPR / Sigma X3F / ARRI RAW 在没有可靠解码方案前保持不支持（与 lumen-raw 相同）。
 
-## P1 / P2 — 性能与缓存 — 缓存已在下一个版本实现
+## P1 / P2 — 性能与缓存 — v1.2.8 已实现
 
 - ✅ **进程内 LRU 预览缓存**（`PreviewCache.Shared`，跨实例——QuickLook 每次预览都会创建新的插件实例）：最多 12 条 / 64 MB 的 `PreviewResult`（EXIF 元数据 + 内嵌 JPEG 字节或 RGB 像素），键为绝对路径 + 文件长度 + 修改时间 + 界面语言，按最近最少使用淘汰；`PreviewPipeline.BuildCached` 命中时跳过 EXIF 解析、容器解析与解码。
 - ✅ **解码位图缓存**（`RenderCache`，最多 4 条 / 120 MB，按每像素 4 字节计重）：保留最近几张冻结的预览位图，来回翻看最近的缓存照片时也跳过 JPEG / WIC 解码。（缓存的是当前预览解码尺寸，长边 ≤ 3840 px。）
 - ✅ **预取相邻照片**（`PreviewPrefetcher`）：当前照片就绪后，后台任务把同文件夹的下一张与上一张构建并渲染进内存缓存、磁盘缓存与位图缓存；共用当前预览的 `CancellationToken`，用户切换照片后立即停止。文件夹列表缓存 8 个目录。
 - ✅ **持久化磁盘缓存**（`PreviewDiskCache.Shared`）：`%LocalAppData%\pooi.moe\QuickLook\PhotoExifPreviewCache\*.qlpc`，上限 200 MB（按最后写入时间最旧优先淘汰），键与内存缓存相同并哈希为文件名，临时文件原子写入，带版本的二进制格式，损坏条目会被删除并按未命中处理；所有 I/O 异常都被忽略。重启 QuickLook 后也能秒开，对慢速 NAS / 云盘目录尤其有用。
 - 基准测试（macOS，Synology CloudStorage）：CR3 冷启动 563 ms → 内存命中 0 ms / 磁盘命中 2 ms；ARW 23 ms → 0 / 1 ms；JPEG 20 ms → 0 / 0 ms。缓存单元测试覆盖：LRU 顺序、字节预算、语言隔离、键失效、磁盘往返、磁盘淘汰、损坏条目、`BuildCached` 内存 → 磁盘 → 重建流程。
-- ⬜ **先剖析，再考虑原生加速**：重解码器已经是原生多线程（WIC JPEG、libde265 / libheif、dav1d、LibRaw）。用 Rust 重写只对 CPU 密集的托管代码有帮助（`LinearDngReader` 行解码/颜色转换、HEVC PQ→SDR 色调映射），还会多一套工具链和 DLL；先在 Windows 上剖析一整文件夹的翻页耗时再决定。优先做成本更低的 C# 改进：全部 EXIF 标签懒加载、`LinearDngReader` 用 `System.Numerics` SIMD、避免多余的位图拷贝。
 
 ## P2 — 工程与社区
 
