@@ -97,6 +97,14 @@ lumen-raw 对 HDR PQ 拍摄的 CR3（如 EOS R5 Mark II）用 FFmpeg 解码内�
 - ⬜ HEIC/AVIF：用真实手机样片验证 10-bit 与 grid 图；确认 libheif 的 irot/imir 变换。
 - ⬜ GoPro GPR / Sigma X3F / ARRI RAW 在没有可靠解码方案前保持不支持（与 lumen-raw 相同）。
 
+## P1 / P2 — 性能与缓存（计划中）
+
+- ⬜ **进程内 LRU 预览缓存**（静态、跨实例——QuickLook 每次预览都会创建新的插件实例）：保留最近约 10 个 `PreviewResult`（EXIF 元数据 + 内嵌 JPEG 字节，每个约 1–3 MB，上限 64 MB），键为完整路径 + 文件大小 + 修改时间；再保留最近 2–4 张适应窗口尺寸的冻结位图。来回翻看最近的几张照片时即可跳过 EXIF 解析、RAW 容器解析与 JPEG 解码。
+- ⬜ **预取相邻照片**：显示当前照片后，用低优先级后台任务把同文件夹的上一张/下一张预先提取进缓存（切换时取消）；方向键浏览几乎瞬时。
+- ⬜ **按窗口尺寸解码、按需全分辨率**：WPF 位图默认按适应窗口尺寸（× DPI）解码，而不是总是长边 3840 px；当放大超过适应窗口（按 `1` → 100%）时，后台按 100% 分辨率重新解码内嵌 JPEG 并替换显示。每张大图预览的内存占用与解码时间都会下降。
+- ⬜ **可选磁盘缓存**（如 `%LocalAppData%\pooi.moe\QuickLook\PhotoExifPreviewCache\`，上限 200 MB，键为路径 + 修改时间 + 大小）：重启 QuickLook 后再次打开也能秒开，对慢速 NAS / 云盘目录尤其有用。
+- ⬜ **先剖析，再考虑原生加速**：重解码器已经是原生多线程（WIC JPEG、libde265 / libheif、dav1d、LibRaw）。用 Rust 重写只对 CPU 密集的托管代码有帮助（`LinearDngReader` 行解码/颜色转换、HEVC PQ→SDR 色调映射），还会多一套工具链和 DLL；先在 Windows 上剖析一整文件夹的翻页耗时再决定。优先做成本更低的 C# 改进：全部 EXIF 标签懒加载、`LinearDngReader` 用 `System.Numerics` SIMD、避免多余的位图拷贝。
+
 ## P2 — 工程与社区
 
 - ⬜ 每个 Release 增加 `SHA256SUMS.txt` 资产（并在说明里列校验和），与 lumen-raw 一致。

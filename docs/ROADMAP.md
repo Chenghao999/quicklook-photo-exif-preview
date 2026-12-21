@@ -192,6 +192,25 @@ monopolise the CPU.
 - ⬜ HEIC/AVIF: verify 10-bit and grid images with real phone samples; confirm irot/imir transforms with libheif.
 - ⬜ GoPro GPR / Sigma X3F / ARRI RAW remain unsupported unless a reliable decoder path is found (same as lumen-raw).
 
+## P1 / P2 — Performance and caching (planned)
+
+- ⬜ **In-memory LRU preview cache** (static / process-wide — QuickLook creates a new plugin instance per preview):
+  keep the last ~10 `PreviewResult`s (EXIF metadata + embedded JPEG bytes, ~1–3 MB each, 64 MB cap) keyed by full
+  path + file size + last-write time, plus the last 2–4 fitted-size frozen bitmaps. Flipping back to a recent photo
+  then skips EXIF parsing, RAW container parsing and JPEG decoding.
+- ⬜ **Prefetch neighbours**: after a photo is shown, pre-extract the previous/next file of the same folder into the
+  cache on a low-priority background task (cancelled when the user switches); makes arrow-key browsing instant.
+- ⬜ **Decode to window size, full resolution on demand**: decode WPF bitmaps to the fit-to-window size (× DPI)
+  instead of always 3840 px on the long edge; when zooming past fit (`1` → 100%), decode the embedded JPEG at 100%
+  resolution in the background and swap it in. Cuts memory use and decode time for every large preview.
+- ⬜ **Optional disk cache** (e.g. `%LocalAppData%\pooi.moe\QuickLook\PhotoExifPreviewCache\`, 200 MB cap, keyed
+  by path + mtime + size) for instant re-open after a QuickLook restart, especially on slow NAS / cloud folders.
+- ⬜ **Profile first, then consider native acceleration**: the heavy decoders are already native and multithreaded
+  (WIC JPEG, libde265 / libheif, dav1d, LibRaw). A Rust rewrite would only help CPU-bound managed code
+  (`LinearDngReader` row decode/colour conversion, HEVC PQ→SDR tonemap) and adds a second toolchain + DLL; profile
+  a folder flip-through on Windows before deciding. Cheaper C# wins first: lazy "All EXIF tags", `System.Numerics`
+  SIMD in `LinearDngReader`, avoiding extra bitmap copies.
+
 ## P2 — Engineering and community
 
 - ⬜ Add a `SHA256SUMS.txt` asset (and checksums in release notes) to every release, like lumen-raw does.
