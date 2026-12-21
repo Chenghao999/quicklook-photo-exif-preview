@@ -22,6 +22,8 @@ public class ChineseTraditionalTests
     [InlineData("全部 EXIF 标签", "全部 EXIF 標籤")]
     [InlineData("隐藏信息 (I)", "隱藏資訊 (I)")]
     [InlineData("显示信息 (I)", "顯示資訊 (I)")]
+    [InlineData("置顶", "置頂")]
+    [InlineData("已置顶", "已置頂")]
     [InlineData("软件 / 固件", "軟體 / 韌體")]
     [InlineData("图像与文件", "影像與檔案")]
     [InlineData("文件大小", "檔案大小")]

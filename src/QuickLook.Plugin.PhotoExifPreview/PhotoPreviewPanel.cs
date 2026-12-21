@@ -58,6 +58,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
         private readonly StackPanel _panelContent;
         private readonly ColumnDefinition _panelColumn;
         private readonly TextBlock _toggleLabel;
+        private readonly TextBlock _pinLabel;
         private bool _panelVisible = true;
         private bool _disposed;
 
@@ -177,9 +178,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
                 Background = BadgeBrush,
                 CornerRadius = new CornerRadius(6),
                 Padding = new Thickness(10, 5, 10, 5),
-                HorizontalAlignment = HorizontalAlignment.Right,
-                VerticalAlignment = VerticalAlignment.Top,
-                Margin = new Thickness(0, 12, 12, 0),
+                Margin = new Thickness(6, 0, 0, 0),
                 Cursor = Cursors.Hand,
                 Child = _toggleLabel,
             };
@@ -188,7 +187,34 @@ namespace QuickLook.Plugin.PhotoExifPreview
                 TogglePanel();
                 args.Handled = true;
             };
-            _imageHost.Children.Add(toggle);
+
+            // "Pin on top": toggles the QuickLook viewer window's Topmost flag and stores it in the
+            // host's own Topmost setting, so QuickLook keeps the window on top after a restart too.
+            _pinLabel = Text(UiText.Pick(_language, "置顶", "Pin on top"), 11.5, SecondaryBrush);
+            var pinButton = new Border
+            {
+                Background = BadgeBrush,
+                CornerRadius = new CornerRadius(6),
+                Padding = new Thickness(10, 5, 10, 5),
+                Cursor = Cursors.Hand,
+                Child = _pinLabel,
+            };
+            pinButton.MouseLeftButtonUp += (sender, args) =>
+            {
+                ToggleTopmost();
+                args.Handled = true;
+            };
+
+            var topRightBar = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(0, 12, 12, 0),
+            };
+            topRightBar.Children.Add(pinButton);
+            topRightBar.Children.Add(toggle);
+            _imageHost.Children.Add(topRightBar);
 
             _imageHost.MouseLeftButtonDown += (sender, args) => { Focus(); };
 
@@ -224,6 +250,9 @@ namespace QuickLook.Plugin.PhotoExifPreview
                 {
                     Focus();
                     Keyboard.Focus(this);
+                    var window = Window.GetWindow(this);
+                    if (window != null)
+                        UpdatePinLabel(window.Topmost);
                 }
             }), DispatcherPriority.Input);
         }
@@ -263,6 +292,35 @@ namespace QuickLook.Plugin.PhotoExifPreview
                     return;
                 }
             }
+        }
+
+        private void ToggleTopmost()
+        {
+            var window = Window.GetWindow(this);
+            if (window == null)
+                return;
+            bool topmost = !window.Topmost;
+            window.Topmost = topmost;
+            try
+            {
+                QuickLook.Common.Helpers.SettingHelper.Set("Topmost", topmost);
+            }
+            catch
+            {
+                // Read-only profile: still applies for this session.
+            }
+            UpdatePinLabel(topmost);
+            Focus();
+        }
+
+        private void UpdatePinLabel(bool pinned)
+        {
+            if (_pinLabel == null)
+                return;
+            _pinLabel.Text = pinned
+                ? UiText.Pick(_language, "已置顶", "Pinned")
+                : UiText.Pick(_language, "置顶", "Pin on top");
+            _pinLabel.Foreground = pinned ? PrimaryBrush : SecondaryBrush;
         }
 
         private void TogglePanel()

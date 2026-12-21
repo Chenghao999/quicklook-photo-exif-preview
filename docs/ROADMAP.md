@@ -89,6 +89,9 @@ Items marked ⬜ are not started; ✅ done.
   QuickLook's `SettingHelper` (domain `QuickLook.Plugin.PhotoExifPreview`, file
   `%AppData%\pooi.moe\QuickLook\QuickLook.Plugin.PhotoExifPreview.config`), so the next preview and a restarted
   QuickLook keep the panel hidden/visible. Needs confirmation in the Windows UI (WPF-only code, not unit-tested).
+- ✅ **Pin on top button**: a `置顶` / `Pin on top` button next to the top-right info toggle flips the QuickLook viewer
+  window's `Topmost` and saves it to QuickLook's own `Topmost` setting, so the window stays always-on-top for the
+  next preview and after a restart; the label shows `已置顶` / `Pinned` while active. WPF-only; confirm in Windows UI.
   way to pan the zoomed image; reset to fit when switching files.
 
 ## P1 — Align localisation with QuickLook's own localisation system
