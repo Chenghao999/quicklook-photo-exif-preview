@@ -76,7 +76,12 @@ namespace QuickLook.Plugin.PhotoExifPreview
                     // decoding) happens on this background thread; only the finished, frozen bitmap
                     // is handed to the UI thread. The cancellation token lets a fast Space-through
                     // of many photos drop stale work early instead of competing for CPU.
-                    result = PreviewPipeline.Build(path, language, cancellation.Token);
+                    bool fromCache;
+                    result = PreviewPipeline.BuildCached(path, language, cancellation.Token, out fromCache);
+                    if (result == null)
+                        return;
+                    if (fromCache)
+                        result.ElapsedMs = 0; // cache hit: the badge shows no timing
                     if (cancellation.IsCancellationRequested)
                         return;
 
@@ -84,12 +89,19 @@ namespace QuickLook.Plugin.PhotoExifPreview
                     {
                         try
                         {
-                            bitmap = PhotoPreviewPanel.RenderBitmap(result);
+                            bitmap = RenderCache.GetOrRender(path, result);
                         }
                         catch (Exception ex)
                         {
                             decodeError = PhotoPreviewPanel.DescribeDecodeError(result, ex, language);
                         }
+                    }
+
+                    // Warm the cache for the previous / next file of this folder once the current photo
+                    // is ready; the task is cancelled as soon as the user moves to another photo.
+                    if (decodeError == null && result.HasPreview && !cancellation.IsCancellationRequested)
+                    {
+                        Task.Run(() => PreviewPrefetcher.PrefetchNeighbours(path, language, cancellation.Token));
                     }
                 }
                 catch (OperationCanceledException)

@@ -2,13 +2,13 @@
 
 **English** | [简体中文](ROADMAP.zh-CN.md)
 
-Status: v1.2.7 (2026-12-21). Companion to [Support matrix](SUPPORT.md) and [Testing plan](TESTING.md).
+Status: v1.2.8 (2026-12-21). Companion to [Support matrix](SUPPORT.md) and [Testing plan](TESTING.md).
 Priorities: **P0** = blocks a trustworthy release, **P1** = next feature release, **P2** = nice to have.
 Items marked ⬜ are not started; ✅ done.
 
 ## P0 — Windows verification and fixes
 
-- ⬜ Install the v1.2.7 `.qlplugin` on Windows 10/11 x64 with QuickLook 4.6.0 and run the full T1 checklist
+- ⬜ Install the v1.2.8 `.qlplugin` on Windows 10/11 x64 with QuickLook 4.6.0 and run the full T1 checklist
   ([Testing plan §3](TESTING.md#3-t1--windows-smoke-test-must-pass-first-priority)).
 - ⬜ Verify the WPF panel rendering (fonts, dark palette, scroll, toggle button, `I` shortcut) and fix anything that
   differs from the design — the UI has only been compile-checked on macOS so far.
@@ -192,19 +192,29 @@ monopolise the CPU.
 - ⬜ HEIC/AVIF: verify 10-bit and grid images with real phone samples; confirm irot/imir transforms with libheif.
 - ⬜ GoPro GPR / Sigma X3F / ARRI RAW remain unsupported unless a reliable decoder path is found (same as lumen-raw).
 
-## P1 / P2 — Performance and caching (planned)
+## P1 / P2 — Performance and caching — caching implemented in the next build
 
-- ⬜ **In-memory LRU preview cache** (static / process-wide — QuickLook creates a new plugin instance per preview):
-  keep the last ~10 `PreviewResult`s (EXIF metadata + embedded JPEG bytes, ~1–3 MB each, 64 MB cap) keyed by full
-  path + file size + last-write time, plus the last 2–4 fitted-size frozen bitmaps. Flipping back to a recent photo
-  then skips EXIF parsing, RAW container parsing and JPEG decoding.
-- ⬜ **Prefetch neighbours**: after a photo is shown, pre-extract the previous/next file of the same folder into the
-  cache on a low-priority background task (cancelled when the user switches); makes arrow-key browsing instant.
+- ✅ **In-memory LRU preview cache** (`PreviewCache.Shared`, process-wide — QuickLook creates a new plugin instance
+  per preview): up to 12 entries / 64 MB of `PreviewResult` (EXIF metadata + embedded JPEG bytes or RGB pixels),
+  keyed by absolute path + file length + last-write time + UI language, least-recently-used eviction;
+  `PreviewPipeline.BuildCached` serves it and skips EXIF parsing, container parsing and decoding on a hit.
+- ✅ **Decoded-bitmap cache** (`RenderCache`, ≤ 4 entries / 120 MB, weighted 4 bytes per pixel): the last few frozen
+  preview bitmaps are reused, so flipping back to a cached photo also skips JPEG / WIC decoding. (Bitmaps are the
+  current preview decode, long edge ≤ 3840 px.)
+- ✅ **Prefetch neighbours** (`PreviewPrefetcher`): after the current photo is ready, a background task builds and
+  renders the next and previous photo of the same folder into the memory, disk and bitmap caches; it shares the
+  preview's `CancellationToken` and stops as soon as the user moves on. Folder listings are cached for 8 directories.
+- ✅ **Persistent disk cache** (`PreviewDiskCache.Shared`): `%LocalAppData%\pooi.moe\QuickLook\
+  PhotoExifPreviewCache\*.qlpc`, 200 MB budget (oldest-first eviction via last-write time), entries keyed like the
+  memory cache and hashed to file names, atomic temp-file write, versioned binary format, corrupt entries deleted
+  and treated as misses; every I/O error is swallowed. Makes photos instant after a QuickLook restart, especially on
+  slow NAS / cloud folders.
+- Benchmarks (macOS, Synology CloudStorage): CR3 563 ms cold → 0 ms memory hit / 2 ms disk hit; ARW 23 ms → 0 / 1 ms;
+  JPEG 20 ms → 0 / 0 ms. Caching unit tests: LRU order, byte budget, language separation, key invalidation, disk
+  round-trip, disk eviction, corrupt entries, `BuildCached` memory → disk → rebuild flow.
 - ⬜ **Decode to window size, full resolution on demand**: decode WPF bitmaps to the fit-to-window size (× DPI)
   instead of always 3840 px on the long edge; when zooming past fit (`1` → 100%), decode the embedded JPEG at 100%
-  resolution in the background and swap it in. Cuts memory use and decode time for every large preview.
-- ⬜ **Optional disk cache** (e.g. `%LocalAppData%\pooi.moe\QuickLook\PhotoExifPreviewCache\`, 200 MB cap, keyed
-  by path + mtime + size) for instant re-open after a QuickLook restart, especially on slow NAS / cloud folders.
+  resolution in the background and swap it in. (Not done yet — complements the bitmap cache.)
 - ⬜ **Profile first, then consider native acceleration**: the heavy decoders are already native and multithreaded
   (WIC JPEG, libde265 / libheif, dav1d, LibRaw). A Rust rewrite would only help CPU-bound managed code
   (`LinearDngReader` row decode/colour conversion, HEVC PQ→SDR tonemap) and adds a second toolchain + DLL; profile

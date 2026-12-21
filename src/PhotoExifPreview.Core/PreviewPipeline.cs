@@ -92,6 +92,43 @@ namespace PhotoExifPreview.Core
     /// </summary>
     public static class PreviewPipeline
     {
+        /// <summary>
+        /// Like <see cref="Build"/>, but returns a cached result for a recently viewed, unchanged file:
+        /// first the in-memory LRU (<see cref="PreviewCache.Shared"/>), then the persistent disk cache
+        /// (<see cref="PreviewDiskCache.Shared"/>). Successful builds populate both. <paramref name="fromCache"/>
+        /// is true on a hit.
+        /// </summary>
+        public static PreviewResult BuildCached(string path, UiLanguage language, CancellationToken cancellationToken,
+            out bool fromCache)
+        {
+            fromCache = false;
+            PreviewCache cache = PreviewCache.Shared;
+            PreviewResult cached;
+            if (cache.TryGet(path, language, out cached))
+            {
+                fromCache = true;
+                return cached;
+            }
+
+            PreviewDiskCache disk = PreviewDiskCache.Shared;
+            if (disk != null && disk.TryLoad(path, language, out cached))
+            {
+                cache.Put(path, language, cached);
+                fromCache = true;
+                return cached;
+            }
+
+            var result = Build(path, language, cancellationToken);
+            if (result != null && result.HasPreview && string.IsNullOrEmpty(result.ErrorMessage) &&
+                !cancellationToken.IsCancellationRequested)
+            {
+                cache.Put(path, language, result);
+                if (disk != null)
+                    disk.Save(path, language, result);
+            }
+            return result;
+        }
+
         public static PreviewResult Build(string path, UiLanguage language = UiLanguage.Chinese,
             CancellationToken cancellationToken = default(CancellationToken))
         {
