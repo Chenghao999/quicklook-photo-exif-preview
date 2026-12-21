@@ -471,7 +471,7 @@ namespace PhotoExifPreview.Core
                 {
                     string[] localized;
                     if (names.TryGetValue(value.Value, out localized))
-                        return lang == UiLanguage.English ? localized[1] : localized[0];
+                        return L.Pick(lang, localized[0], localized[1]);
                     var description = Str(dir, tag);
                     if (description != null)
                         return description;

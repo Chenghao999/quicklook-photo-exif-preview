@@ -8,7 +8,7 @@ namespace PhotoExifPreview.Cli;
 /// Console verifier for the preview + EXIF pipeline (works on macOS, Linux and Windows for
 /// everything except the Windows-only LibRaw/libheif native decoders).
 ///
-///   photoexif &lt;photo&gt; [--out-dir DIR] [--all-tags] [--lang zh|en] [--no-preview-file]
+///   photoexif &lt;photo&gt; [--out-dir DIR] [--all-tags] [--lang zh|zh-tw|en] [--no-preview-file]
 /// </summary>
 internal static class Program
 {
@@ -43,7 +43,14 @@ internal static class Program
                     break;
                 case "--lang":
                     var value = i + 1 < args.Length ? args[++i] : string.Empty;
-                    language = value.StartsWith("en", StringComparison.OrdinalIgnoreCase) ? UiLanguage.English : UiLanguage.Chinese;
+                    if (value.StartsWith("en", StringComparison.OrdinalIgnoreCase))
+                        language = UiLanguage.English;
+                    else if (value.IndexOf("zh", StringComparison.OrdinalIgnoreCase) >= 0)
+                        language = UiLanguageDetector.TryGetChineseVariant(value, out var variant) && variant == UiLanguage.ChineseTraditional
+                            ? UiLanguage.ChineseTraditional
+                            : UiLanguage.Chinese;
+                    else
+                        language = UiLanguage.Chinese;
                     break;
                 default:
                     if (path == null)
@@ -168,13 +175,13 @@ internal static class Program
 
     private static void PrintUsage()
     {
-        Console.WriteLine("Usage: photoexif <photo> [--out-dir DIR] [--all-tags] [--lang zh|en] [--no-preview-file]");
-        Console.WriteLine("  用法: photoexif <照片> [--out-dir 目录] [--all-tags] [--lang zh|en] [--no-preview-file]");
+        Console.WriteLine("Usage: photoexif <photo> [--out-dir DIR] [--all-tags] [--lang zh|zh-tw|en] [--no-preview-file]");
+        Console.WriteLine("  用法: photoexif <照片> [--out-dir 目录] [--all-tags] [--lang zh|zh-tw|en] [--no-preview-file]");
         Console.WriteLine("  Verifies the QuickLook Photo EXIF Preview preview + EXIF pipeline.");
         Console.WriteLine("  验证 QuickLook Photo EXIF Preview 的预览与 EXIF 读取链路。");
         Console.WriteLine("  --out-dir DIR       write preview.jpg / preview.bmp and report.txt");
         Console.WriteLine("  --all-tags          also print every tag read by MetadataExtractor");
-        Console.WriteLine("  --lang zh|en        language of the report and EXIF labels (default: zh)");
+        Console.WriteLine("  --lang zh|zh-tw|en  language of the report and EXIF labels: zh (default), zh-tw / zh-Hant for Traditional Chinese, en");
     }
 
     private static void WriteBmp24(string filePath, byte[] rgb, int width, int height)

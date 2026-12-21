@@ -33,7 +33,8 @@ namespace QuickLook.Plugin.PhotoExifPreview
         private static readonly SolidColorBrush SubtleBrush = Brush(0x0E, 0xFF, 0xFF, 0xFF);
         private static readonly SolidColorBrush BadgeBrush = Brush(0xB8, 0x10, 0x11, 0x14);
 
-        private static readonly FontFamily UiFont = new FontFamily("Microsoft YaHei UI, Segoe UI, Microsoft YaHei, SimSun");
+        // YaHei / SimSun for Simplified Chinese, JhengHei for Traditional Chinese, Segoe UI elsewhere.
+        private static readonly FontFamily UiFont = new FontFamily("Microsoft YaHei UI, Microsoft JhengHei UI, Segoe UI, Microsoft YaHei, Microsoft JhengHei, SimSun");
 
         private readonly ContextObject _context;
         private readonly UiLanguage _language;
