@@ -212,9 +212,6 @@ monopolise the CPU.
 - Benchmarks (macOS, Synology CloudStorage): CR3 563 ms cold → 0 ms memory hit / 2 ms disk hit; ARW 23 ms → 0 / 1 ms;
   JPEG 20 ms → 0 / 0 ms. Caching unit tests: LRU order, byte budget, language separation, key invalidation, disk
   round-trip, disk eviction, corrupt entries, `BuildCached` memory → disk → rebuild flow.
-- ⬜ **Decode to window size, full resolution on demand**: decode WPF bitmaps to the fit-to-window size (× DPI)
-  instead of always 3840 px on the long edge; when zooming past fit (`1` → 100%), decode the embedded JPEG at 100%
-  resolution in the background and swap it in. (Not done yet — complements the bitmap cache.)
 - ⬜ **Profile first, then consider native acceleration**: the heavy decoders are already native and multithreaded
   (WIC JPEG, libde265 / libheif, dav1d, LibRaw). A Rust rewrite would only help CPU-bound managed code
   (`LinearDngReader` row decode/colour conversion, HEVC PQ→SDR tonemap) and adds a second toolchain + DLL; profile

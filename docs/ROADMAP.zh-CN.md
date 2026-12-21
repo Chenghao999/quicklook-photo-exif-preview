@@ -104,7 +104,6 @@ lumen-raw 对 HDR PQ 拍摄的 CR3（如 EOS R5 Mark II）用 FFmpeg 解码内�
 - ✅ **预取相邻照片**（`PreviewPrefetcher`）：当前照片就绪后，后台任务把同文件夹的下一张与上一张构建并渲染进内存缓存、磁盘缓存与位图缓存；共用当前预览的 `CancellationToken`，用户切换照片后立即停止。文件夹列表缓存 8 个目录。
 - ✅ **持久化磁盘缓存**（`PreviewDiskCache.Shared`）：`%LocalAppData%\pooi.moe\QuickLook\PhotoExifPreviewCache\*.qlpc`，上限 200 MB（按最后写入时间最旧优先淘汰），键与内存缓存相同并哈希为文件名，临时文件原子写入，带版本的二进制格式，损坏条目会被删除并按未命中处理；所有 I/O 异常都被忽略。重启 QuickLook 后也能秒开，对慢速 NAS / 云盘目录尤其有用。
 - 基准测试（macOS，Synology CloudStorage）：CR3 冷启动 563 ms → 内存命中 0 ms / 磁盘命中 2 ms；ARW 23 ms → 0 / 1 ms；JPEG 20 ms → 0 / 0 ms。缓存单元测试覆盖：LRU 顺序、字节预算、语言隔离、键失效、磁盘往返、磁盘淘汰、损坏条目、`BuildCached` 内存 → 磁盘 → 重建流程。
-- ⬜ **按窗口尺寸解码、按需全分辨率**：WPF 位图默认按适应窗口尺寸（× DPI）解码，而不是总是长边 3840 px；放大超过适应窗口（按 `1` → 100%）时后台按 100% 分辨率重解码内嵌 JPEG 并替换显示。（尚未实现，与位图缓存互补。）
 - ⬜ **先剖析，再考虑原生加速**：重解码器已经是原生多线程（WIC JPEG、libde265 / libheif、dav1d、LibRaw）。用 Rust 重写只对 CPU 密集的托管代码有帮助（`LinearDngReader` 行解码/颜色转换、HEVC PQ→SDR 色调映射），还会多一套工具链和 DLL；先在 Windows 上剖析一整文件夹的翻页耗时再决定。优先做成本更低的 C# 改进：全部 EXIF 标签懒加载、`LinearDngReader` 用 `System.Numerics` SIMD、避免多余的位图拷贝。
 
 ## P2 — 工程与社区
