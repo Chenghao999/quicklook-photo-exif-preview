@@ -32,14 +32,14 @@ Windows 和 QuickLook 本身并不支持相机 RAW 的预览；平时选片时�
   - A7M5 的 ARW 是 **14-bit**，并使用 *Lossless Compressed RAW 2*、*Compressed RAW 2*（ARW 6.0）等旧版 LibRaw 不认识的新压缩格式；
   - 插件直接解析 ARW 的 TIFF IFD 链，用相机写入的**全尺寸内嵌 JPEG（`JpgFromRaw`，7008 × 4672）**作为预览——秒开，不用等传感器解码，不会出现 7168×5120 的块网格黑边，对 LibRaw 完全打不开的有损 *Compressed RAW 2* 同样有效；
   - 面板显示位深（14 bit）与 Sony 的 RAW 压缩类型（如 `Sony Lossless Compressed RAW 2`）。
-- **拍摄参数一屏可见**：顶部「参数卡片」展示 快门 / 光圈 / ISO / 焦距 / 曝光补偿，下面按分组列出：拍摄参数、器材、图像与文件、时间、位置（有 GPS 时）、作者与版权，以及可展开的「全部 EXIF 标签」。
+- **拍摄参数一屏可见**：顶部「参数卡片」展示 快门 / 光圈 / ISO / 等效焦距（35mm 等效） / 曝光补偿，下面按分组列出：拍摄参数、器材、图像与文件、时间、位置（有 GPS 时）、作者与版权，以及可展开的「全部 EXIF 标签」。
 - **自动纠正方向**：完整支持 EXIF Orientation 1–8（含旋转与镜像），按 lumen-raw 的同款规则合并「内嵌 JPEG 自带方向」与「RAW 自身方向」。
 - **HEIF/HEIC/AVIF 不依赖商店扩展**：内置 libheif（libde265 + dav1d）；不可用时回退 Windows WIC。
 - **16-bit 线性 RGB DNG**：LUMEN RAW 导出的线性 DNG 等文件由内置读取器解码（线性 → sRGB 传递曲线、`ColorMatrix1` 宽色域 → sRGB），数学与 lumen-raw 的 `dng.py` 一致。
 - **简体中文 / 繁體中文 / English 三语界面**：插件跟随 Windows 显示语言——`zh-CN` / `zh-SG` / `zh-Hans*` 显示简体中文，`zh-TW` / `zh-HK` / `zh-MO` / `zh-Hant*` 显示繁體中文，其他语言显示 English（EXIF 面板标签、枚举值、提示信息均已三语化）。
 - **CR3 HEVC（HDR PQ）预览**：以 HDR PQ 拍摄的 Canon CR3（如 EOS R5 Mark II）内嵌的是 HEVC 码流而不是 JPEG。插件解析 `PRVW` / `THMB` 盒中的 HEVC 负载，用随包的 `libde265` 解码，并按与 lumen-raw 相同的数学做 BT.2020 PQ → SDR 色调映射。
 - **多核调度与大图性能**：HEVC 预览使用 libde265 工作线程（最多 4 个）解码；16-bit 线性 DNG 按行分区多核并行解码；WPF 位图解码放在后台线程，只把冻结后的位图交给界面；超大原图直接按 3840 px 预览尺寸解码；快速翻页切换文件时会取消过期任务，不与新预览争抢 CPU。
-- **顺手的小交互**：按 `I`（或点击右上角按钮）隐藏/显示 EXIF 面板；面板可滚动；窗口按照片比例自适应；左下角徽标显示预览来源与耗时。
+- **顺手的小交互**：按 `I`（或点击右上角按钮）隐藏/显示 EXIF 面板，状态会被记住；按 `1` 切换 100% 显示，按住 Ctrl + 滚轮（或 Ctrl + `+` / `-`）放大缩小，放大后拖动或滚轮平移（右下角显示缩放百分比）；面板可滚动；窗口按照片比例自适应；左下角徽标显示预览来源与耗时。
 
 ## 支持的格式
 
@@ -119,7 +119,7 @@ Windows 和 QuickLook 本身并不支持相机 RAW 的预览；平时选片时�
 | 软件 | 界面语言 |
 | --- | --- |
 | **QuickLook 4.6.0**（宿主） | 29 种语言：العربية、Català、Deutsch、Ελληνικά、English、Español、Français、עברית、हिन्दी、Magyar、Indonesia、Italiano、日本語、한국어、मराठी、Norsk bokmål、Nederlands、Polski、Português (Brasil)、Português (Portugal)、Română、Русский、Slovenčina、Svenska、Türkçe、Українська、Tiếng Việt、简体中文、繁體中文 |
-| **本插件**（v1.2.5） | **简体中文**、**繁體中文** 与 **English**——根据 Windows 显示语言自动选择（`zh-CN` / `zh-SG` / `zh-Hans*` → 简体中文，`zh-TW` / `zh-HK` / `zh-MO` / `zh-Hant*` → 繁體中文，其余语言 → English）；若宿主线程的界面语言在中文 Windows 上不是中文，还会回退检查 `InstalledUICulture` 与 Win32 `GetUserDefaultUILanguage()`。覆盖查看面板、参数卡片、EXIF 分组标题、枚举值（曝光程序、测光、闪光灯、白平衡…）、预览来源说明与错误提示。文档：[English](README.md) / [简体中文](README.zh-CN.md)。 |
+| **本插件**（v1.2.6） | **简体中文**、**繁體中文** 与 **English**——根据 Windows 显示语言自动选择（`zh-CN` / `zh-SG` / `zh-Hans*` → 简体中文，`zh-TW` / `zh-HK` / `zh-MO` / `zh-Hant*` → 繁體中文，其余语言 → English）；若宿主线程的界面语言在中文 Windows 上不是中文，还会回退检查 `InstalledUICulture` 与 Win32 `GetUserDefaultUILanguage()`。覆盖查看面板、参数卡片、EXIF 分组标题、枚举值（曝光程序、测光、闪光灯、白平衡…）、预览来源说明与错误提示。文档：[English](README.md) / [简体中文](README.zh-CN.md)。 |
 
 欢迎为插件补充更多界面语言——需要翻译的字符串是 `ExifReader.cs`、`PreviewPipeline.cs`、`PhotoPreviewPanel.cs` 与两个解码器里的一小组 `Pick(zh, en)` 文本，添加一种语言就是一个很小的 Pull Request。
 
@@ -136,12 +136,12 @@ Windows 和 QuickLook 本身并不支持相机 RAW 的预览；平时选片时�
 
 ## 安装
 
-1. 打开 [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases)，下载 `QuickLook.Plugin.PhotoExifPreview-1.2.5.qlplugin`。
+1. 打开 [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases)，下载 `QuickLook.Plugin.PhotoExifPreview-1.2.6.qlplugin`。
 2. **双击**它（或在资源管理器中选中后按空格），QuickLook 会弹出插件安装面板，点击安装。
 3. 右键系统托盘里的 QuickLook 图标 → **Quit**，然后重新启动 QuickLook。
 4. 在资源管理器里选中照片按空格即可。
 
-**手动安装**：把 `QuickLook.Plugin.PhotoExifPreview-1.2.5.zip` 解压到
+**手动安装**：把 `QuickLook.Plugin.PhotoExifPreview-1.2.6.zip` 解压到
 
 ```
 %AppData%\pooi.moe\QuickLook\QuickLook.Plugin\QuickLook.Plugin.PhotoExifPreview\
@@ -252,7 +252,7 @@ dotnet run --project src/PhotoExifPreview.Cli -- /path/to/photo.ARW --out-dir ou
 
 ## Windows 实测清单
 
-1. 双击 `QuickLook.Plugin.PhotoExifPreview-1.2.5.qlplugin` → QuickLook 弹出安装面板 → 安装 → 退出并重启 QuickLook。
+1. 双击 `QuickLook.Plugin.PhotoExifPreview-1.2.6.qlplugin` → QuickLook 弹出安装面板 → 安装 → 退出并重启 QuickLook。
 2. 选中一张 A7M5 的 **ARW** 按空格：
    - 画面方向正确、满幅 3:2，无黑边、无裁切错位；
    - 左下角徽标显示 `相机内嵌 JPEG · JpgFromRaw · 7008 × 4672 · 全尺寸 · 14-bit · Sony Lossless Compressed RAW 2`；

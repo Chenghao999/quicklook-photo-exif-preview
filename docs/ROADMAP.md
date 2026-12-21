@@ -2,13 +2,13 @@
 
 **English** | [简体中文](ROADMAP.zh-CN.md)
 
-Status: v1.2.5 (2026-12-21). Companion to [Support matrix](SUPPORT.md) and [Testing plan](TESTING.md).
+Status: v1.2.6 (2026-12-21). Companion to [Support matrix](SUPPORT.md) and [Testing plan](TESTING.md).
 Priorities: **P0** = blocks a trustworthy release, **P1** = next feature release, **P2** = nice to have.
 Items marked ⬜ are not started; ✅ done.
 
 ## P0 — Windows verification and fixes
 
-- ⬜ Install the v1.2.5 `.qlplugin` on Windows 10/11 x64 with QuickLook 4.6.0 and run the full T1 checklist
+- ⬜ Install the v1.2.6 `.qlplugin` on Windows 10/11 x64 with QuickLook 4.6.0 and run the full T1 checklist
   ([Testing plan §3](TESTING.md#3-t1--windows-smoke-test-must-pass-first-priority)).
 - ⬜ Verify the WPF panel rendering (fonts, dark palette, scroll, toggle button, `I` shortcut) and fix anything that
   differs from the design — the UI has only been compile-checked on macOS so far.
@@ -79,10 +79,16 @@ Items marked ⬜ are not started; ✅ done.
   no `LensSerialNumber` (0xA435), so the panel correctly omits the lens serial number for those files (R6 Mark III
   CR3 does store it and it is shown). 5 new unit tests (201 total).
 
-## P1 — Viewer zoom shortcuts (next version, planned)
+## P1 — Viewer zoom shortcuts and remembered panel — implemented in the next build
 
-- ⬜ `1` key: toggle the photo to **100%** (1:1 pixels); pressing it again returns to fit-to-window.
-- ⬜ Hold **Ctrl** to zoom in / out — Ctrl + mouse wheel (and Ctrl + `+` / `-`), with zoom range limits and a
+- ✅ `1` key: toggle the photo to **100%** (1 bitmap pixel = 1 DIP); pressing it again returns to fit-to-window.
+- ✅ Hold **Ctrl** to zoom: Ctrl + mouse wheel (about the pointer) and Ctrl + `+` / `-` (about the view centre), limited
+  to 5%–800%; when zoomed in, drag with the left mouse button or scroll the wheel (Shift + wheel horizontally) to pan.
+  A badge at the bottom-right shows the zoom percentage; every new photo starts fit-to-window.
+- ✅ Pressing `I` (or the top-right button) to hide the EXIF panel is now remembered: the state is stored through
+  QuickLook's `SettingHelper` (domain `QuickLook.Plugin.PhotoExifPreview`, file
+  `%AppData%\pooi.moe\QuickLook\QuickLook.Plugin.PhotoExifPreview.config`), so the next preview and a restarted
+  QuickLook keep the panel hidden/visible. Needs confirmation in the Windows UI (WPF-only code, not unit-tested).
   way to pan the zoomed image; reset to fit when switching files.
 
 ## P1 — Align localisation with QuickLook's own localisation system

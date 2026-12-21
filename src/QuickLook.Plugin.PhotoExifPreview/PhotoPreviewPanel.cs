@@ -20,6 +20,11 @@ namespace QuickLook.Plugin.PhotoExifPreview
     {
         private const double PanelWidth = 348;
         private const int MaxDecodeEdge = 3840;
+        private const double ImageMarginX = 22;
+        private const double ImageMarginY = 20;
+        private const double MinZoom = 0.05;
+        private const double MaxZoom = 8.0;
+        private const double ZoomStep = 1.25;
 
         // Palette (dark, photo-viewer style)
         private static readonly SolidColorBrush BackgroundBrush = Brush(0xFF, 0x12, 0x13, 0x16);
@@ -39,7 +44,10 @@ namespace QuickLook.Plugin.PhotoExifPreview
         private readonly ContextObject _context;
         private readonly UiLanguage _language;
         private readonly Grid _imageHost;
+        private readonly Canvas _imageCanvas;
         private readonly Image _image;
+        private readonly Border _zoomBadge;
+        private readonly TextBlock _zoomBadgeText;
         private readonly TextBlock _loadingText;
         private readonly StackPanel _errorPanel;
         private readonly TextBlock _errorTitle;
@@ -52,6 +60,20 @@ namespace QuickLook.Plugin.PhotoExifPreview
         private readonly TextBlock _toggleLabel;
         private bool _panelVisible = true;
         private bool _disposed;
+
+        // Zoom / pan state. Fit-to-window is the default; "1" switches to 100% (1 bitmap pixel = 1 DIP),
+        // Ctrl + mouse wheel / Ctrl + +/- zoom around the view centre or the pointer, drag pans.
+        private bool _fitToWindow = true;
+        private double _zoomScale = 1.0;
+        private double _offsetX;
+        private double _offsetY;
+        private double _renderWidth;
+        private double _renderHeight;
+        private bool _recenter;
+        private bool _dragging;
+        private Point _dragStart;
+        private double _dragStartOffsetX;
+        private double _dragStartOffsetY;
 
         public PhotoPreviewPanel(ContextObject context, UiLanguage language = UiLanguage.Chinese)
         {
@@ -71,17 +93,28 @@ namespace QuickLook.Plugin.PhotoExifPreview
             Grid.SetColumn(_imageHost, 0);
             root.Children.Add(_imageHost);
 
+            // The image sits in a Canvas so zoom (explicit size) and pan (Canvas.Left/Top) can be
+            // controlled precisely; fit-to-window computes the same size the old Stretch=Uniform did.
+            _imageCanvas = new Canvas
+            {
+                ClipToBounds = true,
+                Background = Brushes.Transparent,
+                Visibility = Visibility.Collapsed,
+            };
             _image = new Image
             {
-                Stretch = Stretch.Uniform,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(22, 20, 22, 20),
+                Stretch = Stretch.Fill,
                 Visibility = Visibility.Collapsed,
                 SnapsToDevicePixels = true,
             };
             RenderOptions.SetBitmapScalingMode(_image, BitmapScalingMode.HighQuality);
-            _imageHost.Children.Add(_image);
+            _imageCanvas.Children.Add(_image);
+            _imageHost.Children.Add(_imageCanvas);
+            _imageHost.SizeChanged += (sender, args) => LayoutImage();
+            _imageHost.MouseWheel += OnImageHostMouseWheel;
+            _imageHost.MouseLeftButtonDown += OnImageHostMouseLeftButtonDown;
+            _imageHost.MouseMove += OnImageHostMouseMove;
+            _imageHost.MouseLeftButtonUp += OnImageHostMouseLeftButtonUp;
 
             _loadingText = Text(UiText.Pick(_language, "正在读取照片…", "Loading photo…"), 15, SecondaryBrush);
             _loadingText.HorizontalAlignment = HorizontalAlignment.Center;
@@ -121,6 +154,23 @@ namespace QuickLook.Plugin.PhotoExifPreview
             };
             _imageHost.Children.Add(_sourceBadge);
 
+            _zoomBadgeText = Text(string.Empty, 11.5, SecondaryBrush);
+            _zoomBadge = new Border
+            {
+                Background = BadgeBrush,
+                CornerRadius = new CornerRadius(6),
+                Padding = new Thickness(10, 5, 10, 5),
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Bottom,
+                Margin = new Thickness(0, 0, 16, 14),
+                Visibility = Visibility.Collapsed,
+                IsHitTestVisible = false,
+                Child = _zoomBadgeText,
+            };
+            _imageHost.Children.Add(_zoomBadge);
+
+            // The I-key state is remembered between previews and QuickLook sessions.
+            _panelVisible = PluginSettings.ShowInfoPanel;
             _toggleLabel = Text(UiText.Pick(_language, "隐藏信息 (I)", "Hide info (I)"), 11.5, SecondaryBrush);
             var toggle = new Border
             {
@@ -160,6 +210,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
             };
             Grid.SetColumn(_panelBorder, 1);
             root.Children.Add(_panelBorder);
+            ApplyPanelVisibility();
 
             Loaded += OnLoaded;
         }
@@ -180,21 +231,280 @@ namespace QuickLook.Plugin.PhotoExifPreview
         protected override void OnPreviewKeyDown(KeyEventArgs e)
         {
             base.OnPreviewKeyDown(e);
-            if (e.Key == Key.I && Keyboard.Modifiers == ModifierKeys.None)
+            var modifiers = Keyboard.Modifiers;
+
+            if (e.Key == Key.I && modifiers == ModifierKeys.None)
             {
                 TogglePanel();
                 e.Handled = true;
+                return;
+            }
+
+            // "1": toggle 100% (1 bitmap pixel = 1 DIP); pressing it again returns to fit-to-window.
+            if ((e.Key == Key.D1 || e.Key == Key.NumPad1) && modifiers == ModifierKeys.None)
+            {
+                ToggleActualSize();
+                e.Handled = true;
+                return;
+            }
+
+            if ((modifiers & ModifierKeys.Control) != 0)
+            {
+                if (e.Key == Key.OemPlus || e.Key == Key.Add)
+                {
+                    ZoomBy(ZoomStep, null);
+                    e.Handled = true;
+                    return;
+                }
+                if (e.Key == Key.OemMinus || e.Key == Key.Subtract)
+                {
+                    ZoomBy(1.0 / ZoomStep, null);
+                    e.Handled = true;
+                    return;
+                }
             }
         }
 
         private void TogglePanel()
         {
             _panelVisible = !_panelVisible;
+            ApplyPanelVisibility();
+            PluginSettings.SetShowInfoPanel(_panelVisible);
+        }
+
+        private void ApplyPanelVisibility()
+        {
             _panelColumn.Width = _panelVisible ? new GridLength(PanelWidth) : new GridLength(0);
             _panelBorder.Visibility = _panelVisible ? Visibility.Visible : Visibility.Collapsed;
             _toggleLabel.Text = _panelVisible
                 ? UiText.Pick(_language, "隐藏信息 (I)", "Hide info (I)")
                 : UiText.Pick(_language, "显示信息 (I)", "Show info (I)");
+        }
+
+        // ------------------------------------------------------------------------------------
+        // zoom & pan
+        // ------------------------------------------------------------------------------------
+
+        private void ToggleActualSize()
+        {
+            if (_image.Source == null)
+                return;
+
+            if (_fitToWindow || Math.Abs(_zoomScale - 1.0) > 0.0001)
+            {
+                _fitToWindow = false;
+                _zoomScale = 1.0;
+                _recenter = true;
+            }
+            else
+            {
+                _fitToWindow = true;
+            }
+            LayoutImage();
+        }
+
+        private void ZoomBy(double factor, Point? anchor)
+        {
+            if (_image.Source == null)
+                return;
+
+            double hostWidth = _imageHost.ActualWidth;
+            double hostHeight = _imageHost.ActualHeight;
+            if (hostWidth <= 1 || hostHeight <= 1)
+                return;
+
+            double bitmapWidth = BitmapWidth;
+            double bitmapHeight = BitmapHeight;
+            if (bitmapWidth <= 0 || bitmapHeight <= 0)
+                return;
+
+            double fitScale = FitScale(hostWidth, hostHeight, bitmapWidth, bitmapHeight);
+            double current = _fitToWindow ? fitScale : _zoomScale;
+            if (current <= 0)
+                current = fitScale;
+            double minScale = Math.Max(MinZoom, Math.Min(fitScale, 1.0));
+            double next = Math.Max(minScale, Math.Min(MaxZoom, current * factor));
+            if (Math.Abs(next - current) < 0.0001)
+                return;
+
+            if (anchor.HasValue)
+            {
+                // Keep the point under the mouse pointer fixed.
+                double imageX = (anchor.Value.X - _offsetX) / current;
+                double imageY = (anchor.Value.Y - _offsetY) / current;
+                _offsetX = anchor.Value.X - imageX * next;
+                _offsetY = anchor.Value.Y - imageY * next;
+            }
+            else
+            {
+                // Keep the view centre fixed.
+                double centerX = hostWidth / 2.0;
+                double centerY = hostHeight / 2.0;
+                double imageX = (centerX - _offsetX) / current;
+                double imageY = (centerY - _offsetY) / current;
+                _offsetX = centerX - imageX * next;
+                _offsetY = centerY - imageY * next;
+            }
+
+            _fitToWindow = false;
+            _zoomScale = next;
+            _recenter = false;
+            LayoutImage();
+        }
+
+        private void PanBy(double dx, double dy)
+        {
+            if (_fitToWindow || _image.Source == null)
+                return;
+            _offsetX += dx;
+            _offsetY += dy;
+            LayoutImage();
+        }
+
+        private double BitmapWidth
+        {
+            get
+            {
+                var source = _image.Source as BitmapSource;
+                return source != null ? source.PixelWidth : (_image.Source != null ? _image.Source.Width : 0);
+            }
+        }
+
+        private double BitmapHeight
+        {
+            get
+            {
+                var source = _image.Source as BitmapSource;
+                return source != null ? source.PixelHeight : (_image.Source != null ? _image.Source.Height : 0);
+            }
+        }
+
+        private static double FitScale(double hostWidth, double hostHeight, double bitmapWidth, double bitmapHeight)
+        {
+            double availableWidth = Math.Max(1, hostWidth - ImageMarginX * 2);
+            double availableHeight = Math.Max(1, hostHeight - ImageMarginY * 2);
+            return Math.Min(availableWidth / bitmapWidth, availableHeight / bitmapHeight);
+        }
+
+        /// <summary>Recomputes the rendered image size and position for the current zoom / pan state.</summary>
+        private void LayoutImage()
+        {
+            if (_image == null || _image.Source == null)
+                return;
+
+            double hostWidth = _imageHost.ActualWidth;
+            double hostHeight = _imageHost.ActualHeight;
+            if (hostWidth <= 1 || hostHeight <= 1)
+                return;
+
+            double bitmapWidth = BitmapWidth;
+            double bitmapHeight = BitmapHeight;
+            if (bitmapWidth <= 0 || bitmapHeight <= 0)
+                return;
+
+            double scale = _fitToWindow
+                ? FitScale(hostWidth, hostHeight, bitmapWidth, bitmapHeight)
+                : _zoomScale;
+            _renderWidth = bitmapWidth * scale;
+            _renderHeight = bitmapHeight * scale;
+
+            if (_fitToWindow || _recenter)
+            {
+                _offsetX = (hostWidth - _renderWidth) / 2.0;
+                _offsetY = (hostHeight - _renderHeight) / 2.0;
+                _recenter = false;
+            }
+
+            if (_fitToWindow)
+            {
+                _offsetX = (hostWidth - _renderWidth) / 2.0;
+                _offsetY = (hostHeight - _renderHeight) / 2.0;
+            }
+            else
+            {
+                // Clamp: centre when smaller than the viewport, otherwise keep it covering the viewport.
+                _offsetX = _renderWidth <= hostWidth
+                    ? (hostWidth - _renderWidth) / 2.0
+                    : Math.Min(0, Math.Max(hostWidth - _renderWidth, _offsetX));
+                _offsetY = _renderHeight <= hostHeight
+                    ? (hostHeight - _renderHeight) / 2.0
+                    : Math.Min(0, Math.Max(hostHeight - _renderHeight, _offsetY));
+            }
+
+            _image.Width = _renderWidth;
+            _image.Height = _renderHeight;
+            Canvas.SetLeft(_image, _offsetX);
+            Canvas.SetTop(_image, _offsetY);
+            UpdateZoomBadge();
+        }
+
+        private void UpdateZoomBadge()
+        {
+            if (_zoomBadge == null)
+                return;
+            if (_fitToWindow || _image.Source == null)
+            {
+                _zoomBadge.Visibility = Visibility.Collapsed;
+                return;
+            }
+            _zoomBadgeText.Text = Math.Round(_zoomScale * 100) + "%";
+            _zoomBadge.Visibility = Visibility.Visible;
+        }
+
+        private void OnImageHostMouseWheel(object sender, MouseWheelEventArgs e)
+        {
+            if ((Keyboard.Modifiers & ModifierKeys.Control) != 0)
+            {
+                ZoomBy(e.Delta > 0 ? ZoomStep : 1.0 / ZoomStep, e.GetPosition(_imageHost));
+                e.Handled = true;
+            }
+            else if (!_fitToWindow)
+            {
+                // When zoomed in: wheel scrolls vertically, Shift + wheel horizontally.
+                double delta = -e.Delta * 0.6;
+                if ((Keyboard.Modifiers & ModifierKeys.Shift) != 0)
+                    PanBy(delta, 0);
+                else
+                    PanBy(0, delta);
+                e.Handled = true;
+            }
+        }
+
+        private void OnImageHostMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            Focus();
+            if (_image.Source == null || _fitToWindow)
+                return;
+            if (_renderWidth <= _imageHost.ActualWidth + 0.5 && _renderHeight <= _imageHost.ActualHeight + 0.5)
+                return; // fully visible: nothing to pan
+
+            _dragging = true;
+            _dragStart = e.GetPosition(_imageHost);
+            _dragStartOffsetX = _offsetX;
+            _dragStartOffsetY = _offsetY;
+            _imageHost.CaptureMouse();
+            _imageHost.Cursor = Cursors.SizeAll;
+            e.Handled = true;
+        }
+
+        private void OnImageHostMouseMove(object sender, MouseEventArgs e)
+        {
+            if (!_dragging)
+                return;
+            var position = e.GetPosition(_imageHost);
+            _offsetX = _dragStartOffsetX + (position.X - _dragStart.X);
+            _offsetY = _dragStartOffsetY + (position.Y - _dragStart.Y);
+            LayoutImage();
+        }
+
+        private void OnImageHostMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            if (!_dragging)
+                return;
+            _dragging = false;
+            _imageHost.ReleaseMouseCapture();
+            _imageHost.Cursor = Cursors.Arrow;
+            e.Handled = true;
         }
 
         // ------------------------------------------------------------------------------------
@@ -261,7 +571,16 @@ namespace QuickLook.Plugin.PhotoExifPreview
 
             _image.Source = bitmap;
             _image.Visibility = Visibility.Visible;
+            _imageCanvas.Visibility = Visibility.Visible;
             _errorPanel.Visibility = Visibility.Collapsed;
+
+            // Every new photo starts fit-to-window, centred.
+            _fitToWindow = true;
+            _zoomScale = 1.0;
+            _recenter = true;
+            _dragging = false;
+            _imageHost.Cursor = Cursors.Arrow;
+            LayoutImage();
         }
 
         public void ShowUnexpectedError(Exception ex)
@@ -275,6 +594,9 @@ namespace QuickLook.Plugin.PhotoExifPreview
         private void ShowError(string title, string detail)
         {
             _image.Visibility = Visibility.Collapsed;
+            _imageCanvas.Visibility = Visibility.Collapsed;
+            if (_zoomBadge != null)
+                _zoomBadge.Visibility = Visibility.Collapsed;
             _errorTitle.Text = title;
             _errorDetail.Text = detail ?? string.Empty;
             _errorPanel.Visibility = Visibility.Visible;

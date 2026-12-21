@@ -2,12 +2,12 @@
 
 [English](ROADMAP.md) | **简体中文**
 
-状态：v1.2.5（2026-12-21）。与[支持说明](SUPPORT.zh-CN.md)、[测试计划](TESTING.zh-CN.md)配套阅读。
+状态：v1.2.6（2026-12-21）。与[支持说明](SUPPORT.zh-CN.md)、[测试计划](TESTING.zh-CN.md)配套阅读。
 优先级：**P0** = 阻碍可信发布；**P1** = 下一个功能版本；**P2** = 有空再做。⬜ 未开始，✅ 已完成。
 
 ## P0 — Windows 验证与修复
 
-- ⬜ 在 Windows 10/11 x64 + QuickLook 4.6.0 上安装 v1.2.5 `.qlplugin`，完整跑一遍 T1 冒烟清单（[测试计划 §3](TESTING.zh-CN.md#3-t1--windows-冒烟测试第一优先级必须通过)）。
+- ⬜ 在 Windows 10/11 x64 + QuickLook 4.6.0 上安装 v1.2.6 `.qlplugin`，完整跑一遍 T1 冒烟清单（[测试计划 §3](TESTING.zh-CN.md#3-t1--windows-冒烟测试第一优先级必须通过)）。
 - ⬜ 验证 WPF 面板渲染（字体、深色配色、滚动、切换按钮、`I` 快捷键），修复与设计不符的地方——目前界面只在 macOS 上编译检查过。
 - ⬜ 验证 Windows 原生 DLL 路径：LibRaw 缩略图/半尺寸解码（CR3/ORF/RW2 样片）、libheif 的 HEIC/AVIF 解码与 libde265 的 CR3 HEVC 解码；确认缺少 VC++ 2015–2022 x64 运行库时的提示信息。
 - ⬜ 截取真实 Windows 截图（中文 + 英文界面、A7M5 ARW + EXIF 面板）补充到两个 README。
@@ -29,10 +29,11 @@
 - ✅ **镜头规格格式化与从 TIFF SubIFD 读取 RAW 位深（Apple ProRAW DNG）。**
   `LensSpecification`（0xA432，四个 RATIONAL）改为可读格式，不再显示 MetadataExtractor 的原始分数——iPhone 17 Pro Max DNG：`2.22-16.89mm f/1.78-2.8`（原 `1551800/699009-1081/64mm f/1.8-2.8`）；最小=最大时合并（`70mm f/4`），光圈为 0 时省略（7D 显示 `24-105mm`）。新增 `TiffSubIfdReader`，通过标签 0x014A 解析 TIFF SubIFD，读取 CFA / LinearRaw SubIFD 的 `BitsPerSample`，RAW 位深取传感器数据而不是 IFD0 的 8-bit 预览：iPhone ProRAW DNG 现显示 `10-bit` / `位深 10 bit`（原 `8-bit`），Sony A7 V ARW 仍为 14-bit。备注：Sony A7 V 的 ARW/JPG EXIF 只有 `BodySerialNumber`（0xA431），没有 `LensSerialNumber`（0xA435），所以面板对这类文件不显示镜头序列号是正确的（R6 Mark III 的 CR3 存有该标签并正常显示）。新增 5 项单元测试（共 201 项）。
 
-## P1 — 查看器缩放快捷键（下一个版本，计划中）
+## P1 — 查看器缩放快捷键与面板状态记忆 — 下一个版本已实现
 
-- ⬜ 按 `1`：把照片放大到 **100%**（1:1 像素）；再按一次回到适应窗口。
-- ⬜ 按住 **Ctrl** 放大/缩小——Ctrl + 鼠标滚轮（以及 Ctrl + `+` / `-`），限制缩放范围，放大后可拖动平移；切换文件时恢复适应窗口。
+- ✅ 按 `1`：把照片切换到 **100%**（1 位图像素 = 1 DIP）；再按一次回到适应窗口。
+- ✅ 按住 **Ctrl** 缩放：Ctrl + 鼠标滚轮（以指针为中心）与 Ctrl + `+` / `-`（以视图中心），范围 5%–800%；放大后按住左键拖动或用滚轮平移（Shift + 滚轮横向）；右下角徽标显示缩放百分比；切换照片时恢复适应窗口。
+- ✅ 按 `I`（或右上角按钮）隐藏 EXIF 面板的状态现在会被记住：通过 QuickLook 的 `SettingHelper` 保存（域 `QuickLook.Plugin.PhotoExifPreview`，文件 `%AppData%\pooi.moe\QuickLook\QuickLook.Plugin.PhotoExifPreview.config`），下一次预览以及重启 QuickLook 后都保持隐藏/显示。这部分是纯 WPF 代码、没有单元测试，待在 Windows 界面确认。
 
 ## P1 — 多语言支持与 QuickLook 自身的多语言机制对齐
 
