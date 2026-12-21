@@ -13,6 +13,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
         private const double MaxImageHeight = 700;
         private const double MinImageWidth = 380;
         private const double MaxImageHeightPortrait = 780;
+        private const int OrientationProbeBytes = 256 * 1024;
 
         /// <summary>
         /// QuickLook calls Prepare on the UI thread and expects it to be cheap, so this only probes
@@ -30,9 +31,23 @@ namespace QuickLook.Plugin.PhotoExifPreview
                 {
                     int width = embedded.Width;
                     int height = embedded.Height;
+                    int orientation = embedded.RawOrientation;
+                    // CR3 JPEG previews carry no TIFF orientation tag in the PRVW box: read the RAW
+                    // orientation from the container's EXIF so a portrait shot gets a portrait window.
+                    if (orientation <= 1 && string.Equals(embedded.Origin, "CR3 PRVW", StringComparison.Ordinal))
+                    {
+                        try
+                        {
+                            orientation = ExifReader.Read(path, UiLanguage.English).Orientation;
+                        }
+                        catch
+                        {
+                            // Keep the preview shape's own aspect.
+                        }
+                    }
                     // Sideways RAW tag with a landscape preview: the upright picture is portrait
-                    // (e.g. Canon CR2). If the preview is already portrait it is upright.
-                    if (embedded.RawOrientation >= 5 && embedded.RawOrientation <= 8 && width > height)
+                    // (e.g. Canon CR2/CR3, Sony ARW). If the preview is already portrait it is upright.
+                    if (orientation >= 5 && orientation <= 8 && width > height)
                     {
                         int swap = width;
                         width = height;
@@ -44,6 +59,13 @@ namespace QuickLook.Plugin.PhotoExifPreview
                 {
                     using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
                     {
+                        // Cameras store portrait JPEGs sideways with EXIF Orientation 5-8 and WIC
+                        // reports the stored (landscape) pixel size; read the orientation from the
+                        // JPEG header so the window matches the upright picture instead of putting a
+                        // portrait photo in a landscape canvas with black bars on both sides.
+                        int orientation = ProbeJpegOrientation(stream);
+                        stream.Seek(0, SeekOrigin.Begin);
+
                         // Header-only probe: DelayCreation + CacheOption.None reads dimensions
                         // without decoding pixels, keeping Prepare fast for large photos.
                         var decoder = BitmapDecoder.Create(stream,
@@ -53,7 +75,17 @@ namespace QuickLook.Plugin.PhotoExifPreview
                         {
                             var frame = decoder.Frames[0];
                             if (frame.PixelWidth > 0 && frame.PixelHeight > 0)
-                                aspect = frame.PixelWidth / (double)frame.PixelHeight;
+                            {
+                                int width = frame.PixelWidth;
+                                int height = frame.PixelHeight;
+                                if (orientation >= 5 && orientation <= 8)
+                                {
+                                    int swap = width;
+                                    width = height;
+                                    height = swap;
+                                }
+                                aspect = width / (double)height;
+                            }
                         }
                     }
                 }
@@ -64,6 +96,34 @@ namespace QuickLook.Plugin.PhotoExifPreview
             }
 
             return ComputePreferredSize(aspect, panelWidth);
+        }
+
+        /// <summary>
+        /// Reads the EXIF orientation (1-8) from the first APP1 segment of a JPEG stream; returns 1 for
+        /// non-JPEG data or when no orientation tag is present.
+        /// </summary>
+        private static int ProbeJpegOrientation(Stream stream)
+        {
+            try
+            {
+                stream.Seek(0, SeekOrigin.Begin);
+                var buffer = new byte[OrientationProbeBytes];
+                int total = 0;
+                while (total < buffer.Length)
+                {
+                    int read = stream.Read(buffer, total, buffer.Length - total);
+                    if (read <= 0)
+                        break;
+                    total += read;
+                }
+                if (total < 4 || buffer[0] != 0xFF || buffer[1] != 0xD8)
+                    return 1;
+                return JpegProbe.GetOrientation(buffer, total);
+            }
+            catch
+            {
+                return 1;
+            }
         }
 
         public static Size ComputePreferredSize(double aspect, double panelWidth)

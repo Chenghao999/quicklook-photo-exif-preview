@@ -2,13 +2,13 @@
 
 **English** | [简体中文](ROADMAP.zh-CN.md)
 
-Status: v1.2.1 (2026-12-21). Companion to [Support matrix](SUPPORT.md) and [Testing plan](TESTING.md).
+Status: v1.2.2 (2026-12-21). Companion to [Support matrix](SUPPORT.md) and [Testing plan](TESTING.md).
 Priorities: **P0** = blocks a trustworthy release, **P1** = next feature release, **P2** = nice to have.
 Items marked ⬜ are not started; ✅ done.
 
 ## P0 — Windows verification and fixes
 
-- ⬜ Install the v1.2.1 `.qlplugin` on Windows 10/11 x64 with QuickLook 4.6.0 and run the full T1 checklist
+- ⬜ Install the v1.2.2 `.qlplugin` on Windows 10/11 x64 with QuickLook 4.6.0 and run the full T1 checklist
   ([Testing plan §3](TESTING.md#3-t1--windows-smoke-test-must-pass-first-priority)).
 - ⬜ Verify the WPF panel rendering (fonts, dark palette, scroll, toggle button, `I` shortcut) and fix anything that
   differs from the design — the UI has only been compile-checked on macOS so far.
@@ -46,6 +46,14 @@ Items marked ⬜ are not started; ✅ done.
   a Simplified → Traditional character map) is applied inside `Localized.Pick`, so every UI string, EXIF label,
   enumerated value, badge and error message is covered; the WPF font list adds Microsoft JhengHei for Traditional
   Windows; the CLI accepts `--lang zh-tw` / `zh-Hant`. Unit tests cover representative strings and the detector.
+
+- ✅ **Fixed: portrait JPEGs opened in a landscape window with black bars on both sides.** `PreviewSizing`
+  probed the WIC header size (stored 7008 × 4672) without applying EXIF Orientation, then the panel rotated the
+  photo upright (Orientation 8/6) inside a landscape canvas. The sizing probe now reads the JPEG APP1 Orientation
+  (first 256 KiB) and swaps width/height for Orientation 5–8; CR3 JPEG previews (no TIFF orientation tag in the
+  `PRVW` box) read the RAW orientation from the container in the same way. RAW files already got a portrait window
+  from the IFD0 orientation. Verified the header probe on 56 portrait files (29 × Orientation 8, 2 × Orientation 6,
+  25 landscape); confirm in the Windows UI with the next build.
 
 ## P1 — Align localisation with QuickLook's own localisation system
 
