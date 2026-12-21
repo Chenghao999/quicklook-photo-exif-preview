@@ -12,6 +12,12 @@
 - ⬜ 验证 Windows 原生 DLL 路径：LibRaw 缩略图/半尺寸解码（CR3/ORF/RW2 样片）、libheif 的 HEIC/AVIF 解码与 libde265 的 CR3 HEVC 解码；确认缺少 VC++ 2015–2022 x64 运行库时的提示信息。
 - ⬜ 截取真实 Windows 截图（中文 + 英文界面、A7M5 ARW + EXIF 面板）补充到两个 README。
 
+### Windows 实机测试发现（2026-12-21，v1.2.0）
+
+- ✅ Sony A7 V（ILCE-7M5）ARW、iPhone 17 Pro Max HEIC、Nikon Z5 NEF 在 Windows 上预览与 EXIF 面板均正常。
+- ⬜ **修复：Canon CR2 在 Windows 上预览很暗。** 问题出现在 2016 年文件夹里的 Canon EOS 7D CR2（如 `2016_02_15/IMG_0069.CR2`；该文件夹 162 个 CR2 结构相同）。在 macOS 上提取器与 CLI 选中的是明亮的 IFD0 全尺寸预览（`TIFF JPEG Strip`，5184 × 3456，2,590,969 字节，平均亮度 ≈ 139/255，与同目录 `.JPG` 一致；IFD1 是 160 × 120 缩略图，IFD3 是 1340 × 3516 的 SOF3 RAW 切片，面积都更小），所以 Windows 上实际走的是另一条路径。下一步：在 Windows 上看左下角来源徽标（正常应为 `相机内嵌 JPEG · TIFF JPEG Strip · 5184 × 3456 · 全尺寸`；若显示 `LibRaw …` 或 `系统 WIC / RAW 扩展（回退）` 说明内嵌 JPEG 路径没命中），并确认同目录 `.JPG` 是否正常，然后修掉 Windows 专属路径，并用真实 CR2 样片补回归测试。
+- ⬜ **修复：中文 Windows + 中文 QuickLook 下插件界面显示英文。** `UiText.DetectLanguage()` 只检查 `CultureInfo.CurrentUICulture`（与 QuickLook 自身 `TranslationHelper` 读的是同一个值；v1.0.0 是纯中文，v1.1.0 起按 CurrentUICulture 切换）。加固语言检测：保留 CurrentUICulture 优先，再依次回退到 `CultureInfo.InstalledUICulture` 和 Win32 `GetUserDefaultUILanguage()` / `GetUserDefaultLocaleName()`（主语言 0x04 = 中文），保证中文显示语言一定出现中文；给回退链补单元测试。
+
 ## P1 — 多语言支持与 QuickLook 自身的多语言机制对齐
 
 **现状（v1.2.0）**：插件按 `CultureInfo.CurrentUICulture` 选择语言，用 `Localized.Pick(language, zh, en)` 在两组硬编码字符串间切换；只有 `简体中文` 与 `English` 两种；标签与 EXIF 枚举文本分散在 `ExifReader.cs`、`PreviewPipeline.cs`、`LibRawDecoder.cs`、`HeifDecoder.cs`、`PhotoPreviewPanel.cs`、`UiText.cs`。
@@ -81,7 +87,7 @@ lumen-raw 对 HDR PQ 拍摄的 CR3（如 EOS R5 Mark II）用 FFmpeg 解码内�
 - ⬜ 增加 `.github/ISSUE_TEMPLATE`：问题反馈与样片提交模板（字段取自测试计划 §8）。
 - ⬜ 精简安装包：审查复制进包的约 80 个 `netstandard` facade DLL，只保留 .NET Framework 4.6.2 真正需要的。
 - ⬜ 展开「全部 EXIF 标签」时再懒加载列表（目前构建面板时就提前创建）。
-- ⬜ 上游列表：跟进 PR [QL-Win/QuickLook#2122](https://github.com/QL-Win/QuickLook/pull/2122)（文档插件画廊）与 Issue [#2123](https://github.com/QL-Win/QuickLook/issues/2123)（wiki Available Plugins）；更早的 README PR [#2120](https://github.com/QL-Win/QuickLook/pull/2120) 仍在 OPEN。
+- ✅ 上游列表：README 插件目录链接 PR [QL-Win/QuickLook#2120](https://github.com/QL-Win/QuickLook/pull/2120) 已合并（2026-12-20）；PhotoExifPreview 已加入 wiki [Available Plugins](https://github.com/QL-Win/QuickLook/wiki/Available-Plugins)（2026-12-21，wiki 提交 `7072c4f`）；PR [#2122](https://github.com/QL-Win/QuickLook/pull/2122) 与 Issue [#2123](https://github.com/QL-Win/QuickLook/issues/2123) 因插件列表不在主仓库维护已被维护者关闭。
 - ⬜ Windows 测试完成后给两个 README 加截图和简短演示 GIF。
 
 ## 非目标

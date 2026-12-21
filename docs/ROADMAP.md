@@ -16,6 +16,23 @@ Items marked ⬜ are not started; ✅ done.
   HEIC/AVIF decoding and libde265 CR3 HEVC decoding; confirm the VC++ 2015–2022 x64 runtime error message when it is missing.
 - ⬜ Capture real Windows screenshots (Chinese + English UI, A7M5 ARW with EXIF panel) and add them to the READMEs.
 
+### Windows test findings (2026-12-21, v1.2.0 on real hardware)
+
+- ✅ Sony A7 V (ILCE-7M5) ARW, iPhone 17 Pro Max HEIC and Nikon Z5 NEF: preview + EXIF panel work on Windows.
+- ⬜ **Fix: Canon CR2 preview is very dark on Windows.** Reported with Canon EOS 7D files from a 2016 folder
+  (e.g. `2016_02_15/IMG_0069.CR2`; the folder's 162 CR2s share the same layout). On macOS the extractor and the
+  CLI pick the bright IFD0 full-size preview (`TIFF JPEG Strip`, 5184 × 3456, 2,590,969 bytes, mean luma ≈ 139/255,
+  identical to the sibling `.JPG`; IFD1 is a 160 × 120 thumbnail and IFD3 is the 1340 × 3516 SOF3 raw slice, both
+  smaller), so the Windows run must be taking a different path. Next: read the bottom-left source badge on Windows
+  (expected `相机内嵌 JPEG · TIFF JPEG Strip · 5184 × 3456 · 全尺寸`; `LibRaw …` or `系统 WIC / RAW 扩展（回退）`
+  means the embedded JPEG path was skipped) and check whether the sibling `.JPG` previews normally, then fix the
+  Windows-only path and add a regression test with a real CR2 sample.
+- ⬜ **Fix: plugin UI is English on a Chinese Windows with Chinese QuickLook.** `UiText.DetectLanguage()` only checks
+  `CultureInfo.CurrentUICulture` (the same value QuickLook's own `TranslationHelper` reads; v1.0.0 was Chinese-only,
+  v1.1.0+ switches on CurrentUICulture). Harden the detection: keep CurrentUICulture first, then fall back to
+  `CultureInfo.InstalledUICulture` and Win32 `GetUserDefaultUILanguage()` / `GetUserDefaultLocaleName()` (primary
+  language 0x04 = Chinese) so a Chinese display language always gets 中文; add unit tests for the fallback chain.
+
 ## P1 — Align localisation with QuickLook's own localisation system
 
 **Current state (v1.2.0):** the plugin detects the language from `CultureInfo.CurrentUICulture` and selects between
@@ -124,9 +141,11 @@ monopolise the CPU.
 - ⬜ Trim the package: review the ~80 `netstandard` facade DLLs copied into the package and keep only what
   .NET Framework 4.6.2 actually needs.
 - ⬜ Build the "All EXIF tags" rows lazily when the section is expanded (currently created up front at panel build time).
-- ⬜ Upstream listing: PR [QL-Win/QuickLook#2122](https://github.com/QL-Win/QuickLook/pull/2122) (docs Plugin
-  Gallery) and Issue [#2123](https://github.com/QL-Win/QuickLook/issues/2123) (wiki Available Plugins) — follow up
-  with reviewers; the older README PR [#2120](https://github.com/QL-Win/QuickLook/pull/2120) is still open.
+- ✅ Upstream listing: README plugin-catalog link PR [QL-Win/QuickLook#2120](https://github.com/QL-Win/QuickLook/pull/2120)
+  merged (2026-12-20); PhotoExifPreview added to the wiki
+  [Available Plugins](https://github.com/QL-Win/QuickLook/wiki/Available-Plugins) (2026-12-21, wiki commit `7072c4f`);
+  PR [#2122](https://github.com/QL-Win/QuickLook/pull/2122) and Issue [#2123](https://github.com/QL-Win/QuickLook/issues/2123)
+  were closed by the maintainers because the plugin list is not maintained in the main repo.
 - ⬜ Add screenshots and a short demo GIF to the READMEs once Windows testing is done.
 
 ## Non-goals
