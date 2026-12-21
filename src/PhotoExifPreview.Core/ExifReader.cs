@@ -132,7 +132,14 @@ namespace PhotoExifPreview.Core
         private static void Populate(PhotoMetadata meta, IReadOnlyList<MDirectory> dirs, PhotoKind kind, UiLanguage lang)
         {
             var ifd0 = dirs.OfType<ExifIfd0Directory>().FirstOrDefault();
-            var subIfds = dirs.OfType<ExifSubIfdDirectory>().ToList();
+            var exifSubIfds = dirs.OfType<ExifSubIfdDirectory>().Cast<MDirectory>().ToList();
+            // Search the Exif IFD first, then IFD0: some in-camera Canon JPEGs (e.g. EOS 7D
+            // portrait shots) store LensModel / LensInfo, BodySerialNumber, CameraOwnerName,
+            // ExposureMode, WhiteBalance, SceneCaptureType, CustomRendered and the tone tags in
+            // IFD0 instead of the Exif IFD.
+            var subIfds = new List<MDirectory>(exifSubIfds);
+            if (ifd0 != null)
+                subIfds.Add(ifd0);
             var gps = dirs.OfType<GpsDirectory>().FirstOrDefault();
             var jpeg = dirs.OfType<JpegDirectory>().FirstOrDefault();
             var png = dirs.OfType<PngDirectory>().FirstOrDefault();
@@ -181,8 +188,8 @@ namespace PhotoExifPreview.Core
             if ((!width.HasValue || !height.HasValue || width.Value <= 0 || height.Value <= 0) && meta.IsRaw)
             {
                 // Last resort for RAW: the sensor grid size in the SubIFD.
-                width = FirstSubInt(subIfds, 0x0100);
-                height = FirstSubInt(subIfds, 0x0101);
+                width = FirstSubInt(exifSubIfds, 0x0100);
+                height = FirstSubInt(exifSubIfds, 0x0101);
             }
             if (width.HasValue && height.HasValue && width.Value > 0 && height.Value > 0)
             {
@@ -191,13 +198,13 @@ namespace PhotoExifPreview.Core
             }
 
             // 14-bit etc. (SubIFD BitsPerSample on ARW; IFD0/JPEG precision elsewhere)
-            var bits = FirstSubInt(subIfds, TagBitsPerSample) ?? Int(ifd0, TagBitsPerSample);
+            var bits = FirstSubInt(exifSubIfds, TagBitsPerSample) ?? Int(ifd0, TagBitsPerSample);
             if (bits.HasValue && bits.Value > 0 && bits.Value <= 64)
                 meta.BitsPerSample = bits.Value;
 
             // Sony RAW compression flavour (Lossless Compressed RAW 2, Compressed RAW 2, ...)
             string sonyRawType = null;
-            int? sonyRawValue = FirstSubInt(subIfds, TagSonyRawFileType);
+            int? sonyRawValue = FirstSubInt(exifSubIfds, TagSonyRawFileType);
             if (sonyRawValue.HasValue)
                 sonyRawType = DescribeSonyRawFileType(sonyRawValue.Value);
             var rawInfoParts = new List<string>();
@@ -397,7 +404,7 @@ namespace PhotoExifPreview.Core
             }
         }
 
-        private static string FirstSub(List<ExifSubIfdDirectory> dirs, int tag)
+        private static string FirstSub(List<MDirectory> dirs, int tag)
         {
             foreach (var dir in dirs)
             {
@@ -424,7 +431,7 @@ namespace PhotoExifPreview.Core
             return null;
         }
 
-        private static int? FirstSubInt(List<ExifSubIfdDirectory> dirs, int tag)
+        private static int? FirstSubInt(List<MDirectory> dirs, int tag)
         {
             foreach (var dir in dirs)
             {
@@ -451,7 +458,7 @@ namespace PhotoExifPreview.Core
             return null;
         }
 
-        private static double? FirstSubDouble(List<ExifSubIfdDirectory> dirs, int tag)
+        private static double? FirstSubDouble(List<MDirectory> dirs, int tag)
         {
             foreach (var dir in dirs)
             {
@@ -462,7 +469,7 @@ namespace PhotoExifPreview.Core
             return null;
         }
 
-        private static string FirstSubEnum(List<ExifSubIfdDirectory> dirs, int tag, Dictionary<int, string[]> names, UiLanguage lang)
+        private static string FirstSubEnum(List<MDirectory> dirs, int tag, Dictionary<int, string[]> names, UiLanguage lang)
         {
             foreach (var dir in dirs)
             {

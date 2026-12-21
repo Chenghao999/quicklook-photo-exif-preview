@@ -101,6 +101,42 @@ public class ExifReaderTests
     }
 
     [Fact]
+    public void ReadsLensAndEnumsStoredInIfd0LikeCanon7DJpegs()
+    {
+        // Canon EOS 7D in-camera JPEGs (e.g. IMG_0107.JPG) put LensModel / BodySerialNumber /
+        // ExposureMode / CustomRendered in IFD0 instead of the Exif IFD; older ones (IMG_0069.JPG)
+        // use the Exif IFD. Both layouts must show the lens and the shooting enums.
+        byte[] file = TestFixtures.BuildTiffWithLensInIfd0("EF24-105mm f/4L IS USM", exposureMode: 1,
+            bodySerialNumber: "3181207666");
+        string path = Path.Combine(Path.GetTempPath(), "photoexif-ifd0-lens-" + Guid.NewGuid() + ".tif");
+        File.WriteAllBytes(path, file);
+        try
+        {
+            var meta = ExifReader.Read(path);
+
+            Assert.Null(meta.Error);
+            Assert.Equal("Canon EOS 7D", meta.CameraDisplay);
+            Assert.Equal("EF24-105mm f/4L IS USM", meta.LensDisplay);
+            Assert.Equal("1/6400 s", meta.Shutter);
+            Assert.Equal("f/4", meta.Aperture);
+            Assert.Equal("ISO 1250", meta.Iso);
+
+            var gear = Assert.Single(meta.Sections, s => s.Title == "器材");
+            Assert.Contains(gear.Items, i => i.Label == "镜头" && i.Value == "EF24-105mm f/4L IS USM");
+            Assert.Contains(gear.Items, i => i.Label == "机身序列号" && i.Value == "3181207666");
+
+            var shooting = Assert.Single(meta.Sections, s => s.Title == "拍摄参数");
+            var values = shooting.Items.ToDictionary(i => i.Label, i => i.Value);
+            Assert.Equal("手动曝光", values["曝光模式"]);
+            Assert.Equal("正常处理", values["自定义处理"]);
+        }
+        finally
+        {
+            try { File.Delete(path); } catch { }
+        }
+    }
+
+    [Fact]
     public void MissingOrUnreadableFileDoesNotThrow()
     {
         var meta = ExifReader.Read(Path.Combine(Path.GetTempPath(), "does-not-exist-" + Guid.NewGuid() + ".jpg"));

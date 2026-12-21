@@ -11,6 +11,8 @@ internal static class TestFixtures
 {
     public const ushort TypeShort = 3;
     public const ushort TypeLong = 4;
+    public const ushort TypeAscii = 2;
+    public const ushort TypeRational = 5;
 
     public static string FixturePath(string name)
     {
@@ -478,6 +480,77 @@ internal static class TestFixtures
     /// Minimal JPEG with an APP1 EXIF segment carrying Orientation=<paramref name="orientation"/>
     /// and an SOF0 segment with the given size.
     /// </summary>
+    /// <summary>
+    /// TIFF whose IFD0 itself holds LensModel (0xA434), BodySerialNumber (0xA431), ExposureMode (0xA402)
+    /// and CustomRendered (0xA401) — the layout seen in in-camera Canon EOS 7D JPEGs (e.g. IMG_0107.JPG)
+    /// — while the Exif IFD (0x8769) holds only ExposureTime / FNumber / ISO / DateTimeOriginal.
+    /// </summary>
+    public static byte[] BuildTiffWithLensInIfd0(string lensModel, int exposureMode, string bodySerialNumber)
+    {
+        byte[] make = Encoding.ASCII.GetBytes("Canon\0");
+        byte[] model = Encoding.ASCII.GetBytes("EOS 7D\0");
+        byte[] lens = Encoding.ASCII.GetBytes(lensModel + "\0");
+        byte[] serial = Encoding.ASCII.GetBytes(bodySerialNumber + "\0");
+        byte[] date = Encoding.ASCII.GetBytes("2016:02:15 12:38:18\0");
+
+        const int ifd0Offset = 8;
+        const int ifd0Entries = 8;
+        int exifOffset = ifd0Offset + 2 + ifd0Entries * 12 + 4;
+        const int exifEntries = 4;
+        int dataOffset = exifOffset + 2 + exifEntries * 12 + 4;
+
+        int cursor = 0;
+        int makeOff = dataOffset + cursor; cursor += make.Length;
+        int modelOff = dataOffset + cursor; cursor += model.Length;
+        int lensOff = dataOffset + cursor; cursor += lens.Length;
+        int serialOff = dataOffset + cursor; cursor += serial.Length;
+        int dateOff = dataOffset + cursor; cursor += date.Length;
+        int expOff = dataOffset + cursor; cursor += 8;
+        int fnumOff = dataOffset + cursor; cursor += 8;
+
+        var file = new byte[dataOffset + cursor];
+        file[0] = (byte)'I'; file[1] = (byte)'I';
+        WriteU16(file, 2, 42, true);
+        WriteU32(file, 4, ifd0Offset, true);
+
+        int p = ifd0Offset;
+        WriteU16(file, p, ifd0Entries, true); p += 2;
+        void Entry(ushort tag, ushort type, uint count, uint value)
+        {
+            WriteU16(file, p, tag, true);
+            WriteU16(file, p + 2, type, true);
+            WriteU32(file, p + 4, count, true);
+            WriteU32(file, p + 8, value, true);
+            p += 12;
+        }
+        Entry(0x010F, TypeAscii, (uint)make.Length, (uint)makeOff);
+        Entry(0x0110, TypeAscii, (uint)model.Length, (uint)modelOff);
+        Entry(0x0112, TypeShort, 1, 1);
+        Entry(0x8769, TypeLong, 1, (uint)exifOffset);
+        Entry(0xA401, TypeShort, 1, 0); // CustomRendered = Normal process
+        Entry(0xA402, TypeShort, 1, (uint)exposureMode);
+        Entry(0xA431, TypeAscii, (uint)serial.Length, (uint)serialOff);
+        Entry(0xA434, TypeAscii, (uint)lens.Length, (uint)lensOff);
+        WriteU32(file, p, 0, true);
+
+        p = exifOffset;
+        WriteU16(file, p, exifEntries, true); p += 2;
+        Entry(0x829A, TypeRational, 1, (uint)expOff);   // ExposureTime 1/6400
+        Entry(0x829D, TypeRational, 1, (uint)fnumOff);  // FNumber 4/1
+        Entry(0x8827, TypeShort, 1, 1250);              // ISO
+        Entry(0x9003, TypeAscii, (uint)date.Length, (uint)dateOff);
+        WriteU32(file, p, 0, true);
+
+        make.CopyTo(file, makeOff);
+        model.CopyTo(file, modelOff);
+        lens.CopyTo(file, lensOff);
+        serial.CopyTo(file, serialOff);
+        date.CopyTo(file, dateOff);
+        WriteU32(file, expOff, 1, true); WriteU32(file, expOff + 4, 6400, true);
+        WriteU32(file, fnumOff, 4, true); WriteU32(file, fnumOff + 4, 1, true);
+        return file;
+    }
+
     public static byte[] BuildJpegWithOrientation(int orientation, int width, int height)
     {
         // APP1 payload: "Exif\0\0" + TIFF (II, 42, IFD0@8) + one IFD0 entry (0x0112 SHORT = orientation)

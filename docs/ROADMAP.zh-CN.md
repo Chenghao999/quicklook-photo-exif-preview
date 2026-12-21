@@ -2,12 +2,12 @@
 
 [English](ROADMAP.md) | **简体中文**
 
-状态：v1.2.2（2026-12-21）。与[支持说明](SUPPORT.zh-CN.md)、[测试计划](TESTING.zh-CN.md)配套阅读。
+状态：v1.2.3（2026-12-21）。与[支持说明](SUPPORT.zh-CN.md)、[测试计划](TESTING.zh-CN.md)配套阅读。
 优先级：**P0** = 阻碍可信发布；**P1** = 下一个功能版本；**P2** = 有空再做。⬜ 未开始，✅ 已完成。
 
 ## P0 — Windows 验证与修复
 
-- ⬜ 在 Windows 10/11 x64 + QuickLook 4.6.0 上安装 v1.2.2 `.qlplugin`，完整跑一遍 T1 冒烟清单（[测试计划 §3](TESTING.zh-CN.md#3-t1--windows-冒烟测试第一优先级必须通过)）。
+- ⬜ 在 Windows 10/11 x64 + QuickLook 4.6.0 上安装 v1.2.3 `.qlplugin`，完整跑一遍 T1 冒烟清单（[测试计划 §3](TESTING.zh-CN.md#3-t1--windows-冒烟测试第一优先级必须通过)）。
 - ⬜ 验证 WPF 面板渲染（字体、深色配色、滚动、切换按钮、`I` 快捷键），修复与设计不符的地方——目前界面只在 macOS 上编译检查过。
 - ⬜ 验证 Windows 原生 DLL 路径：LibRaw 缩略图/半尺寸解码（CR3/ORF/RW2 样片）、libheif 的 HEIC/AVIF 解码与 libde265 的 CR3 HEVC 解码；确认缺少 VC++ 2015–2022 x64 运行库时的提示信息。
 - ⬜ 截取真实 Windows 截图（中文 + 英文界面、A7M5 ARW + EXIF 面板）补充到两个 README。
@@ -21,6 +21,8 @@
 - ✅ **新增繁体中文（繁體中文）界面。** zh-TW / zh-HK / zh-MO / zh-Hant* 显示语言不再当简体处理，改为显示繁體中文：新增 `UiLanguage.ChineseTraditional` 与 `ChineseTraditional.cs`（台湾/香港用词短语表，如 文件 → 檔案、信息 → 資訊、软件 → 軟體、扩展 → 擴充功能、插件 → 外掛程式，再加简体 → 繁体字符映射），在 `Localized.Pick` 内统一转换，界面、EXIF 标签、枚举值、徽标、错误提示全部覆盖；WPF 字体列表加入 Microsoft JhengHei 供繁体 Windows 使用；CLI 支持 `--lang zh-tw` / `zh-Hant`。单元测试覆盖代表性文案与语言检测。
 
 - ✅ **已修复：竖拍 JPEG 打开时窗口是横向、照片两侧出现黑边。** `PreviewSizing` 探测 WIC 头得到存储方向尺寸（如 7008 × 4672）却没考虑 EXIF Orientation，界面再把照片转正（方向 8/6）放进横向画布，于是两侧留黑边。现在尺寸探测会读取 JPEG APP1 的 Orientation（前 256 KiB），方向 5–8 时交换宽高；CR3 的 JPEG 预览（`PRVW` 盒里没有 TIFF 方向标签）用同样思路从容器读取 RAW 方向。RAW 文件原本就按 IFD0 方向得到竖版窗口。已用 56 张实拍文件验证头部探测（29 张方向 8、2 张方向 6、25 张横向）；待用下一个版本在 Windows 界面确认。
+
+- ✅ **已修复：Canon EOS 7D 的 JPEG 不显示镜头型号。** 部分 7D 机内 JPEG（如竖拍的 `IMG_0107.JPG`）把 `LensModel` / `LensSpecification` / `BodySerialNumber` / `CameraOwnerName` / `ExposureMode` / `WhiteBalance` / `SceneCaptureType` / `CustomRendered` 以及对比度等色调标签写在 **IFD0** 而不是 Exif IFD；`ExifReader` 只查 Exif IFD，导致镜头行（机身下方与「器材」段）、机身序列号以及这些拍摄枚举为空。现在解析先查 Exif IFD，找不到再回退到 IFD0（仅限 RAW 的传感器网格 / Sony / BitsPerSample 查找保持不变）。已用真实 `IMG_0107.JPG` 与抽查的 20 张 7D JPEG 验证（全部显示 `EF24-105mm f/4L IS USM`）；新增构造 IFD0 镜头 TIFF 的单元测试。
 
 ## P1 — 多语言支持与 QuickLook 自身的多语言机制对齐
 

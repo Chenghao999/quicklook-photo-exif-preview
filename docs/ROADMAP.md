@@ -2,13 +2,13 @@
 
 **English** | [简体中文](ROADMAP.zh-CN.md)
 
-Status: v1.2.2 (2026-12-21). Companion to [Support matrix](SUPPORT.md) and [Testing plan](TESTING.md).
+Status: v1.2.3 (2026-12-21). Companion to [Support matrix](SUPPORT.md) and [Testing plan](TESTING.md).
 Priorities: **P0** = blocks a trustworthy release, **P1** = next feature release, **P2** = nice to have.
 Items marked ⬜ are not started; ✅ done.
 
 ## P0 — Windows verification and fixes
 
-- ⬜ Install the v1.2.2 `.qlplugin` on Windows 10/11 x64 with QuickLook 4.6.0 and run the full T1 checklist
+- ⬜ Install the v1.2.3 `.qlplugin` on Windows 10/11 x64 with QuickLook 4.6.0 and run the full T1 checklist
   ([Testing plan §3](TESTING.md#3-t1--windows-smoke-test-must-pass-first-priority)).
 - ⬜ Verify the WPF panel rendering (fonts, dark palette, scroll, toggle button, `I` shortcut) and fix anything that
   differs from the design — the UI has only been compile-checked on macOS so far.
@@ -54,6 +54,14 @@ Items marked ⬜ are not started; ✅ done.
   `PRVW` box) read the RAW orientation from the container in the same way. RAW files already got a portrait window
   from the IFD0 orientation. Verified the header probe on 56 portrait files (29 × Orientation 8, 2 × Orientation 6,
   25 landscape); confirm in the Windows UI with the next build.
+
+- ✅ **Fixed: Canon EOS 7D JPEGs did not show the lens model.** Some 7D in-camera JPEGs (e.g. portrait
+  `IMG_0107.JPG`) store `LensModel` / `LensSpecification` / `BodySerialNumber` / `CameraOwnerName` /
+  `ExposureMode` / `WhiteBalance` / `SceneCaptureType` / `CustomRendered` / tone tags in **IFD0** instead of the Exif
+  IFD; `ExifReader` only searched the Exif IFD, so the lens line (under the camera name and in the 器材 section),
+  body serial number and those shooting enums were blank. The reader now searches the Exif IFD first and falls back
+  to IFD0 (RAW-only sensor-grid / Sony / BitsPerSample lookups stay Exif-IFD-only). Verified with the real
+  `IMG_0107.JPG` pair and 20 sampled 7D JPEGs (all show `EF24-105mm f/4L IS USM`); unit test builds an IFD0-lens TIFF.
 
 ## P1 — Align localisation with QuickLook's own localisation system
 
