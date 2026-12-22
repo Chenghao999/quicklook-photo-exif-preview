@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | 核心逻辑 | `dotnet test`（xUnit，net8.0，可在 macOS/Linux/Windows 运行）共 220 项：格式路由与魔数识别、JPEG 头/方向探测、合成 ARW/CR2/NEF/RAF TIFF 与 CRX（CR3）结构、内嵌 JPEG 提取（含 Strip 偏移、大端、越界、IFD 环、CR3 PRVW 的 JPEG/HEVC/截断/多盒）、EXIF 解析（中英文标签/枚举、IFD0 中存储的镜头/序列号/枚举回退、镜头规格格式化、SubIFD RAW 位深）、方向合并规则、16-bit 线性 DNG（Strip、Predictor、缩放、ColorMatrix1、并行行解码）、CR3 HEVC 盒解析（PRVW/THMB、hvcC 数组、IMGD NAL 长度、colr nclx）、HEVC Y'CbCr → sRGB 与 PQ → SDR 转换（对照 lumen-raw 参考值）、界面语言检测（CurrentUICulture → InstalledUICulture → GetUserDefaultUILanguage，简体 / 繁体 / English）与简繁转换、预览缓存（内存 LRU、磁盘缓存往返/淘汰/损坏、BuildCached）、XMP 星级评分（附件、内嵌、优先级）、任务取消、RAW 回退到 WIC、libheif 不可用回退 | ✅ 220 / 220 通过 |
 | CI | GitHub Actions `.github/workflows/build.yml`（ubuntu-latest）：每次推送自动跑 `dotnet test` + `packaging/pack.sh` + 上传 `.qlplugin` 构建产物 | ✅ 通过（约 40 秒） |
-| 真实样片 CLI（macOS 交叉构建的 net462 插件） | `PhotoExifPreview.Cli` 实测：Sony A7M5 `A7V06409.ARW`（41 MB、14-bit、Lossless Compressed RAW 2 → JpgFromRaw 7008 × 4672 + 完整 EXIF）、多张 A7M5 ARW、Canon EOS 7D `CR2`（5184 × 3456、应用方向 6）、iPhone DNG（4032 × 3024、应用方向 6）、机内 A7M5 JPEG、HEIC（EXIF） | ✅ |
+| 真实样片 CLI（macOS 交叉构建的 net462 插件） | `PhotoExifPreview.Cli` 实测：Sony Alpha 7 V `A7V06409.ARW`（41 MB、14-bit、Lossless Compressed RAW 2 → JpgFromRaw 7008 × 4672 + 完整 EXIF）、多张 Alpha 7 V ARW、Canon `CR2`（5184 × 3456、应用方向 6）、iPhone DNG（4032 × 3024、应用方向 6）、机内 Alpha 7 V JPEG、HEIC（EXIF） | ✅ |
 | 插件构建 | macOS 上 `dotnet build` 编译 net462 WPF 插件（`EnableWindowsTargeting`）；`pack.sh` 检查包结构（必要 DLL 齐全、不包含 `QuickLook.Common.dll`） | ✅ |
 | 发布资产 | 从 GitHub 下载已发布的 `.qlplugin` 并与本地构建对比 SHA-256 | ✅ |
 
@@ -29,10 +29,10 @@
 
 ## 3. T1 — Windows 冒烟测试（第一优先级，必须通过）
 
-环境：Windows 10/11 x64，已安装 QuickLook 4.6.0。准备一张 Sony A7M5 的无损压缩 ARW（可选：一张竖拍 ARW、一张有损压缩 RAW，再加一张 JPEG）。
+环境：Windows 10/11 x64，已安装 QuickLook 4.6.0。准备一张 Sony Alpha 7 V 的无损压缩 ARW（可选：一张竖拍 ARW、一张有损压缩 RAW，再加一张 JPEG）。
 
 1. **安装**：双击 `QuickLook.Plugin.PhotoExifPreview-1.2.13.qlplugin` → QuickLook 安装面板 → 安装 → 托盘图标右键 Quit → 重新启动 QuickLook。预期：没有「插件加载失败」弹窗。
-2. **A7M5 ARW**：资源管理器选中后按空格。预期：
+2. **Alpha 7 V ARW**：资源管理器选中后按空格。预期：
    - 满幅 3:2、方向正确、无黑边、无裁切错位；
    - 左下角徽标：`相机内嵌 JPEG · JpgFromRaw · 7008 × 4672 · 全尺寸 · 14-bit · Sony Lossless Compressed RAW 2`（英文界面：`Camera embedded JPEG · JpgFromRaw · 7008 × 4672 · full size · 14-bit · Sony Lossless Compressed RAW 2`）；
    - 右侧面板卡片：`快门 1/250 s`、`光圈 f/4`、`ISO 100`、`焦距 200 mm`、`曝光补偿 0 EV`；
@@ -53,7 +53,7 @@
 
 | 文件 | 预期预览 | 预期 EXIF | 状态 |
 | --- | --- | --- | --- |
-| JPEG（A7M5） | WIC 原始解码，方向正确 | 参数卡片 + 相机 + 镜头 | ⬜ Windows |
+| JPEG（Alpha 7 V） | WIC 原始解码，方向正确 | 参数卡片 + 相机 + 镜头 | ⬜ Windows |
 | JPEG（竖拍，方向 6/8） | 自动旋转 | 应用方向 | ⬜ Windows |
 | PNG（无 EXIF） | WIC | 仅尺寸，无参数卡片 | ⬜ Windows |
 | TIFF 8-bit / 16-bit | WIC | 尺寸 | ⬜ Windows |
@@ -67,9 +67,9 @@
 
 | 品牌 / 样片 | 文件 | 预期预览来源 | 状态 |
 | --- | --- | --- | --- |
-| Sony A7M5 ARW（横拍、竖拍、有损） | 自己的文件 | 内嵌 JPEG `JpgFromRaw` | ⬜ Windows（CLI ✅） |
-| Sony 其他机身 ARW（A7M2 / A7 III / A7R V…） | 待征集 | 内嵌 JPEG 或 LibRaw | ⬜ 需要样片 |
-| Canon CR2（EOS 7D） | `IMG_0170.CR2` | TIFF JPEG Strip + 方向 6 | ⬜ Windows（CLI ✅） |
+| Sony Alpha 7 V ARW（横拍、竖拍、有损） | 自己的文件 | 内嵌 JPEG `JpgFromRaw` | ⬜ Windows（CLI ✅） |
+| Sony 其他机身 ARW（如 A7 III / A7R V…） | 待征集 | 内嵌 JPEG 或 LibRaw | ⬜ 需要样片 |
+| Canon CR2 | `IMG_0170.CR2` | TIFF JPEG Strip + 方向 6 | ⬜ Windows（CLI ✅） |
 | Canon CR3（R / R5 / R6…） | 待征集 | LibRaw 缩略图（或半尺寸解码） | ⬜ 需要样片 |
 | Canon CR3 HDR-PQ（R5 Mark II HDR 模式） | 待征集 | `CR3 HEVC 预览 · HDR PQ → SDR · libde265 解码`（解析 PRVW/THMB HEVC 盒，PQ 映射到 SDR）；失败回退 LibRaw/WIC | ⬜ 需要样片 |
 | Nikon NEF（含 Z 8/Z 9/Z 50 II/Z 5 II 高效率） | 待征集 | 内嵌 JPEG | ⬜ 需要样片 |
@@ -93,7 +93,7 @@
 | LibRaw 半尺寸传感器解码 | 没有内嵌预览的 RAW | 徽标 `LibRaw 传感器解码 · 半尺寸` |
 | libheif 解码 | 没装商店 HEIF 扩展的机器上打开 HEIC/AVIF | 徽标 `libheif 解码` |
 | libde265 HEVC（CR3 HDR-PQ） | 以 HDR PQ 拍摄的 CR3（如 EOS R5 Mark II HDR 模式） | 徽标 `CR3 HEVC 预览 · … · HDR PQ → SDR · libde265 解码`；颜色接近相机 SDR 渲染（无偏粉/偏绿）；工作线程解码无报错（日志无 libde265 警告） |
-| 缺少 VC++ 运行库 | （没有 VC++ 2015–2022 x64 的虚拟机） | A7M5 ARW 仍可预览（内嵌 JPEG）；LibRaw/libheif 给出明确错误 |
+| 缺少 VC++ 运行库 | （没有 VC++ 2015–2022 x64 的虚拟机） | Alpha 7 V ARW 仍可预览（内嵌 JPEG）；LibRaw/libheif 给出明确错误 |
 | Windows 上跑 CLI | `PHOTOEXIF_LIBRAW_DIR=<插件目录>\libraw PHOTOEXIF_LIBHEIF_DIR=<插件目录>\libheif dotnet run --project src/PhotoExifPreview.Cli -c Release -- sample.cr3 --lang en` | 报告 `Source: LibRaw thumbnail/sensor decode`、`libheif decode`，HDR-PQ CR3 则为 `CR3 HEVC preview` |
 
 ## 6. T4 — 多语言检查
@@ -134,8 +134,8 @@
 ## 10. 发布回归清单
 
 1. `dotnet test` 全部通过。
-2. `PHOTOEXIF_TEST_ARW=<真实 A7M5 ARW> dotnet test --filter RealSonyA7M5Arw_WhenProvidedViaEnvironment` 通过。
-3. CLI 抽查：A7M5 ARW、CR2、DNG、JPEG、HEIC、线性 DNG，`--lang zh` 与 `--lang en`。
+2. `PHOTOEXIF_TEST_ARW=<真实 Alpha 7 V ARW> dotnet test --filter RealSonyA7M5Arw_WhenProvidedViaEnvironment` 通过。
+3. CLI 抽查：Alpha 7 V ARW、CR2、DNG、JPEG、HEIC、线性 DNG，`--lang zh` 与 `--lang en`。
 4. 版本号在 `packaging/QuickLook.Plugin.Metadata.config` 与两个 `.csproj` 中同步；README 资产名同步。
 5. `./packaging/pack.sh`；在 Windows 上安装 `.qlplugin` 并重跑 T1。
 6. 发布 GitHub Release（`.qlplugin` + `.zip`）；下载资产核对 SHA-256 与本地一致。

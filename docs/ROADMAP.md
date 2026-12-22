@@ -14,12 +14,12 @@ Items marked ⬜ are not started; ✅ done.
   differs from the design — the UI has only been compile-checked on macOS so far.
 - ⬜ Verify the native DLL paths on Windows: LibRaw thumbnail/half-size decode (CR3/ORF/RW2 samples), libheif
   HEIC/AVIF decoding and libde265 CR3 HEVC decoding; confirm the VC++ 2015–2022 x64 runtime error message when it is missing.
-- ⬜ Capture real Windows screenshots (Chinese + English UI, A7M5 ARW with EXIF panel) and add them to the READMEs.
+- ⬜ Capture real Windows screenshots (Chinese + English UI, Alpha 7 V ARW with EXIF panel) and add them to the READMEs.
 
 ### Windows test findings (2026-12-21, v1.2.0 on real hardware)
 
-- ✅ Sony A7 V (ILCE-7M5) ARW, iPhone 17 Pro Max HEIC and Nikon Z5 NEF: preview + EXIF panel work on Windows.
-- ✅ **Fixed: Canon EOS R6 Mark III CR3 files did not open.** Reported with a folder of R6 Mark III CR3s (32.3 MP,
+- ✅ Sony Alpha 7 V (ILCE-7M5) ARW, iPhone HEIC and Nikon NEF: preview + EXIF panel work on Windows.
+- ✅ **Fixed: some Canon CR3 files did not open.** Reported with a folder of CR3s (32.3 MP,
   6960 × 4640 sensor, ~41 MB, Orientation 8). The CRX container's `PRVW` box holds a plain 1620 × 1080 JPEG
   (`FF D8 … FF D9`, 735,965 bytes), not HEVC, so `EmbeddedPreviewExtractor` (TIFF / RAF only) returned null,
   `Cr3HevcPreview` found no `hvcC`, LibRaw 0.21.1 does not know the camera, and the WIC fallback could not decode
@@ -27,9 +27,9 @@ Items marked ⬜ are not started; ✅ done.
   payload check) and picks the largest JPEG preview — this works for every CR3 with a JPEG preview regardless of
   LibRaw camera support, while HEVC (`hvcC`) PRVW payloads are still left to `Cr3HevcPreview`. Unit tests build
   synthetic CRX files (JPEG preview, HEVC payload, truncated box, two PRVW boxes, pipeline routing); verified with the
-  real R6 Mark III sample via the CLI (`CR3 PRVW · 1620 × 1080 · preview size`, Orientation 8 applied) and an older
+  real CR3 sample via the CLI (`CR3 PRVW · 1620 × 1080 · preview size`, Orientation 8 applied) and an older
   CR3 sample; confirm in the Windows UI with the next build.
-- ✅ **Resolved: Canon CR2 preview appeared very dark on Windows.** Reported with Canon EOS 7D files from a 2016
+- ✅ **Resolved: Canon CR2 preview appeared very dark on Windows.** Reported with a set of Canon CR2 files from a 2016
   folder (162 CR2s sharing the same layout; on macOS the IFD0 full-size preview, 5184 × 3456, 2,590,969 bytes, mean
   luma ≈ 139/255, is extracted correctly). No CR2-specific code change was made — the files preview normally again
   on Windows with v1.2.1. If it recurs, check the bottom-left source badge (`相机内嵌 JPEG · TIFF JPEG Strip ·
@@ -55,30 +55,30 @@ Items marked ⬜ are not started; ✅ done.
   from the IFD0 orientation. Verified the header probe on 56 portrait files (29 × Orientation 8, 2 × Orientation 6,
   25 landscape); confirm in the Windows UI with the next build.
 
-- ✅ **Fixed: Canon EOS 7D JPEGs did not show the lens model.** Some 7D in-camera JPEGs (e.g. portrait
+- ✅ **Fixed: some Canon JPEGs did not show the lens model.** Some in-camera JPEGs (e.g. portrait
   `IMG_0107.JPG`) store `LensModel` / `LensSpecification` / `BodySerialNumber` / `CameraOwnerName` /
   `ExposureMode` / `WhiteBalance` / `SceneCaptureType` / `CustomRendered` / tone tags in **IFD0** instead of the Exif
   IFD; `ExifReader` only searched the Exif IFD, so the lens line (under the camera name and in the 器材 section),
   body serial number and those shooting enums were blank. The reader now searches the Exif IFD first and falls back
   to IFD0 (RAW-only sensor-grid / Sony / BitsPerSample lookups stay Exif-IFD-only). Verified with the real
-  `IMG_0107.JPG` pair and 20 sampled 7D JPEGs (all show `EF24-105mm f/4L IS USM`); unit test builds an IFD0-lens TIFF.
+  `IMG_0107.JPG` pair and 20 sampled JPEGs (all show `EF24-105mm f/4L IS USM`); unit test builds an IFD0-lens TIFF.
 
 - ✅ **Top chips fixed to a 2 × 2 layout.** Row 1: `等效焦距` / `35mm equiv.` + `光圈` / `Aperture`; row 2: `快门` / `Shutter` + `ISO`. Exposure compensation is no longer shown as a chip (it stays in the Shooting section); missing values keep their cell as `—` so positions never shift. (v1.2.12) Chip values were enlarged to 19 px; the camera model is bold at the same size and the lens line uses that size too. (v1.2.13)
 - ✅ **Top focal-length chip now shows the 35 mm equivalent.** The chips row displays `等效焦距` / `35mm equiv.`
   from `Focal35` (real focal length stays in the Shooting section together with the 35 mm equivalent row). When a
-  camera does not write EXIF `FocalLengthIn35mmFormat` (Canon EOS 7D, APS-C 1.6×), `ExifReader` derives the
+  camera does not write EXIF `FocalLengthIn35mmFormat` (e.g. an APS-C 1.6× body), `ExifReader` derives the
   equivalent from `FocalPlaneXResolution` + `FocalPlaneResolutionUnit` + EXIF image size (24 mm → 38 mm,
-  28 mm → 44 mm; R6 Mark III full frame 24 mm → 24 mm; A7 V uses the EXIF tag). Unit tests build focal-plane TIFFs. Confirmed in the Windows UI (v1.2.4).
+  28 mm → 44 mm; full-frame bodies 24 mm → 24 mm; Alpha 7 V uses the EXIF tag). Unit tests build focal-plane TIFFs. Confirmed in the Windows UI (v1.2.4).
 
 - ✅ **Lens specification formatting and raw bit depth from TIFF SubIFDs (Apple ProRAW DNG).**
   `LensSpecification` (0xA432, four RATIONALs) is now formatted readably instead of MetadataExtractor's raw
-  fractions — iPhone 17 Pro Max DNG: `2.22-16.89mm f/1.78-2.8` (was `1551800/699009-1081/64mm f/1.8-2.8`);
-  equal min/max collapse (`70mm f/4`), aperture 0 is omitted (`24-105mm` for the 7D). New `TiffSubIfdReader` parses
+  fractions — iPhone ProRAW DNG: `2.22-16.89mm f/1.78-2.8` (was `1551800/699009-1081/64mm f/1.8-2.8`);
+  equal min/max collapse (`70mm f/4`), aperture 0 is omitted (`24-105mm`). New `TiffSubIfdReader` parses
   TIFF SubIFDs via tag 0x014A and reads `BitsPerSample` of the CFA / LinearRaw SubIFD, so the RAW bit depth is the
   sensor's instead of IFD0's 8-bit preview: iPhone ProRAW DNG now reports `10-bit` / `位深 10 bit` (previously
-  `8-bit`), Sony A7 V ARW stays 14-bit. Note: Sony A7 V ARW/JPG EXIF carries only `BodySerialNumber` (0xA431) and
-  no `LensSerialNumber` (0xA435), so the panel correctly omits the lens serial number for those files (R6 Mark III
-  CR3 does store it and it is shown). 5 new unit tests (201 total).
+  `8-bit`), Sony Alpha 7 V ARW stays 14-bit. Note: Sony Alpha 7 V ARW/JPG EXIF carries only `BodySerialNumber` (0xA431) and
+  no `LensSerialNumber` (0xA435), so the panel correctly omits the lens serial number for those files (some other
+  bodies store it and it is shown). 5 new unit tests (201 total).
 
 ## P1 — Viewer zoom shortcuts and remembered panel — implemented in the next build
 
@@ -176,7 +176,7 @@ monopolise the CPU.
 - ✅ Cancellation: `PreviewPipeline.Build(path, language, CancellationToken)` checks the token between decoding
   stages; QuickLook's fast file switching cancels stale work and the plugin discards stale results before touching
   the UI. Cancellation has a unit test.
-- ⬜ Measure on Windows: total time, CPU and memory for 33 MP A7M5 ARW, 61 MP ARW, 200 MP linear DNG and CR3 HEVC;
+- ⬜ Measure on Windows: total time, CPU and memory for 33 MP Alpha 7 V ARW, 61 MP ARW, 200 MP linear DNG and CR3 HEVC;
   tune worker counts (e.g. `de265_set_limit_TID` / fewer linear-DNG workers on low-core laptops) based on the data.
 - ⬜ Verify the background frozen-bitmap path in the real QuickLook WPF host (no cross-thread exceptions) and that
   the window stays interactive while a large image decodes.
@@ -246,5 +246,5 @@ monopolise the CPU.
 
 ## Non-goals
 
-- Editing, developing, exporting or batch conversion — this is a Quick Look preview + EXIF viewer only.
+- Editing, developing, exporting or batch conversion — this is a Quick Look preview + EXIF viewer only (the one write is saving a star rating to an XMP sidecar).
 - Replacing QuickLook's built-in plugins for non-photo formats.

@@ -10,25 +10,25 @@
 - ⬜ 在 Windows 10/11 x64 + QuickLook 4.6.0 上安装 v1.2.13 `.qlplugin`，完整跑一遍 T1 冒烟清单（[测试计划 §3](TESTING.zh-CN.md#3-t1--windows-冒烟测试第一优先级必须通过)）。
 - ⬜ 验证 WPF 面板渲染（字体、深色配色、滚动、切换按钮、`I` 快捷键），修复与设计不符的地方——目前界面只在 macOS 上编译检查过。
 - ⬜ 验证 Windows 原生 DLL 路径：LibRaw 缩略图/半尺寸解码（CR3/ORF/RW2 样片）、libheif 的 HEIC/AVIF 解码与 libde265 的 CR3 HEVC 解码；确认缺少 VC++ 2015–2022 x64 运行库时的提示信息。
-- ⬜ 截取真实 Windows 截图（中文 + 英文界面、A7M5 ARW + EXIF 面板）补充到两个 README。
+- ⬜ 截取真实 Windows 截图（中文 + 英文界面、Alpha 7 V ARW + EXIF 面板）补充到两个 README。
 
 ### Windows 实机测试发现（2026-12-21，v1.2.0）
 
-- ✅ Sony A7 V（ILCE-7M5）ARW、iPhone 17 Pro Max HEIC、Nikon Z5 NEF 在 Windows 上预览与 EXIF 面板均正常。
-- ✅ **已修复：Canon EOS R6 Mark III 的 CR3 打不开。** 问题出现在一批 R6 Mark III 的 CR3（32.3 MP，传感器 6960 × 4640，约 41 MB，方向 8）。CRX 容器的 `PRVW` 盒里是普通 JPEG（1620 × 1080，`FF D8 … FF D9`，735,965 字节）而不是 HEVC，导致 `EmbeddedPreviewExtractor`（只支持 TIFF / RAF）返回 null、`Cr3HevcPreview` 找不到 `hvcC`、LibRaw 0.21.1 不认识该机身、WIC 回退也解不了 CR3。现在 `EmbeddedPreviewExtractor` 会解析 CRX 的 `PRVW` 盒（前 4 MiB；宽/高/长度字段；payload 以 JPEG 开头）并取最大的 JPEG 预览——任意带 JPEG 预览的 CR3 都能用，不依赖 LibRaw 是否认识新机身；HEVC（`hvcC`）payload 的 `PRVW` 盒仍交给 `Cr3HevcPreview`。单元测试构造合成 CRX 文件（JPEG 预览、HEVC payload、截断盒、两个 PRVW 盒、管线路由）；用真实 R6 Mark III 样片经 CLI 验证（`CR3 PRVW · 1620 × 1080 · 预览尺寸`，应用方向 8），并用旧款 CR3 样片回归；待用下一个版本在 Windows 界面中确认。
-- ✅ **已解决：Canon CR2 在 Windows 上预览很暗。** 问题出现在 2016 年文件夹里的 Canon EOS 7D CR2（如 `IMG_0069.CR2`；该文件夹 162 个 CR2 结构相同；在 macOS 上 IFD0 全尺寸预览 5184 × 3456、2,590,969 字节、平均亮度 ≈ 139/255，提取正常）。未改动 CR2 相关代码——在 Windows 上装 v1.2.1 后已恢复正常。若再次出现，先看左下角来源徽标（`相机内嵌 JPEG · TIFF JPEG Strip · 5184 × 3456 · 全尺寸` 还是 `LibRaw …` / `系统 WIC / RAW 扩展（回退）`）确认 Windows 实际走的路径。
+- ✅ Sony Alpha 7 V（ILCE-7M5）ARW、iPhone HEIC、Nikon NEF 在 Windows 上预览与 EXIF 面板均正常。
+- ✅ **已修复：部分 Canon CR3 打不开。** 问题出现在一批 CR3（32.3 MP，传感器 6960 × 4640，约 41 MB，方向 8）。CRX 容器的 `PRVW` 盒里是普通 JPEG（1620 × 1080，`FF D8 … FF D9`，735,965 字节）而不是 HEVC，导致 `EmbeddedPreviewExtractor`（只支持 TIFF / RAF）返回 null、`Cr3HevcPreview` 找不到 `hvcC`、LibRaw 0.21.1 不认识该机身、WIC 回退也解不了 CR3。现在 `EmbeddedPreviewExtractor` 会解析 CRX 的 `PRVW` 盒（前 4 MiB；宽/高/长度字段；payload 以 JPEG 开头）并取最大的 JPEG 预览——任意带 JPEG 预览的 CR3 都能用，不依赖 LibRaw 是否认识新机身；HEVC（`hvcC`）payload 的 `PRVW` 盒仍交给 `Cr3HevcPreview`。单元测试构造合成 CRX 文件（JPEG 预览、HEVC payload、截断盒、两个 PRVW 盒、管线路由）；用真实 CR3 样片经 CLI 验证（`CR3 PRVW · 1620 × 1080 · 预览尺寸`，应用方向 8），并用旧款 CR3 样片回归；待用下一个版本在 Windows 界面中确认。
+- ✅ **已解决：Canon CR2 在 Windows 上预览很暗。** 问题出现在 2016 年文件夹里的 Canon CR2（如 `IMG_0069.CR2`；该文件夹 162 个 CR2 结构相同；在 macOS 上 IFD0 全尺寸预览 5184 × 3456、2,590,969 字节、平均亮度 ≈ 139/255，提取正常）。未改动 CR2 相关代码——在 Windows 上装 v1.2.1 后已恢复正常。若再次出现，先看左下角来源徽标（`相机内嵌 JPEG · TIFF JPEG Strip · 5184 × 3456 · 全尺寸` 还是 `LibRaw …` / `系统 WIC / RAW 扩展（回退）`）确认 Windows 实际走的路径。
 - ✅ **已修复：中文 Windows + 中文 QuickLook 下插件界面显示英文。** `UiText.DetectLanguage()` 原先只检查 `CultureInfo.CurrentUICulture`（与 QuickLook 自身 `TranslationHelper` 读的是同一个值；v1.0.0 是纯中文，v1.1.0 起按 CurrentUICulture 切换）。现在统一走 `UiLanguageDetector`：CurrentUICulture → `CultureInfo.InstalledUICulture` → Win32 `GetUserDefaultUILanguage()`（主语言 0x04 = 中文；zh-CN / zh-SG → 简体中文，zh-TW / zh-HK / zh-MO → 繁體中文），保证中文显示语言一定出现中文。单元测试覆盖整条回退链；待用下一个版本在中文 Windows 实机上确认。
 - ✅ **新增繁体中文（繁體中文）界面。** zh-TW / zh-HK / zh-MO / zh-Hant* 显示语言不再当简体处理，改为显示繁體中文：新增 `UiLanguage.ChineseTraditional` 与 `ChineseTraditional.cs`（台湾/香港用词短语表，如 文件 → 檔案、信息 → 資訊、软件 → 軟體、扩展 → 擴充功能、插件 → 外掛程式，再加简体 → 繁体字符映射），在 `Localized.Pick` 内统一转换，界面、EXIF 标签、枚举值、徽标、错误提示全部覆盖；WPF 字体列表加入 Microsoft JhengHei 供繁体 Windows 使用；CLI 支持 `--lang zh-tw` / `zh-Hant`。单元测试覆盖代表性文案与语言检测。
 
 - ✅ **已修复：竖拍 JPEG 打开时窗口是横向、照片两侧出现黑边。** `PreviewSizing` 探测 WIC 头得到存储方向尺寸（如 7008 × 4672）却没考虑 EXIF Orientation，界面再把照片转正（方向 8/6）放进横向画布，于是两侧留黑边。现在尺寸探测会读取 JPEG APP1 的 Orientation（前 256 KiB），方向 5–8 时交换宽高；CR3 的 JPEG 预览（`PRVW` 盒里没有 TIFF 方向标签）用同样思路从容器读取 RAW 方向。RAW 文件原本就按 IFD0 方向得到竖版窗口。已用 56 张实拍文件验证头部探测（29 张方向 8、2 张方向 6、25 张横向）；待用下一个版本在 Windows 界面确认。
 
-- ✅ **已修复：Canon EOS 7D 的 JPEG 不显示镜头型号。** 部分 7D 机内 JPEG（如竖拍的 `IMG_0107.JPG`）把 `LensModel` / `LensSpecification` / `BodySerialNumber` / `CameraOwnerName` / `ExposureMode` / `WhiteBalance` / `SceneCaptureType` / `CustomRendered` 以及对比度等色调标签写在 **IFD0** 而不是 Exif IFD；`ExifReader` 只查 Exif IFD，导致镜头行（机身下方与「器材」段）、机身序列号以及这些拍摄枚举为空。现在解析先查 Exif IFD，找不到再回退到 IFD0（仅限 RAW 的传感器网格 / Sony / BitsPerSample 查找保持不变）。已用真实 `IMG_0107.JPG` 与抽查的 20 张 7D JPEG 验证（全部显示 `EF24-105mm f/4L IS USM`）；新增构造 IFD0 镜头 TIFF 的单元测试。
+- ✅ **已修复：部分 Canon JPEG 不显示镜头型号。** 部分机内 JPEG（如竖拍的 `IMG_0107.JPG`）把 `LensModel` / `LensSpecification` / `BodySerialNumber` / `CameraOwnerName` / `ExposureMode` / `WhiteBalance` / `SceneCaptureType` / `CustomRendered` 以及对比度等色调标签写在 **IFD0** 而不是 Exif IFD；`ExifReader` 只查 Exif IFD，导致镜头行（机身下方与「器材」段）、机身序列号以及这些拍摄枚举为空。现在解析先查 Exif IFD，找不到再回退到 IFD0（仅限 RAW 的传感器网格 / Sony / BitsPerSample 查找保持不变）。已用真实 `IMG_0107.JPG` 与抽查的 20 张 JPEG 验证（全部显示 `EF24-105mm f/4L IS USM`）；新增构造 IFD0 镜头 TIFF 的单元测试。
 
 - ✅ **顶部参数卡片固定为 2 × 2 布局。** 第一行：`等效焦距` + `光圈`；第二行：`快门` + `ISO`。不再显示曝光补偿卡片（仍保留在「拍摄参数」段）；缺失值显示 `—`，位置不跳动。（v1.2.12）卡片数值字号放大到 19；相机型号加粗并与此同字号，镜头行同字号。（v1.2.13）
-- ✅ **顶部焦距卡片改为显示等效 35mm 焦距。** 参数卡片显示 `等效焦距`（英文 `35mm equiv.`），取 `Focal35`；真实焦距仍保留在「拍摄参数」里的焦距与 35mm 等效焦距两行。相机没有写 EXIF `FocalLengthIn35mmFormat` 时（Canon EOS 7D，APS-C 1.6×），`ExifReader` 用 `FocalPlaneXResolution` + `FocalPlaneResolutionUnit` + EXIF 图像尺寸推算等效焦距（24 mm → 38 mm，28 mm → 44 mm；R6 Mark III 全画幅 24 mm → 24 mm；A7 V 直接读 EXIF 标签）。新增焦距平面 TIFF 单元测试。已在 Windows 界面确认（v1.2.4）。
+- ✅ **顶部焦距卡片改为显示等效 35mm 焦距。** 参数卡片显示 `等效焦距`（英文 `35mm equiv.`），取 `Focal35`；真实焦距仍保留在「拍摄参数」里的焦距与 35mm 等效焦距两行。相机没有写 EXIF `FocalLengthIn35mmFormat` 时（如 APS-C 1.6× 机身），`ExifReader` 用 `FocalPlaneXResolution` + `FocalPlaneResolutionUnit` + EXIF 图像尺寸推算等效焦距（24 mm → 38 mm，28 mm → 44 mm；全画幅 24 mm → 24 mm；Alpha 7 V 直接读 EXIF 标签）。新增焦距平面 TIFF 单元测试。已在 Windows 界面确认（v1.2.4）。
 
 - ✅ **镜头规格格式化与从 TIFF SubIFD 读取 RAW 位深（Apple ProRAW DNG）。**
-  `LensSpecification`（0xA432，四个 RATIONAL）改为可读格式，不再显示 MetadataExtractor 的原始分数——iPhone 17 Pro Max DNG：`2.22-16.89mm f/1.78-2.8`（原 `1551800/699009-1081/64mm f/1.8-2.8`）；最小=最大时合并（`70mm f/4`），光圈为 0 时省略（7D 显示 `24-105mm`）。新增 `TiffSubIfdReader`，通过标签 0x014A 解析 TIFF SubIFD，读取 CFA / LinearRaw SubIFD 的 `BitsPerSample`，RAW 位深取传感器数据而不是 IFD0 的 8-bit 预览：iPhone ProRAW DNG 现显示 `10-bit` / `位深 10 bit`（原 `8-bit`），Sony A7 V ARW 仍为 14-bit。备注：Sony A7 V 的 ARW/JPG EXIF 只有 `BodySerialNumber`（0xA431），没有 `LensSerialNumber`（0xA435），所以面板对这类文件不显示镜头序列号是正确的（R6 Mark III 的 CR3 存有该标签并正常显示）。新增 5 项单元测试（共 220 项）。
+  `LensSpecification`（0xA432，四个 RATIONAL）改为可读格式，不再显示 MetadataExtractor 的原始分数——iPhone ProRAW DNG：`2.22-16.89mm f/1.78-2.8`（原 `1551800/699009-1081/64mm f/1.8-2.8`）；最小=最大时合并（`70mm f/4`），光圈为 0 时省略（显示 `24-105mm`）。新增 `TiffSubIfdReader`，通过标签 0x014A 解析 TIFF SubIFD，读取 CFA / LinearRaw SubIFD 的 `BitsPerSample`，RAW 位深取传感器数据而不是 IFD0 的 8-bit 预览：iPhone ProRAW DNG 现显示 `10-bit` / `位深 10 bit`（原 `8-bit`），Sony Alpha 7 V ARW 仍为 14-bit。备注：Sony Alpha 7 V 的 ARW/JPG EXIF 只有 `BodySerialNumber`（0xA431），没有 `LensSerialNumber`（0xA435），所以面板对这类文件不显示镜头序列号是正确的（部分其他机身存有该标签并正常显示）。新增 5 项单元测试（共 220 项）。
 
 ## P1 — 查看器缩放快捷键与面板状态记忆 — 下一个版本已实现
 
@@ -86,7 +86,7 @@ lumen-raw 对 HDR PQ 拍摄的 CR3（如 EOS R5 Mark II）用 FFmpeg 解码内�
 - ✅ WPF 位图解码移出 UI 线程：`PhotoPreviewPanel.RenderBitmap`（BitmapImage / BitmapDecoder / TransformedBitmap，全部冻结）在插件的后台 Task 中运行；UI 线程只赋值 `Image.Source`。
 - ✅ 长边超过 3840 px 的 WIC 原图直接解码到 3840 px（BitmapImage 的 `DecodePixelWidth/Height`，对不接受该选项的解码器回退到 BitmapDecoder）。
 - ✅ 取消：`PreviewPipeline.Build(path, language, CancellationToken)` 在解码阶段之间检查令牌；QuickLook 快速切换文件时会取消过期任务，插件在触碰 UI 前丢弃过期结果。取消逻辑有单元测试。
-- ⬜ 在 Windows 上实测：33 MP A7M5 ARW、61 MP ARW、200 MP 线性 DNG、CR3 HEVC 的总耗时、CPU 与内存；据此调整线程数（例如 `de265_set_limit_TID`，低核心笔记本上减少线性 DNG 线程）。
+- ⬜ 在 Windows 上实测：33 MP Alpha 7 V ARW、61 MP ARW、200 MP 线性 DNG、CR3 HEVC 的总耗时、CPU 与内存；据此调整线程数（例如 `de265_set_limit_TID`，低核心笔记本上减少线性 DNG 线程）。
 - ⬜ 在真实 QuickLook WPF 宿主中验证后台冻结位图路径（无跨线程异常），并确认大图解码期间窗口仍可交互。
 - ⬜ 考虑按当前显示器分辨率 / DPI 决定预览长边，而不是固定 3840 px。
 
@@ -121,5 +121,5 @@ lumen-raw 对 HDR PQ 拍摄的 CR3（如 EOS R5 Mark II）用 FFmpeg 解码内�
 
 ## 非目标
 
-- 编辑、显影、导出、批量转换——本插件只做 Quick Look 预览 + EXIF 查看。
+- 编辑、显影、导出、批量转换——本插件只做 Quick Look 预览 + EXIF 查看（唯一的写入是把星级评分保存到 XMP 附件）。
 - 替代 QuickLook 自带插件处理非照片格式。

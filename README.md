@@ -2,7 +2,7 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-A photo preview plugin for [QuickLook](https://github.com/QL-Win/QuickLook) on Windows: **press Space to preview a photo — including camera RAW files — and read its complete EXIF data in a side panel.** Sony A7 V / A7M5 (ILCE-7M5, ARW) is the first-priority camera.
+A photo preview plugin for [QuickLook](https://github.com/QL-Win/QuickLook) on Windows: **press Space to preview a photo — including camera RAW files — and read its complete EXIF data in a side panel.**
 
 [![Release](https://img.shields.io/github/v/release/Chenghao999/quicklook-photo-exif-preview)](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -17,31 +17,35 @@ A photo preview plugin for [QuickLook](https://github.com/QL-Win/QuickLook) on W
 
 ## About the author
 
-I am a photography enthusiast. My main camera is the **Sony A7M5**; I have previously shot with the **Sony α7 II (A7M2)**, the **Canon EOS R6 Mark III** and the **Canon EOS 7D**.
+I am a photography enthusiast, and my camera is the **Sony Alpha 7 V (ILCE-7M5)** — the body I shoot with every day. Because of that, the Alpha 7 V is the one camera model I can guarantee works 100%: every release is tested against real Alpha 7 V ARW files, and the full shooting workflow — preview, panel, rating, caching, flipping through a folder — is something I use myself.
 
-Windows and QuickLook do not natively support camera RAW preview, and checking a photo's shooting information one photo at a time is a chore — you either open an editing app or dig through the file properties in Explorer. QuickLook's built-in Image Viewer only draws the picture as well: shutter speed, aperture, ISO and lens are nowhere to be seen, and ARW files from new bodies like the A7M5 are not handled well (small thumbnail, wrong picture size, or the file does not open at all).
+My own need is simple: browse photos in Explorer, tap Space and look at them quickly. Windows and QuickLook do not natively support camera RAW preview, and checking a photo's shooting information one photo at a time is a chore — you either open an editing app or dig through the file properties in Explorer. QuickLook's built-in Image Viewer only draws the picture as well: shutter speed, aperture, ISO and lens are nowhere to be seen, and ARW files from new bodies like the Alpha 7 V are not handled well (small thumbnail, wrong picture size, or the file does not open at all). None of this fits the "press Space and take a quick look" habit.
 
-So I built this plugin: **press Space to preview a photo or camera RAW file, with the key shooting parameters and the complete EXIF data in a panel on the right** — everything you need without leaving Explorer or opening an editor. Because I shoot with an A7M5, Sony ARW comes first; other brands are supported along the same pipeline (see [Supported formats](#supported-formats)).
+So I built this plugin for that exact habit: **press Space to preview a photo or camera RAW file, with the key shooting parameters and the complete EXIF data in a panel on the right** — everything you need without leaving Explorer or opening an editor. Besides the image itself, the panel lets you check at a glance:
 
-**Contributions are very welcome!** If you can share more photo samples (RAW / HEIC / JPEG from other cameras and brands), help extend the plugin to more formats, suggest ways to make it more useful, or join in to improve it together — please open an issue or a pull request. More photography enthusiasts are always welcome!
+- **Key parameters**: 35 mm equivalent focal length + aperture, shutter speed + ISO (fixed 2 × 2 cards at the top);
+- **Shooting**: exposure compensation, exposure program / mode, metering mode, flash, white balance, focal length, max aperture, contrast / saturation / sharpness, and more;
+- **Gear**: camera, lens, lens specification, lens / body serial number;
+- **Image & file**: dimensions, bit depth, RAW compression type, colour space, orientation, firmware, file format and size;
+- **Time, location and credits**: date taken / digitized / modified and time zone; GPS latitude, longitude and altitude when present; author, copyright, description and user comment;
+- **Star rating**: XMP `xmp:Rating` from a Lightroom-style `.xmp` sidecar or XMP embedded in the file — shown in the panel and the photo's corner, and editable with `Ctrl` + `0`–`5` or a click on a star; changes are saved to the `.xmp` sidecar;
+- **All EXIF tags**: an expandable dump of every tag the file contains.
+
+Sony ARW and RAW files from other brands all go through the same preview pipeline (see [Supported formats](#supported-formats)). I made this plugin for myself first, and I hope it helps everyone who shares the same need — quick, no-fuss photo preview and shooting-info checks right inside QuickLook.
+
+**Contributions are very welcome!** If you share the same need, you can help by sharing photo samples (RAW / HEIC / JPEG from other cameras and brands), extending the plugin to more formats, suggesting ways to make it more useful, or joining in to improve it together — please open an issue or a pull request. More photography enthusiasts are always welcome!
 
 ## Features
 
-- **Space to preview + EXIF panel**: JPEG, PNG, TIFF, BMP, GIF, WebP, HEIC, HEIF, AVIF, and camera RAW from Sony, Canon, Nikon, Fujifilm, Panasonic, Olympus/OM System, Pentax, Samsung, Leica, Hasselblad, Phase One/Leaf/Mamiya, Epson, Minolta, Kodak and DNG.
-- **Sony A7M5 (ILCE-7M5) first**:
-  - A7M5 ARW files are **14-bit** and use newer compression modes such as *Lossless Compressed RAW 2* and *Compressed RAW 2* (ARW 6.0) that older LibRaw builds do not know.
-  - The plugin reads the ARW's TIFF IFD chain directly and uses the camera's **full-size embedded JPEG (`JpgFromRaw`, 7008 × 4672)** as the preview — instant, no sensor demosaic wait, no 7168×5120 block-grid black borders, and it works for the lossy *Compressed RAW 2* files that LibRaw cannot open at all.
-  - The panel shows the bit depth (14 bit) and Sony's RAW compression type (e.g. `Sony Lossless Compressed RAW 2`).
-- **Key parameters at a glance**: fixed 2 × 2 chips: 35 mm equivalent focal length + Aperture on the first row, Shutter + ISO on the second, followed by grouped details: Shooting, Gear, Image & file, Time, Location (when GPS is present), Author & copyright, and an expandable **All EXIF tags** dump.
-- **Star ratings from XMP**: reads `xmp:Rating` (0–5) from a Lightroom-style `.xmp` sidecar next to the photo or from XMP embedded in the file (JPEG / DNG / CR3 / ARW) and shows ★★★☆☆ in the EXIF panel.
-- **Automatic orientation**: full EXIF Orientation 1–8 (rotations and mirrors), combining the embedded JPEG's own orientation with the RAW's orientation using the same rules as lumen-raw.
-- **HEIF/HEIC/AVIF without Store codecs**: a bundled libheif (libde265 + dav1d) decodes them; if that is unavailable the plugin falls back to Windows WIC.
-- **16-bit linear RGB DNG**: exported linear DNGs such as LUMEN RAW's output are decoded by a built-in reader (linear → sRGB transfer curve, `ColorMatrix1` wider-gamut primaries → sRGB) — the same maths as lumen-raw's `dng.py`.
-- **English, Simplified Chinese and Traditional Chinese UI**: the plugin follows the Windows display language — `zh-CN` / `zh-SG` / `zh-Hans*` systems get 简体中文, `zh-TW` / `zh-HK` / `zh-MO` / `zh-Hant*` systems get 繁體中文, everything else gets English (EXIF panel labels, enumerated values and messages included).
-- **CR3 HEVC (HDR PQ) previews**: Canon CR3 files shot with HDR PQ (e.g. EOS R5 Mark II) embed an HEVC stream instead of a JPEG. The plugin extracts the HEVC payload (`PRVW` / `THMB` boxes), decodes it with the bundled `libde265` and tonemaps BT.2020 PQ → SDR with the same maths as lumen-raw.
-- **Caching and prefetch**: recently viewed photos stay in a process-wide LRU cache (EXIF metadata + embedded JPEG bytes, no practical limit — 2 GB safety cap) plus a persistent disk cache (20 GB safety cap in `%LocalAppData%\pooi.moe\QuickLook\PhotoExifPreviewCache`) and recent decoded bitmaps (4 GB safety cap); the two next and two previous photos of the folder (Explorer-style natural name order) are prefetched in the background, so flipping back or stepping with the arrow keys is instant.
-- **Multi-core and large-image performance**: HEVC previews decode on libde265 worker threads (up to 4); 16-bit linear DNG rows decode in parallel across CPU cores; WPF bitmap decoding runs on a background thread and only a frozen bitmap reaches the UI; very large originals are decoded straight to a 3840 px preview size; flipping through files quickly cancels stale work so it never competes for CPU.
-- **Small conveniences**: press `I` (or click the top-right button) to hide/show the EXIF panel — the state is remembered; press `1` to toggle 100% zoom, hold Ctrl + mouse wheel (or Ctrl + `+` / `-`) to zoom in/out, drag or scroll to pan when zoomed (a badge shows the zoom percentage); click 置顶 / Pin on top to keep the window always on top (remembered); the panel scrolls; the window adapts to the photo's aspect ratio; the bottom-left badge shows the preview source and timing.
+- **One-key preview**: Press Space on a photo in Explorer to preview it instantly — JPEG, PNG, TIFF, BMP, GIF, WebP, HEIC/HEIF, AVIF, and camera RAW from Sony, Canon, Nikon, Fujifilm, Panasonic, Olympus/OM System, Pentax, Samsung, Leica, Hasselblad, Phase One/Leaf/Mamiya, Epson, Minolta, Kodak and DNG.
+- **Full EXIF panel**: A side panel shows the key parameters first (35 mm equivalent focal length, aperture, shutter speed, ISO), then grouped sections for shooting settings, gear, image & file, time, GPS location, author & copyright, and every EXIF tag.
+- **Star rating — view and edit**: Shows the photo's XMP star rating (0–5) from a Lightroom-style `.xmp` sidecar or XMP embedded in the file in the panel and the photo's top-left corner; press `Ctrl` + `0`–`5` or click a star to set it and the rating is saved to the `.xmp` sidecar next to the photo (the photo itself is never modified).
+- **Sony Alpha 7 V (ILCE-7M5) ARW**: Reads the camera's full-size embedded JPEG (7008 × 4672) directly from the ARW container, so 14-bit *Lossless Compressed RAW 2* and *Compressed RAW 2* files open instantly without waiting for sensor decoding or a LibRaw update.
+- **Broad RAW support**: Other cameras go through the same layered pipeline — embedded JPEG first, then LibRaw, then Windows WIC — including Canon CR3 JPEG/HEVC (HDR PQ) previews and 16-bit linear DNG exports.
+- **Correct orientation and no extra codecs**: Applies full EXIF Orientation 1–8 (rotations and mirrors), and decodes HEIC/HEIF/AVIF with a bundled libheif, falling back to Windows codecs.
+- **Fast flipping**: Recently viewed photos, decoded bitmaps and a disk cache are kept, and the two previous / two next photos in the folder are prefetched in the background, so arrow-key browsing feels instant.
+- **Handy controls**: Press `I` to hide or show the panel, `1` or Ctrl + mouse wheel to zoom, drag to pan when zoomed, and pin the window on top so it stays in front while you work.
+- **Three languages**: The interface follows the Windows display language in English, 简体中文 and 繁體中文.
 
 ## Supported formats
 
@@ -64,8 +68,8 @@ The orientation rules mirror lumen-raw's `thumb_flip` / `already_upright`: the e
 
 | Brand | Extensions | Preview source | Verification / notes |
 | --- | --- | --- | --- |
-| **Sony** | `.arw` `.sr2` `.srf` | Embedded JPEG (JpgFromRaw / PreviewImage) → LibRaw → WIC | ✅ **A7M5 / ILCE-7M5 verified** on real files: 14-bit, `Sony Lossless Compressed RAW 2`, JpgFromRaw 7008 × 4672. Lossy `Compressed RAW 2` (ARW 6.0) uses the same full-size embedded JPEG path (no LibRaw needed). Other Sony bodies follow the same path. |
-| **Canon** | `.cr2` `.cr3` `.crw` | CR2: JPEG strip in IFD0 → LibRaw. CR3: HEVC preview (when present) via libde265; otherwise LibRaw thumbnail → half-size sensor decode. CRW: LibRaw | ✅ CR2 verified on a real EOS 7D file (5184 × 3456, Orientation 6). ✅ CR3 HEVC HDR-PQ preview decode implemented (box parser + libde265 + PQ→SDR covered by unit tests); still needs verification with a real R5 Mark II HDR CR3 sample. |
+| **Sony** | `.arw` `.sr2` `.srf` | Embedded JPEG (JpgFromRaw / PreviewImage) → LibRaw → WIC | ✅ **Alpha 7 V / ILCE-7M5 verified** on real files: 14-bit, `Sony Lossless Compressed RAW 2`, JpgFromRaw 7008 × 4672. Lossy `Compressed RAW 2` (ARW 6.0) uses the same full-size embedded JPEG path (no LibRaw needed). Other Sony bodies follow the same path. |
+| **Canon** | `.cr2` `.cr3` `.crw` | CR2: JPEG strip in IFD0 → LibRaw. CR3: HEVC preview (when present) via libde265; otherwise LibRaw thumbnail → half-size sensor decode. CRW: LibRaw | ✅ CR2 verified on a real CR2 file (5184 × 3456, Orientation 6). ✅ CR3 HEVC HDR-PQ preview decode implemented (box parser + libde265 + PQ→SDR covered by unit tests); still needs verification with a real HDR-PQ CR3 sample. |
 | **Nikon** | `.nef` `.nrw` | Embedded JPEG → LibRaw → WIC | High Efficiency / High Efficiency★ NEFs (Z 8, Z 9, Z 50 II, Z 5 II) open from the full-size embedded JPEG even though LibRaw cannot decode their sensor data (same fallback as lumen-raw). |
 | **Fujifilm** | `.raf` | RAF header embedded JPEG → LibRaw | X-Trans models use the same embedded JPEG path. |
 | **Panasonic** | `.rw2` `.raw` | LibRaw thumbnail → half-size sensor decode → WIC | Previews are stored in Panasonic maker notes, so LibRaw handles them. |
@@ -80,7 +84,7 @@ The orientation rules mirror lumen-raw's `thumb_flip` / `already_upright`: the e
 | **Kodak** | `.dcr` `.kdc` | Embedded JPEG → LibRaw → WIC | |
 | **DNG** (Adobe, Apple, phone makers, LUMEN RAW, …) | `.dng` | Embedded JPEG → 16-bit linear RGB DNG reader → LibRaw → WIC | ✅ Real iPhone DNG verified (4032 × 3024, Orientation 6). ✅ 16-bit linear DNG (LUMEN RAW export layout, incl. `ColorMatrix1` wide-gamut conversion) covered by unit tests. |
 
-> Only Sony ARW (A7M5), Canon CR2 and DNG were verified against real camera files. The other brands use the same
+> Only Sony ARW (Alpha 7 V), Canon CR2 and DNG were verified against real camera files. The other brands use the same
 > extension set as lumen-raw and rely on the generic TIFF-preview / LibRaw paths; if a specific model misbehaves,
 > please open an issue with the camera model, file extension and what you see.
 
@@ -108,7 +112,7 @@ The orientation rules mirror lumen-raw's `thumb_flip` / `already_upright`: the e
 | Area | lumen-raw | This plugin |
 | --- | --- | --- |
 | RAW extension set | ARW SR2 SRF, CRW CR2 CR3, NEF NRW, RAF, RW2, ORF, PEF, SRW, RWL, 3FR FFF, IIQ MOS MEF, ERF MRW, DCR KDC, DNG | **Same set** (plus `.raw`), routed identically |
-| Sony A7 V sizing / lossy Compressed RAW 2 | DefaultCropSize fix + embedded full-size JPEG fallback | Full-size `JpgFromRaw` embedded JPEG directly from the TIFF IFD chain (no LibRaw needed) |
+| Sony Alpha 7 V sizing / lossy Compressed RAW 2 | DefaultCropSize fix + embedded full-size JPEG fallback | Full-size `JpgFromRaw` embedded JPEG directly from the TIFF IFD chain (no LibRaw needed) |
 | Nikon High Efficiency NEF | Embedded full-size JPEG | Embedded JPEG layer (first choice for all RAW) |
 | 16-bit linear DNG (LUMEN exports) | `dng.py` (tifffile), linear → sRGB, ColorMatrix1 primaries | `LinearDngReader` (pure C#), same maths |
 | Canon CR3 HDR-PQ HEVC previews | Decoded with FFmpeg (OpenCV) and PQ → SDR | Decoded with the bundled libde265 (worker threads) and the same PQ → SDR maths; no FFmpeg needed. Awaiting a real HDR-PQ CR3 sample for verification |
@@ -133,7 +137,7 @@ More plugin UI languages are welcome — the strings are a small set of `Pick(zh
 | Non-photo files | Text/code, Markdown, CSV, PDF, Office documents, archives, fonts, video & audio, email, certificates, PE/ELF, 60+ community plugins… | Not touched (left to QuickLook's own plugins) |
 | Photo & RAW preview | Built-in Image Viewer (WIC / ImageMagick / Magick.NET — depends on its bundled LibRaw/exiv2), SVG, PSD, HDR, EXR, JPEG 2000, JXL, JXR, DICOM, APNG/animated GIF/WebP… | Takes over photo formats (priority 20 > ImageViewer 0): JPEG, PNG, TIFF, BMP, GIF, WebP, HEIC/HEIF, AVIF and camera RAW — with the embedded-camera-JPEG-first strategy and bundled libheif for HEIC/AVIF |
 | EXIF data | No dedicated EXIF panel (only used for orientation/thumbnail) | Full EXIF panel: key chips, grouped sections, GPS, maker notes, all tags |
-| New-camera RAW (Sony A7 V / A7M5) | Depends on the ImageViewer's bundled LibRaw version | Direct TIFF IFD `JpgFromRaw` extraction, 14-bit info, Sony RAW compression type, full-size preview for *Compressed RAW 2* |
+| New-camera RAW (Sony Alpha 7 V / ILCE-7M5) | Depends on the ImageViewer's bundled LibRaw version | Direct TIFF IFD `JpgFromRaw` extraction, 14-bit info, Sony RAW compression type, full-size preview for *Compressed RAW 2* |
 | 16-bit linear RGB DNG | — | Built-in `LinearDngReader` (LUMEN RAW exports and similar, with `ColorMatrix1` conversion) |
 | Languages | 29 UI languages | English + 简体中文 + 繁體中文 (follows the Windows display language) |
 
@@ -176,7 +180,7 @@ The RAW preview and metadata approach follows [hety0211/lumen-raw](https://githu
 
 - **QuickLook plugin model**: implements `QuickLook.Common.Plugin.IViewer` with `Priority = 20` (above the built-in ImageViewer at `0`, below PluginInstaller at `int.MaxValue`). `PluginManager` loads every `QuickLook.Plugin.*.dll` under `%AppData%\pooi.moe\QuickLook\QuickLook.Plugin\` recursively; a `.qlplugin` is a zip whose root contains `QuickLook.Plugin.Metadata.config` (`Namespace`, `Version`, `Description`). The UI is built entirely in C# (no XAML), so the net462 plugin cross-compiles on macOS/Linux with the .NET SDK.
 - **Routing** (`PhotoFormats`): extension allow-list plus magic-number sniffing for files without an extension or with HEIF/AVIF/CR3/RAF/ORF/RW2/WebP containers.
-- **Embedded JPEG extraction** (`EmbeddedPreviewExtractor`): walks the TIFF IFD chain (little/big endian, ORF/RW2 magic numbers), collects `JPEGInterchangeFormat/Length (0x0201/0x0202)` and JPEG-compressed strip entries `(0x0111/0x0117)`, reads the frame size from the JPEG SOF marker and keeps the largest candidate; RAF reads the offset/length at bytes 84/88. Where lumen-raw calls ExifTool when LibRaw cannot open a file (Sony *Compressed RAW 2* on the ILCE-7M5), this is a pure managed reader with no external dependency: extracting the A7M5 preview takes about 4 ms.
+- **Embedded JPEG extraction** (`EmbeddedPreviewExtractor`): walks the TIFF IFD chain (little/big endian, ORF/RW2 magic numbers), collects `JPEGInterchangeFormat/Length (0x0201/0x0202)` and JPEG-compressed strip entries `(0x0111/0x0117)`, reads the frame size from the JPEG SOF marker and keeps the largest candidate; RAF reads the offset/length at bytes 84/88. Where lumen-raw calls ExifTool when LibRaw cannot open a file (Sony *Compressed RAW 2* on the ILCE-7M5), this is a pure managed reader with no external dependency: extracting the Alpha 7 V preview takes about 4 ms.
 - **16-bit linear DNG** (`LinearDngReader`): reads uncompressed 16-bit RGB/LinearRaw DNG strips (Predictor 1/2), applies ColorMatrix1 primaries conversion when present and the sRGB transfer curve via a 64K LUT, and downsamples to a 3840 px long edge for preview — mirroring lumen-raw's `dng.py` / `to_srgb_primaries`.
 - **LibRaw** (`Sdcb.LibRaw` 0.21.1.7 + `Sdcb.LibRaw.runtime.win64`): native DLLs are preloaded from the plugin's `libraw\` folder (`libraw.dll`, renamed from `raw_r.dll` to match the P/Invoke name, plus `jpeg8.dll`, `lcms2.dll`, `zlib1.dll`); the plugin tries `ExportThumbnail` first and a half-size `DcrawProcess` decode second.
 - **HEIF/AVIF** (`HeifDecoder`): ~10 libheif C API P/Invokes against `libheif\libheif.dll` (from `FileOnQ.Imaging.Heif` 1.0.1 native files, with `libde265.dll` for HEVC and `dav1d.dll` for AV1, about 2 MB total), falling back to WIC.
@@ -250,16 +254,16 @@ libheif paths: `PHOTOEXIF_LIBRAW_DIR=...\libraw`, `PHOTOEXIF_LIBHEIF_DIR=...\lib
   CR3 HEVC box parsing, HEVC Y'CbCr → sRGB and PQ → SDR colour conversion (reference values from lumen-raw's maths),
   cancellation, libheif fallback).
 - Real-sample CLI verification:
-  - Sony A7M5 `A7V06409.ARW` (41 MB, 14-bit, Sony Lossless Compressed RAW 2) → `相机内嵌 JPEG · JpgFromRaw · 7008 × 4672 · 全尺寸`; EXIF `1/250 s · f/4 · ISO 100 · 200 mm · 0 EV · Sony ILCE-7M5 · FE 70-200mm F4 Macro G OSS II · 2026-11-29 16:48:57.865 (UTC+08:00)`;
-  - Canon EOS 7D `IMG_0170.CR2` → `TIFF JPEG Strip · 5184 × 3456 · 全尺寸 · 应用方向 6`;
-  - iPhone 17 Pro Max DNG → `TIFF JPEG Strip · 4032 × 3024 · 全尺寸 · 应用方向 6`;
+  - Sony Alpha 7 V `A7V06409.ARW` (41 MB, 14-bit, Sony Lossless Compressed RAW 2) → `相机内嵌 JPEG · JpgFromRaw · 7008 × 4672 · 全尺寸`; EXIF `1/250 s · f/4 · ISO 100 · 200 mm · 0 EV · Sony ILCE-7M5 · FE 70-200mm F4 Macro G OSS II · 2026-11-29 16:48:57.865 (UTC+08:00)`;
+  - Canon CR2 `IMG_0170.CR2` → `TIFF JPEG Strip · 5184 × 3456 · 全尺寸 · 应用方向 6`;
+  - iPhone ProRAW DNG → `TIFF JPEG Strip · 4032 × 3024 · 全尺寸 · 应用方向 6`;
   - in-camera JPEG and a HEIC (EXIF read).
 - **Not exercised on macOS**: the WPF interface and the Windows native paths (LibRaw / libheif), which need a Windows machine — see the checklist below.
 
 ## Windows verification checklist
 
 1. Double-click `QuickLook.Plugin.PhotoExifPreview-1.2.13.qlplugin` → install in the QuickLook panel → quit and restart QuickLook.
-2. Select an A7M5 **ARW** and press Space:
+2. Select an Alpha 7 V **ARW** and press Space:
    - upright, full 3:2 frame, no black borders or crop offset;
    - bottom-left badge: `相机内嵌 JPEG · JpgFromRaw · 7008 × 4672 · 全尺寸 · 14-bit · Sony Lossless Compressed RAW 2`;
    - right panel shows the Shutter / Aperture / ISO / Focal / Exposure compensation chips, `Sony ILCE-7M5`, the lens and time; **All EXIF tags** expands the full list.

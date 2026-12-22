@@ -2,7 +2,7 @@
 
 [English](README.md) | **简体中文**
 
-一款给 Windows [QuickLook](https://github.com/QL-Win/QuickLook) 用的照片预览插件：**按空格就能看照片（包括各品牌 RAW），并在右侧面板完整展示 EXIF 拍摄信息。** 优先适配 Sony A7M5（ILCE-7M5 / ARW）。
+一款给 Windows [QuickLook](https://github.com/QL-Win/QuickLook) 用的照片预览插件：**按空格就能看照片（包括各品牌 RAW），并在右侧面板完整展示 EXIF 拍摄信息。** Sony Alpha 7 V（ILCE-7M5）ARW 已用真实样片验证。
 
 [![Release](https://img.shields.io/github/v/release/Chenghao999/quicklook-photo-exif-preview)](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -17,31 +17,35 @@
 
 ## 作者的话
 
-我是一个摄影爱好者。主力机是 **Sony A7M5**，之前也用过 **Sony α7 II（A7M2）**、**Canon EOS R6 Mark III** 和 **Canon EOS 7D**。
+我是一个摄影爱好者，现在用的相机是 **Sony Alpha 7 V（ILCE-7M5）**。因为我每天都在用它拍、也在用它测，所以它的 ARW 是我能保证 100% 没问题的：每个版本都拿真实的 Alpha 7 V 文件实测，预览、信息面板、评星、缓存、整文件夹翻看这一整套流程我自己都在用。
 
-Windows 和 QuickLook 本身并不支持相机 RAW 的预览；平时选片时想看一眼快门、光圈、ISO、镜头这些拍摄信息也很麻烦——要么打开修图软件，要么去翻资源管理器属性。QuickLook 自带的 Image Viewer 也只是把图画出来，看不到拍摄参数，对 A7M5 这种新机身的 ARW 支持也不够理想：缩略图偏小、画面尺寸不对，或者干脆打不开。很多 RAW 格式它并不支持，这也是我做这个插件的原因。
+我的需求其实很简单：在资源管理器里翻照片，按一下空格就能快速看一眼。Windows 和 QuickLook 本身并不支持相机 RAW 的预览；平时想看一眼快门、光圈、ISO、镜头这些拍摄信息也很麻烦——要么打开修图软件，要么去翻文件属性。QuickLook 自带的 Image Viewer 也只是把图画出来，看不到拍摄参数，对 Alpha 7 V 这种新机身的 ARW 支持也不够理想：缩略图偏小、画面尺寸不对，或者干脆打不开。这些都不符合「按空格、快速扫一眼」的习惯。
 
-所以我做了这个插件：**按空格就能预览照片和各种相机 RAW，右侧面板同时展示关键拍摄参数和完整 EXIF 信息**，不用离开资源管理器，也不用为了查一个参数再去开修图软件。因为我自己用 A7M5，所以 Sony ARW 是第一优先级；其余品牌沿用同一套管线支持（见[支持的格式](#支持的格式)）。
+所以我做了这个插件：**按空格就能预览照片和各种相机 RAW，右侧面板同时展示关键拍摄参数和完整 EXIF 信息**，不用离开资源管理器，也不用为了查一个参数再去开修图软件。除了图片本身，面板里还能直接查看：
 
-**欢迎大家一起来完善这个插件！** 欢迎提供更多图片样本（其他机型、其他品牌的 RAW / HEIC / JPEG 都可以），协助扩展更多格式、提升软件的实用性，提出更好的建议，或者直接参与进来，一起把它做得更好——欢迎更多摄影爱好者加入！
+- **关键参数**：等效 35mm 焦距 + 光圈，快门 + ISO（顶部固定的 2 × 2 参数卡片）；
+- **拍摄参数**：曝光补偿、曝光程序 / 曝光模式、测光模式、闪光灯、白平衡、焦距、最大光圈、对比度 / 饱和度 / 锐度等；
+- **器材**：相机、镜头、镜头规格、镜头 / 机身序列号；
+- **图像与文件**：图像尺寸、位深、RAW 压缩格式、色彩空间、方向、固件版本、文件格式与大小；
+- **时间、位置与署名**：拍摄 / 数字化 / 修改时间与时区；有 GPS 时显示经纬度与海拔；作者、版权、图像描述与用户注释；
+- **星级评分**：来自 XMP 的 `xmp:Rating`（Lightroom 风格的 `.xmp` 附件或文件内嵌 XMP），显示在面板和照片左上角，可按 `Ctrl` + `0`–`5` 或点击星星修改，改动保存到 `.xmp` 附件；
+- **全部 EXIF 标签**：可展开查看文件里的每一个标签。
+
+Sony ARW 和其他品牌的 RAW 走同一套预览管线（见[支持的格式](#支持的格式)）。这个插件首先是为我自己做的，也希望它能帮到有同样需求的人——就在 QuickLook 里快速预览、顺手把拍摄信息看全。
+
+**非常欢迎一起来完善它！** 如果你也有同样的需求，欢迎提供更多图片样本（其他机型、其他品牌的 RAW / HEIC / JPEG 都可以），协助扩展更多格式，提出更好的建议，或者直接参与进来，一起把它做得更好——欢迎更多摄影爱好者加入！
 
 ## 功能特性
 
-- **按空格预览 + EXIF 面板**：支持 JPEG、PNG、TIFF、BMP、GIF、WebP、HEIC、HEIF、AVIF，以及 Sony、Canon、Nikon、Fujifilm、Panasonic、Olympus/OM System、Pentax、Samsung、Leica、Hasselblad、Phase One/Leaf/Mamiya、Epson、Minolta、Kodak 的 RAW 和 DNG。
-- **Sony A7M5（ILCE-7M5）优先**：
-  - A7M5 的 ARW 是 **14-bit**，并使用 *Lossless Compressed RAW 2*、*Compressed RAW 2*（ARW 6.0）等旧版 LibRaw 不认识的新压缩格式；
-  - 插件直接解析 ARW 的 TIFF IFD 链，用相机写入的**全尺寸内嵌 JPEG（`JpgFromRaw`，7008 × 4672）**作为预览——秒开，不用等传感器解码，不会出现 7168×5120 的块网格黑边，对 LibRaw 完全打不开的有损 *Compressed RAW 2* 同样有效；
-  - 面板显示位深（14 bit）与 Sony 的 RAW 压缩类型（如 `Sony Lossless Compressed RAW 2`）。
-- **拍摄参数一屏可见**：顶部「参数卡片」固定为 2 × 2：第一行 等效焦距（35mm 等效）+ 光圈，第二行 快门 + ISO，下面按分组列出：拍摄参数、器材、图像与文件、时间、位置（有 GPS 时）、作者与版权，以及可展开的「全部 EXIF 标签」。
-- **读取 XMP 星级评分**：从照片旁的 `.xmp` 附件（Lightroom 风格）或文件内嵌 XMP（JPEG / DNG / CR3 / ARW）读取 `xmp:Rating`（0–5），在 EXIF 面板里以 ★★★☆☆ 显示。
-- **自动纠正方向**：完整支持 EXIF Orientation 1–8（含旋转与镜像），按 lumen-raw 的同款规则合并「内嵌 JPEG 自带方向」与「RAW 自身方向」。
-- **HEIF/HEIC/AVIF 不依赖商店扩展**：内置 libheif（libde265 + dav1d）；不可用时回退 Windows WIC。
-- **16-bit 线性 RGB DNG**：LUMEN RAW 导出的线性 DNG 等文件由内置读取器解码（线性 → sRGB 传递曲线、`ColorMatrix1` 宽色域 → sRGB），数学与 lumen-raw 的 `dng.py` 一致。
-- **简体中文 / 繁體中文 / English 三语界面**：插件跟随 Windows 显示语言——`zh-CN` / `zh-SG` / `zh-Hans*` 显示简体中文，`zh-TW` / `zh-HK` / `zh-MO` / `zh-Hant*` 显示繁體中文，其他语言显示 English（EXIF 面板标签、枚举值、提示信息均已三语化）。
-- **CR3 HEVC（HDR PQ）预览**：以 HDR PQ 拍摄的 Canon CR3（如 EOS R5 Mark II）内嵌的是 HEVC 码流而不是 JPEG。插件解析 `PRVW` / `THMB` 盒中的 HEVC 负载，用随包的 `libde265` 解码，并按与 lumen-raw 相同的数学做 BT.2020 PQ → SDR 色调映射。
-- **缓存与预取**：最近看过的照片留在进程级 LRU 缓存中（EXIF 元数据 + 内嵌 JPEG 字节，实际上不设上限，2 GB 安全上限），另有持久化磁盘缓存（20 GB 安全上限，位于 `%LocalAppData%\pooi.moe\QuickLook\PhotoExifPreviewCache`）和最近若干张解码位图（4 GB 安全上限）；同文件夹的**后 2 张、前 2 张**（按资源管理器名称自然排序）会在后台预取，来回翻看或方向键连续浏览几乎瞬时。
-- **多核调度与大图性能**：HEVC 预览使用 libde265 工作线程（最多 4 个）解码；16-bit 线性 DNG 按行分区多核并行解码；WPF 位图解码放在后台线程，只把冻结后的位图交给界面；超大原图直接按 3840 px 预览尺寸解码；快速翻页切换文件时会取消过期任务，不与新预览争抢 CPU。
-- **顺手的小交互**：按 `I`（或点击右上角按钮）隐藏/显示 EXIF 面板，状态会被记住；按 `1` 切换 100% 显示，按住 Ctrl + 滚轮（或 Ctrl + `+` / `-`）放大缩小，放大后拖动或滚轮平移（右下角显示缩放百分比）；点击 `置顶` 可让窗口始终显示在最前（重启后保持）；面板可滚动；窗口按照片比例自适应；左下角徽标显示预览来源与耗时。
+- **按空格即看**：在资源管理器里按空格就能预览照片——支持 JPEG、PNG、TIFF、BMP、GIF、WebP、HEIC/HEIF、AVIF，以及 Sony、Canon、Nikon、Fujifilm、Panasonic、Olympus/OM System、Pentax、Samsung、Leica、Hasselblad、Phase One/Leaf/Mamiya、Epson、Minolta、Kodak 的 RAW 和 DNG。
+- **完整 EXIF 面板**：右侧面板先显示关键参数（等效 35mm 焦距、光圈、快门、ISO），再按「拍摄参数 / 器材 / 图像与文件 / 时间 / 位置 / 作者与版权」分组列出，并可展开查看全部 EXIF 标签。
+- **星级评分——查看与修改**：从 Lightroom 风格的 `.xmp` 附件或文件内嵌 XMP 读取评分（0–5），显示在面板和照片左上角；按 `Ctrl` + `0`–`5` 或点击星星即可打分，结果保存到照片旁的 `.xmp` 附件（绝不修改照片本身）。
+- **Sony Alpha 7 V（ILCE-7M5）ARW**：直接从 ARW 容器读取相机写入的全尺寸内嵌 JPEG（7008 × 4672），14-bit 的 *Lossless Compressed RAW 2* 与 *Compressed RAW 2* 都能秒开，不用等传感器解码，也不依赖 LibRaw 是否支持新机型。
+- **广泛的 RAW 支持**：其他机型走同一套分层管线——先取内嵌 JPEG，再回退 LibRaw，最后 Windows WIC——包括 Canon CR3 的 JPEG / HEVC（HDR PQ）预览与 16-bit 线性 DNG 导出文件。
+- **方向正确、不装额外解码器**：完整应用 EXIF Orientation 1–8（含旋转与镜像）；HEIC/HEIF/AVIF 由随包的 libheif 解码，不可用时回退 Windows 解码器。
+- **翻看飞快**：最近看过的照片、解码位图和磁盘缓存都会保留，同文件夹的前后各两张会在后台预取，方向键连续翻看几乎无等待。
+- **顺手的小操作**：按 `I` 隐藏 / 显示面板，按 `1` 或 Ctrl + 滚轮缩放，放大后可拖动平移，还可以把窗口置顶，方便边看边操作。
+- **三语界面**：跟随 Windows 显示语言，支持 English、简体中文、繁體中文。
 
 ## 支持的格式
 
@@ -64,8 +68,8 @@ Windows 和 QuickLook 本身并不支持相机 RAW 的预览；平时选片时�
 
 | 品牌 | 扩展名 | 预览来源 | 验证情况 / 说明 |
 | --- | --- | --- | --- |
-| **Sony** | `.arw` `.sr2` `.srf` | 内嵌 JPEG（JpgFromRaw / PreviewImage）→ LibRaw → WIC | ✅ **A7M5 / ILCE-7M5 真实样片验证**：14-bit、`Sony Lossless Compressed RAW 2`、JpgFromRaw 7008 × 4672。有损 `Compressed RAW 2`（ARW 6.0）走同一条全尺寸内嵌 JPEG 路径（不依赖 LibRaw）。其他 Sony 机身同一路径。 |
-| **Canon** | `.cr2` `.cr3` `.crw` | CR2：IFD0 JPEG Strip → LibRaw。CR3：有 HEVC 预览时走 libde265；否则 LibRaw 缩略图 → 半尺寸传感器解码。CRW：LibRaw | ✅ CR2 用真实 EOS 7D 样片验证（5184 × 3456、方向 6）。✅ CR3 HEVC HDR-PQ 预览解码已实现（盒解析 + libde265 + PQ→SDR 均有单元测试）；仍需一张真实 R5 Mark II HDR CR3 样片验证。 |
+| **Sony** | `.arw` `.sr2` `.srf` | 内嵌 JPEG（JpgFromRaw / PreviewImage）→ LibRaw → WIC | ✅ **Alpha 7 V / ILCE-7M5 真实样片验证**：14-bit、`Sony Lossless Compressed RAW 2`、JpgFromRaw 7008 × 4672。有损 `Compressed RAW 2`（ARW 6.0）走同一条全尺寸内嵌 JPEG 路径（不依赖 LibRaw）。其他 Sony 机身同一路径。 |
+| **Canon** | `.cr2` `.cr3` `.crw` | CR2：IFD0 JPEG Strip → LibRaw。CR3：有 HEVC 预览时走 libde265；否则 LibRaw 缩略图 → 半尺寸传感器解码。CRW：LibRaw | ✅ CR2 用真实样片验证（5184 × 3456、方向 6）。✅ CR3 HEVC HDR-PQ 预览解码已实现（盒解析 + libde265 + PQ→SDR 均有单元测试）；仍需一张真实 HDR-PQ CR3 样片验证。 |
 | **Nikon** | `.nef` `.nrw` | 内嵌 JPEG → LibRaw → WIC | 高效率 / 高效率★ NEF（Z 8、Z 9、Z 50 II、Z 5 II）即使 LibRaw 无法解码传感器数据，也能打开全尺寸内嵌 JPEG（与 lumen-raw 相同回退）。 |
 | **Fujifilm** | `.raf` | RAF 头部内嵌 JPEG → LibRaw | X-Trans 机型同样走内嵌 JPEG 路径。 |
 | **Panasonic** | `.rw2` `.raw` | LibRaw 缩略图 → 半尺寸传感器解码 → WIC | 预览图存放在 Panasonic 厂商注释中，由 LibRaw 处理。 |
@@ -80,7 +84,7 @@ Windows 和 QuickLook 本身并不支持相机 RAW 的预览；平时选片时�
 | **Kodak** | `.dcr` `.kdc` | 内嵌 JPEG → LibRaw → WIC | |
 | **DNG**（Adobe、Apple、手机厂商、LUMEN RAW…） | `.dng` | 内嵌 JPEG → 16-bit 线性 RGB DNG 读取器 → LibRaw → WIC | ✅ 真实 iPhone DNG 验证（4032 × 3024、方向 6）。✅ 16-bit 线性 DNG（LUMEN RAW 导出结构，含 `ColorMatrix1` 宽色域转换）由单元测试覆盖。 |
 
-> 只有 Sony ARW（A7M5）、Canon CR2 和 DNG 用真实相机文件验证过。其他品牌与 lumen-raw 使用同一扩展名集合，
+> 只有 Sony ARW（Alpha 7 V）、Canon CR2 和 DNG 用真实相机文件验证过。其他品牌与 lumen-raw 使用同一扩展名集合，
 > 依赖通用的 TIFF 预览 / LibRaw 路径；如果某个具体机型表现异常，请带上相机型号、扩展名和现象开 Issue。
 
 ### 标准图片格式
@@ -107,7 +111,7 @@ Windows 和 QuickLook 本身并不支持相机 RAW 的预览；平时选片时�
 | 方面 | lumen-raw | 本插件 |
 | --- | --- | --- |
 | RAW 扩展名集合 | ARW SR2 SRF、CRW CR2 CR3、NEF NRW、RAF、RW2、ORF、PEF、SRW、RWL、3FR FFF、IIQ MOS MEF、ERF MRW、DCR KDC、DNG | **同一集合**（另含 `.raw`），路由方式相同 |
-| Sony A7 V 尺寸 / 有损 Compressed RAW 2 | 修正 DefaultCropSize + 回退全尺寸内嵌 JPEG | 直接读 TIFF IFD 链取全尺寸 `JpgFromRaw` 内嵌 JPEG（不依赖 LibRaw） |
+| Sony Alpha 7 V 尺寸 / 有损 Compressed RAW 2 | 修正 DefaultCropSize + 回退全尺寸内嵌 JPEG | 直接读 TIFF IFD 链取全尺寸 `JpgFromRaw` 内嵌 JPEG（不依赖 LibRaw） |
 | Nikon 高效率 NEF | 全尺寸内嵌 JPEG | 内嵌 JPEG 层（所有 RAW 的第一选择） |
 | 16-bit 线性 DNG（LUMEN 导出） | `dng.py`（tifffile），线性 → sRGB，ColorMatrix1 原色转换 | `LinearDngReader`（纯 C#），同样的数学 |
 | Canon CR3 HDR-PQ HEVC 预览 | 用 FFmpeg（OpenCV）解码并做 PQ → SDR | 用随包的 libde265（工作线程）解码，PQ → SDR 数学相同；无需 FFmpeg。待真实 HDR-PQ CR3 样片验证 |
@@ -132,7 +136,7 @@ Windows 和 QuickLook 本身并不支持相机 RAW 的预览；平时选片时�
 | 非照片文件 | 文本/代码、Markdown、CSV、PDF、Office 文档、压缩包、字体、视频/音频、邮件、证书、PE/ELF，以及 60+ 社区插件… | 不接管（仍由 QuickLook 自带插件处理） |
 | 照片与 RAW 预览 | 自带 Image Viewer（WIC / ImageMagick / Magick.NET，依赖其内置的 LibRaw/exiv2），以及 SVG、PSD、HDR、EXR、JPEG 2000、JXL、JXR、DICOM、APNG/动图 GIF/WebP… | 接管照片格式（优先级 20 > ImageViewer 0）：JPEG、PNG、TIFF、BMP、GIF、WebP、HEIC/HEIF、AVIF 与相机 RAW——采用「相机内嵌 JPEG 优先」策略，HEIC/AVIF 由内置 libheif 解码 |
 | EXIF 信息 | 没有专门的 EXIF 面板（仅用于方向和缩略图） | 完整 EXIF 面板：关键参数卡片、分组明细、GPS、厂商注释、全部标签 |
-| 新机型 RAW（Sony A7 V / A7M5） | 取决于 ImageViewer 内置 LibRaw 版本 | 直接读取 TIFF IFD 的 `JpgFromRaw`，显示 14-bit 位深与 Sony RAW 压缩类型，有损 *Compressed RAW 2* 也能全尺寸预览 |
+| 新机型 RAW（Sony Alpha 7 V / ILCE-7M5） | 取决于 ImageViewer 内置 LibRaw 版本 | 直接读取 TIFF IFD 的 `JpgFromRaw`，显示 14-bit 位深与 Sony RAW 压缩类型，有损 *Compressed RAW 2* 也能全尺寸预览 |
 | 16-bit 线性 RGB DNG | — | 内置 `LinearDngReader`（LUMEN RAW 导出等，支持 `ColorMatrix1` 宽色域转换） |
 | 多语言 | 29 种界面语言 | 简体中文 + 繁體中文 + English（跟随 Windows 显示语言） |
 
@@ -175,7 +179,7 @@ RAW 预览与元数据方案参考了 [hety0211/lumen-raw](https://github.com/he
 
 - **QuickLook 插件模型**：实现 `QuickLook.Common.Plugin.IViewer`，`Priority = 20`（高于内置 ImageViewer 的 `0`，低于 PluginInstaller 的 `int.MaxValue`）。`PluginManager` 会从 `%AppData%\pooi.moe\QuickLook\QuickLook.Plugin\` 递归加载 `QuickLook.Plugin.*.dll`；`.qlplugin` 是根目录包含 `QuickLook.Plugin.Metadata.config`（`Namespace / Version / Description`）的 zip。界面为纯 C# 构建的 WPF 控件（无 XAML），因此可在 macOS/Linux 上用 .NET SDK 交叉编译 net462 插件。
 - **格式路由**（`PhotoFormats`）：扩展名白名单 + 无扩展名文件按魔数识别（JPEG/PNG/TIFF/HEIF/AVIF/CR3/RAF/ORF/RW2/WebP）。
-- **内嵌 JPEG 提取**（`EmbeddedPreviewExtractor`）：遍历 TIFF IFD 链（大小端、ORF/RW2 魔数），收集 `JPEGInterchangeFormat/Length (0x0201/0x0202)` 与 JPEG 压缩的 Strip `(0x0111/0x0117)`，用 JPEG SOF 读出尺寸后取像素数最大的一张；RAF 读第 84/88 字节的偏移与长度。lumen-raw 在 LibRaw 打不开文件（Sony *Compressed RAW 2*，ILCE-7M5）时用 ExifTool 取内嵌 JPEG；这里改为纯托管解析，零外部依赖，A7M5 提取预览约 4 ms。
+- **内嵌 JPEG 提取**（`EmbeddedPreviewExtractor`）：遍历 TIFF IFD 链（大小端、ORF/RW2 魔数），收集 `JPEGInterchangeFormat/Length (0x0201/0x0202)` 与 JPEG 压缩的 Strip `(0x0111/0x0117)`，用 JPEG SOF 读出尺寸后取像素数最大的一张；RAF 读第 84/88 字节的偏移与长度。lumen-raw 在 LibRaw 打不开文件（Sony *Compressed RAW 2*，ILCE-7M5）时用 ExifTool 取内嵌 JPEG；这里改为纯托管解析，零外部依赖，Alpha 7 V 提取预览约 4 ms。
 - **16-bit 线性 DNG**（`LinearDngReader`）：读取未压缩的 16-bit RGB/LinearRaw DNG Strip（Predictor 1/2），有 `ColorMatrix1` 时先做原色转换，再用 64K 查找表做 sRGB 传递曲线，并缩放到长边 3840 px 用于预览——对应 lumen-raw 的 `dng.py` / `to_srgb_primaries`。
 - **LibRaw**（`Sdcb.LibRaw` 0.21.1.7 + `Sdcb.LibRaw.runtime.win64`）：从插件目录 `libraw\` 预加载原生库（`libraw.dll` 由 `raw_r.dll` 改名以匹配 P/Invoke 名，另带 `jpeg8.dll`、`lcms2.dll`、`zlib1.dll`）；先尝试 `ExportThumbnail`，再尝试半尺寸 `DcrawProcess`。
 - **HEIF/AVIF**（`HeifDecoder`）：约 10 个 libheif C API 的 P/Invoke，调用 `libheif\libheif.dll`（来自 `FileOnQ.Imaging.Heif` 1.0.1 的原生文件，配 `libde265.dll` 解码 HEVC、`dav1d.dll` 解码 AV1，合计约 2 MB），失败时回退 WIC。
@@ -246,16 +250,16 @@ dotnet run --project src/PhotoExifPreview.Cli -- /path/to/photo.ARW --out-dir ou
 
 - `dotnet test`：**92 / 92 通过**（合成 ARW/CR2/NEF/RAF TIFF 结构、内嵌 JPEG 提取、EXIF 解析、方向规则、16-bit 线性 DNG 解码的 Strip / Predictor / 缩放 / ColorMatrix1 与并行行解码、CR3 HEVC 盒解析、HEVC Y'CbCr → sRGB 与 PQ → SDR 色彩转换（参考值取自 lumen-raw 的数学）、任务取消、libheif 不可用回退）。
 - 真实样片 CLI 验证：
-  - Sony A7M5 `A7V06409.ARW`（41 MB，14-bit，Sony Lossless Compressed RAW 2）→ `相机内嵌 JPEG · JpgFromRaw · 7008 × 4672 · 全尺寸`；EXIF：`1/250 s · f/4 · ISO 100 · 200 mm · 0 EV · Sony ILCE-7M5 · FE 70-200mm F4 Macro G OSS II · 2026-11-29 16:48:57.865 (UTC+08:00)`；
-  - Canon EOS 7D `IMG_0170.CR2` → `TIFF JPEG Strip · 5184 × 3456 · 全尺寸 · 应用方向 6`；
-  - iPhone 17 Pro Max DNG → `TIFF JPEG Strip · 4032 × 3024 · 全尺寸 · 应用方向 6`；
+  - Sony Alpha 7 V `A7V06409.ARW`（41 MB，14-bit，Sony Lossless Compressed RAW 2）→ `相机内嵌 JPEG · JpgFromRaw · 7008 × 4672 · 全尺寸`；EXIF：`1/250 s · f/4 · ISO 100 · 200 mm · 0 EV · Sony ILCE-7M5 · FE 70-200mm F4 Macro G OSS II · 2026-11-29 16:48:57.865 (UTC+08:00)`；
+  - Canon CR2 `IMG_0170.CR2` → `TIFF JPEG Strip · 5184 × 3456 · 全尺寸 · 应用方向 6`；
+  - iPhone ProRAW DNG → `TIFF JPEG Strip · 4032 × 3024 · 全尺寸 · 应用方向 6`；
   - 机内 JPEG 与 HEIC（EXIF 读取）。
 - **未在 macOS 上运行的部分**：WPF 插件界面与 Windows 原生库（LibRaw / libheif）需要在 Windows 上实测，见下方清单。
 
 ## Windows 实测清单
 
 1. 双击 `QuickLook.Plugin.PhotoExifPreview-1.2.13.qlplugin` → QuickLook 弹出安装面板 → 安装 → 退出并重启 QuickLook。
-2. 选中一张 A7M5 的 **ARW** 按空格：
+2. 选中一张 Alpha 7 V 的 **ARW** 按空格：
    - 画面方向正确、满幅 3:2，无黑边、无裁切错位；
    - 左下角徽标显示 `相机内嵌 JPEG · JpgFromRaw · 7008 × 4672 · 全尺寸 · 14-bit · Sony Lossless Compressed RAW 2`；
    - 右侧面板出现快门 / 光圈 / ISO / 焦距 / 曝光补偿卡片，相机 `Sony ILCE-7M5`、镜头、拍摄时间；点击「全部 EXIF 标签」可展开完整列表。

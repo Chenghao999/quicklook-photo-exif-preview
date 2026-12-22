@@ -33,7 +33,7 @@ Preview pipeline for RAW (same order for every RAW file):
 
 | Layer | What it does | Files it normally serves |
 | --- | --- | --- |
-| 1 | Embedded JPEG read directly from the container: TIFF IFD chain `0x0201/0x0202` (JpgFromRaw / PreviewImage) and `0x0111/0x0117` JPEG strips (Compression 6/7); Fujifilm RAF header (JPEG offset at byte 84, length at 88); Canon CR3 `PRVW` box inside the CRX container when its payload is a JPEG (`FF D8 …`). Largest JPEG wins by pixel area. | Sony ARW/SR2/SRF, Canon CR2, **Canon CR3 with a JPEG preview (any model, incl. EOS R6 Mark III)**, Nikon NEF/NRW, Pentax PEF, Samsung SRW, Leica RWL, Hasselblad 3FR/FFF, Epson ERF, Kodak DCR/KDC, DNG, Fujifilm RAF |
+| 1 | Embedded JPEG read directly from the container: TIFF IFD chain `0x0201/0x0202` (JpgFromRaw / PreviewImage) and `0x0111/0x0117` JPEG strips (Compression 6/7); Fujifilm RAF header (JPEG offset at byte 84, length at 88); Canon CR3 `PRVW` box inside the CRX container when its payload is a JPEG (`FF D8 …`). Largest JPEG wins by pixel area. | Sony ARW/SR2/SRF, Canon CR2, **Canon CR3 with a JPEG preview (any model)**, Nikon NEF/NRW, Pentax PEF, Samsung SRW, Leica RWL, Hasselblad 3FR/FFF, Epson ERF, Kodak DCR/KDC, DNG, Fujifilm RAF |
 | 1b | Built-in `LinearDngReader`: uncompressed 16-bit RGB / LinearRaw DNG (3 × 16-bit samples, Predictor 1/2, strips), linear → sRGB transfer curve, `ColorMatrix1` primaries → sRGB when not sRGB. Output rows are decoded in parallel across cores. | LUMEN RAW exported linear DNGs, other linear RGB DNG exports |
 | 1c | `Cr3HevcPreview`: for `.cr3`, parse the `PRVW` / `THMB` box (`hvcC` + `IMGD` + `colr`), decode the HEVC stream with the bundled `libde265` (worker threads up to 4), convert planar Y'CbCr → sRGB; BT.2020 **HDR PQ → SDR** tonemapping follows lumen-raw (`previews.py`) | Canon CR3 shot with HDR PQ (e.g. EOS R5 Mark II HDR mode) |
 | 2 | LibRaw 0.21.1 (`Sdcb.LibRaw`) embedded thumbnail (`ExportThumbnail`, largest of indexes 0–3) | Canon CR3 / CRW, Olympus ORF, Panasonic RW2, Minolta MRW, Phase One IIQ, Leaf MOS, Mamiya MEF, any RAW without a standard TIFF preview |
@@ -45,8 +45,8 @@ shape already matches the upright picture (same rules as lumen-raw `thumb_flip` 
 
 | Brand | Extensions | Primary preview path | Status |
 | --- | --- | --- | --- |
-| **Sony** | `.arw` `.sr2` `.srf` | Embedded JPEG (JpgFromRaw / PreviewImage) → LibRaw → WIC | ✅ **Verified on real A7M5 / ILCE-7M5 files**: 14-bit, `Sony Lossless Compressed RAW 2`, JpgFromRaw 7008 × 4672. Lossy `Compressed RAW 2` (ARW 6.0) uses the same embedded JPEG path (no LibRaw needed). Other Sony bodies use the same path — not individually verified. |
-| **Canon** | `.cr2` `.cr3` `.crw` | CR2: TIFF JPEG strip → LibRaw. CR3: JPEG `PRVW` box extracted directly → HEVC preview via libde265 when present → else LibRaw thumbnail → half-size decode. CRW: LibRaw | ✅ CR2 verified on a real EOS 7D file (5184 × 3456, Orientation 6). ✅ CR3 JPEG `PRVW` verified on a real EOS R6 Mark III file (32.3 MP, 1620 × 1080 preview, Orientation 8). ✅ CR3 HEVC HDR-PQ decode implemented and covered by unit tests (box parser, PQ→SDR reference values); awaiting a real HDR-PQ CR3 sample for verification. EOS 7D CR2 also verified on Windows (v1.2.1). |
+| **Sony** | `.arw` `.sr2` `.srf` | Embedded JPEG (JpgFromRaw / PreviewImage) → LibRaw → WIC | ✅ **Verified on real Alpha 7 V / ILCE-7M5 files**: 14-bit, `Sony Lossless Compressed RAW 2`, JpgFromRaw 7008 × 4672. Lossy `Compressed RAW 2` (ARW 6.0) uses the same embedded JPEG path (no LibRaw needed). Other Sony bodies use the same path — not individually verified. |
+| **Canon** | `.cr2` `.cr3` `.crw` | CR2: TIFF JPEG strip → LibRaw. CR3: JPEG `PRVW` box extracted directly → HEVC preview via libde265 when present → else LibRaw thumbnail → half-size decode. CRW: LibRaw | ✅ CR2 verified on a real CR2 file (5184 × 3456, Orientation 6; also verified on Windows in v1.2.1). ✅ CR3 JPEG `PRVW` verified on a real CR3 file (32.3 MP, 1620 × 1080 preview, Orientation 8). ✅ CR3 HEVC HDR-PQ decode implemented and covered by unit tests (box parser, PQ→SDR reference values); awaiting a real HDR-PQ CR3 sample for verification. |
 | **Nikon** | `.nef` `.nrw` | Embedded JPEG → LibRaw → WIC | High Efficiency / High Efficiency★ NEFs open from the full-size embedded JPEG even though LibRaw cannot decode their sensor data. Not individually verified with samples yet. |
 | **Fujifilm** | `.raf` | RAF header embedded JPEG → LibRaw | Includes X-Trans models (same embedded JPEG path). Not individually verified yet. |
 | **Panasonic** | `.rw2` `.raw` | LibRaw thumbnail → half-size decode → WIC | Previews live in Panasonic maker notes, handled by LibRaw. Not individually verified yet. |
@@ -113,7 +113,7 @@ Extension set is identical to lumen-raw's RAW list (`arw sr2 srf crw cr2 cr3 nef
 | Preview resolution | Display decode is capped at a 3840 px long edge (preview only; EXIF is unaffected) |
 | Missing VC++ 2015–2022 x64 runtime | LibRaw / libheif / libde265 paths fail with a message in the panel; embedded-JPEG paths still work |
 | UI languages | English, Simplified Chinese and Traditional Chinese (follows the Windows display language); other QuickLook UI languages fall back to English until the planned `Translations.config` alignment |
-| Export / editing | Out of scope — preview only |
+| Export / image editing | Out of scope — preview only; the only thing written is the star rating, saved to an `.xmp` sidecar next to the photo |
 
 ## 8. Performance and multi-core scheduling
 

@@ -39,6 +39,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
         private static readonly SolidColorBrush SubtleBrush = Brush(0x0E, 0xFF, 0xFF, 0xFF);
         private static readonly SolidColorBrush BadgeBrush = Brush(0xB8, 0x10, 0x11, 0x14);
         private static readonly SolidColorBrush StarBrush = Brush(0xFF, 0xF5, 0xC4, 0x51);
+        private static readonly SolidColorBrush ErrorBrush = Brush(0xFF, 0xF0, 0x8A, 0x8A);
 
         // YaHei / SimSun for Simplified Chinese, JhengHei for Traditional Chinese, Segoe UI elsewhere.
         private static readonly FontFamily UiFont = new FontFamily("Microsoft YaHei UI, Microsoft JhengHei UI, Segoe UI, Microsoft YaHei, Microsoft JhengHei, SimSun");
@@ -56,6 +57,13 @@ namespace QuickLook.Plugin.PhotoExifPreview
         private readonly TextBlock _errorDetail;
         private readonly Border _sourceBadge;
         private readonly TextBlock _sourceBadgeText;
+        private readonly Border _ratingOverlay;
+        private readonly TextBlock _ratingOverlayText;
+        private readonly List<TextBlock> _panelStars = new List<TextBlock>();
+        private TextBlock _panelRatingNumeric;
+        private TextBlock _panelRatingHint;
+        private PreviewResult _currentResult;
+        private string _ratingError;
         private readonly Border _panelBorder;
         private readonly StackPanel _panelContent;
         private readonly ColumnDefinition _panelColumn;
@@ -172,6 +180,22 @@ namespace QuickLook.Plugin.PhotoExifPreview
             };
             _imageHost.Children.Add(_zoomBadge);
 
+            // Star rating overlay shown in the top-left corner of the photo (only when rated).
+            _ratingOverlayText = Text(string.Empty, 17, StarBrush, FontWeights.SemiBold);
+            _ratingOverlay = new Border
+            {
+                Background = BadgeBrush,
+                CornerRadius = new CornerRadius(6),
+                Padding = new Thickness(10, 4, 10, 4),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(16, 14, 0, 0),
+                Visibility = Visibility.Collapsed,
+                IsHitTestVisible = false,
+                Child = _ratingOverlayText,
+            };
+            _imageHost.Children.Add(_ratingOverlay);
+
             // The I-key state is remembered between previews and QuickLook sessions.
             _panelVisible = PluginSettings.ShowInfoPanel;
             _toggleLabel = Text(UiText.Pick(_language, "隐藏信息 (I)", "Hide info (I)"), 11.5, SecondaryBrush);
@@ -281,6 +305,16 @@ namespace QuickLook.Plugin.PhotoExifPreview
 
             if ((modifiers & ModifierKeys.Control) != 0)
             {
+                if (modifiers == ModifierKeys.Control)
+                {
+                    int digit = RatingDigit(e.Key);
+                    if (digit >= 0)
+                    {
+                        SetRating(digit);
+                        e.Handled = true;
+                        return;
+                    }
+                }
                 if (e.Key == Key.OemPlus || e.Key == Key.Add)
                 {
                     ZoomBy(ZoomStep, null);
@@ -294,6 +328,133 @@ namespace QuickLook.Plugin.PhotoExifPreview
                     return;
                 }
             }
+        }
+
+        private static int RatingDigit(Key key)
+        {
+            switch (key)
+            {
+                case Key.D0:
+                case Key.NumPad0:
+                    return 0;
+                case Key.D1:
+                case Key.NumPad1:
+                    return 1;
+                case Key.D2:
+                case Key.NumPad2:
+                    return 2;
+                case Key.D3:
+                case Key.NumPad3:
+                    return 3;
+                case Key.D4:
+                case Key.NumPad4:
+                    return 4;
+                case Key.D5:
+                case Key.NumPad5:
+                    return 5;
+                default:
+                    return -1;
+            }
+        }
+
+        /// <summary>
+        /// Saves a star rating (0-5; 0 clears) to the photo's XMP sidecar, refreshes the panel,
+        /// the corner overlay and both preview caches so the new value survives flipping away
+        /// and back as well as a QuickLook restart.
+        /// </summary>
+        private void SetRating(int rating)
+        {
+            var result = _currentResult;
+            if (result == null || result.Metadata == null || string.IsNullOrEmpty(result.FilePath))
+                return;
+
+            int value = Math.Max(0, Math.Min(5, rating));
+            try
+            {
+                XmpRatingWriter.SetRating(result.FilePath, value);
+                _ratingError = null;
+            }
+            catch (Exception ex)
+            {
+                _ratingError = ex.Message;
+                UpdateRatingVisuals();
+                return;
+            }
+
+            result.Metadata.Rating = value;
+            try
+            {
+                PreviewCache.Shared.Put(result.FilePath, result.Language, result);
+            }
+            catch
+            {
+                // Cache refresh is best-effort.
+            }
+            try
+            {
+                var disk = PreviewDiskCache.Shared;
+                if (disk != null)
+                    disk.Save(result.FilePath, result.Language, result);
+            }
+            catch
+            {
+                // Cache refresh is best-effort.
+            }
+            UpdateRatingVisuals();
+        }
+
+        private void UpdateRatingVisuals()
+        {
+            int rating = CurrentRating;
+            for (int i = 0; i < _panelStars.Count; i++)
+            {
+                bool filled = i < rating;
+                _panelStars[i].Text = filled ? "★" : "☆";
+                _panelStars[i].Foreground = filled ? StarBrush : MutedBrush;
+            }
+            if (_panelRatingNumeric != null)
+            {
+                _panelRatingNumeric.Text = rating > 0
+                    ? rating + "/5"
+                    : UiText.Pick(_language, "未评分", "Unrated");
+            }
+            if (_panelRatingHint != null)
+            {
+                if (!string.IsNullOrEmpty(_ratingError))
+                {
+                    _panelRatingHint.Text = UiText.Pick(_language, "评分保存失败：", "Could not save rating: ") + _ratingError;
+                    _panelRatingHint.Foreground = ErrorBrush;
+                }
+                else
+                {
+                    _panelRatingHint.Text = UiText.Pick(_language,
+                        "按 Ctrl+0–5 或点击星星评分（0 为清除）",
+                        "Press Ctrl+0–5 or click a star to rate (0 clears)");
+                    _panelRatingHint.Foreground = MutedBrush;
+                }
+            }
+            UpdateRatingOverlay(rating);
+        }
+
+        private int CurrentRating
+        {
+            get
+            {
+                if (_currentResult == null || _currentResult.Metadata == null || !_currentResult.Metadata.Rating.HasValue)
+                    return 0;
+                return Math.Max(0, Math.Min(5, _currentResult.Metadata.Rating.Value));
+            }
+        }
+
+        private void UpdateRatingOverlay(int rating)
+        {
+            if (_ratingOverlay == null)
+                return;
+            bool show = rating > 0 && _image.Source != null && _image.Visibility == Visibility.Visible;
+            _ratingOverlay.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            _ratingOverlayText.Text = rating > 0
+                ? new string('★', rating) + new string('☆', 5 - rating)
+                : string.Empty;
         }
 
         private void ToggleTopmost()
@@ -605,6 +766,8 @@ namespace QuickLook.Plugin.PhotoExifPreview
                 return;
 
             _loadingText.Visibility = Visibility.Collapsed;
+            _currentResult = result;
+            _ratingError = null;
             UpdateBadge(result);
             BuildPanel(result);
 
@@ -633,6 +796,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
             _image.Visibility = Visibility.Visible;
             _imageCanvas.Visibility = Visibility.Visible;
             _errorPanel.Visibility = Visibility.Collapsed;
+            UpdateRatingOverlay(CurrentRating);
 
             // Every new photo starts fit-to-window, centred.
             _fitToWindow = true;
@@ -657,6 +821,8 @@ namespace QuickLook.Plugin.PhotoExifPreview
             _imageCanvas.Visibility = Visibility.Collapsed;
             if (_zoomBadge != null)
                 _zoomBadge.Visibility = Visibility.Collapsed;
+            if (_ratingOverlay != null)
+                _ratingOverlay.Visibility = Visibility.Collapsed;
             _errorTitle.Text = title;
             _errorDetail.Text = detail ?? string.Empty;
             _errorPanel.Visibility = Visibility.Visible;
@@ -874,20 +1040,36 @@ namespace QuickLook.Plugin.PhotoExifPreview
                 _panelContent.Children.Add(subtitle);
             }
 
-            // Star rating (xmp:Rating) from a .xmp sidecar or the file's embedded XMP.
-            if (meta.Rating.HasValue && meta.Rating.Value > 0)
+            // Star rating (xmp:Rating): reads a .xmp sidecar or the file's embedded XMP and can be
+            // edited here — click a star or press Ctrl+0-5; the value is saved to the sidecar.
+            _panelStars.Clear();
+            _panelRatingNumeric = null;
+            _panelRatingHint = null;
+            var ratingRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
+            ratingRow.Children.Add(Text(UiText.Pick(_language, "评分", "Rating"), 11, MutedBrush));
+            for (int i = 1; i <= 5; i++)
             {
-                int rating = Math.Max(0, Math.Min(5, meta.Rating.Value));
-                var ratingRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
-                ratingRow.Children.Add(Text(UiText.Pick(_language, "评分", "Rating"), 11, MutedBrush));
-                var stars = Text(new string('★', rating) + new string('☆', 5 - rating), 14, StarBrush, FontWeights.SemiBold);
-                stars.Margin = new Thickness(8, 0, 0, 0);
-                ratingRow.Children.Add(stars);
-                var numeric = Text(rating + "/5", 11, MutedBrush);
-                numeric.Margin = new Thickness(6, 0, 0, 0);
-                ratingRow.Children.Add(numeric);
-                _panelContent.Children.Add(ratingRow);
+                int starValue = i;
+                var star = Text("☆", 15, MutedBrush, FontWeights.SemiBold);
+                star.Margin = new Thickness(i == 1 ? 8 : 1, 0, 0, 0);
+                star.Cursor = Cursors.Hand;
+                star.MouseLeftButtonUp += (sender, args) =>
+                {
+                    SetRating(CurrentRating == starValue ? 0 : starValue);
+                    args.Handled = true;
+                };
+                _panelStars.Add(star);
+                ratingRow.Children.Add(star);
             }
+            _panelRatingNumeric = Text(string.Empty, 11, MutedBrush);
+            _panelRatingNumeric.Margin = new Thickness(6, 0, 0, 0);
+            ratingRow.Children.Add(_panelRatingNumeric);
+            _panelContent.Children.Add(ratingRow);
+
+            _panelRatingHint = Text(string.Empty, 10.5, MutedBrush, wrap: true);
+            _panelRatingHint.Margin = new Thickness(0, 2, 0, 0);
+            _panelContent.Children.Add(_panelRatingHint);
+            UpdateRatingVisuals();
 
             // Key shooting parameters as chips
             if (meta.HasShootingData)
@@ -1099,6 +1281,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
             if (_disposed)
                 return;
             _disposed = true;
+            _currentResult = null;
 
             try
             {
