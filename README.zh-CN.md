@@ -32,7 +32,7 @@ Windows 和 QuickLook 本身并不支持相机 RAW 的预览；平时选片时�
   - A7M5 的 ARW 是 **14-bit**，并使用 *Lossless Compressed RAW 2*、*Compressed RAW 2*（ARW 6.0）等旧版 LibRaw 不认识的新压缩格式；
   - 插件直接解析 ARW 的 TIFF IFD 链，用相机写入的**全尺寸内嵌 JPEG（`JpgFromRaw`，7008 × 4672）**作为预览——秒开，不用等传感器解码，不会出现 7168×5120 的块网格黑边，对 LibRaw 完全打不开的有损 *Compressed RAW 2* 同样有效；
   - 面板显示位深（14 bit）与 Sony 的 RAW 压缩类型（如 `Sony Lossless Compressed RAW 2`）。
-- **拍摄参数一屏可见**：顶部「参数卡片」展示 快门 / 光圈 / ISO / 等效焦距（35mm 等效） / 曝光补偿，下面按分组列出：拍摄参数、器材、图像与文件、时间、位置（有 GPS 时）、作者与版权，以及可展开的「全部 EXIF 标签」。
+- **拍摄参数一屏可见**：顶部「参数卡片」固定为 2 × 2：第一行 等效焦距（35mm 等效）+ 光圈，第二行 快门 + ISO，下面按分组列出：拍摄参数、器材、图像与文件、时间、位置（有 GPS 时）、作者与版权，以及可展开的「全部 EXIF 标签」。
 - **读取 XMP 星级评分**：从照片旁的 `.xmp` 附件（Lightroom 风格）或文件内嵌 XMP（JPEG / DNG / CR3 / ARW）读取 `xmp:Rating`（0–5），在 EXIF 面板里以 ★★★☆☆ 显示。
 - **自动纠正方向**：完整支持 EXIF Orientation 1–8（含旋转与镜像），按 lumen-raw 的同款规则合并「内嵌 JPEG 自带方向」与「RAW 自身方向」。
 - **HEIF/HEIC/AVIF 不依赖商店扩展**：内置 libheif（libde265 + dav1d）；不可用时回退 Windows WIC。
@@ -121,7 +121,7 @@ Windows 和 QuickLook 本身并不支持相机 RAW 的预览；平时选片时�
 | 软件 | 界面语言 |
 | --- | --- |
 | **QuickLook 4.6.0**（宿主） | 29 种语言：العربية、Català、Deutsch、Ελληνικά、English、Español、Français、עברית、हिन्दी、Magyar、Indonesia、Italiano、日本語、한국어、मराठी、Norsk bokmål、Nederlands、Polski、Português (Brasil)、Português (Portugal)、Română、Русский、Slovenčina、Svenska、Türkçe、Українська、Tiếng Việt、简体中文、繁體中文 |
-| **本插件**（v1.2.11） | **简体中文**、**繁體中文** 与 **English**——根据 Windows 显示语言自动选择（`zh-CN` / `zh-SG` / `zh-Hans*` → 简体中文，`zh-TW` / `zh-HK` / `zh-MO` / `zh-Hant*` → 繁體中文，其余语言 → English）；若宿主线程的界面语言在中文 Windows 上不是中文，还会回退检查 `InstalledUICulture` 与 Win32 `GetUserDefaultUILanguage()`。覆盖查看面板、参数卡片、EXIF 分组标题、枚举值（曝光程序、测光、闪光灯、白平衡…）、预览来源说明与错误提示。文档：[English](README.md) / [简体中文](README.zh-CN.md)。 |
+| **本插件**（v1.2.12） | **简体中文**、**繁體中文** 与 **English**——根据 Windows 显示语言自动选择（`zh-CN` / `zh-SG` / `zh-Hans*` → 简体中文，`zh-TW` / `zh-HK` / `zh-MO` / `zh-Hant*` → 繁體中文，其余语言 → English）；若宿主线程的界面语言在中文 Windows 上不是中文，还会回退检查 `InstalledUICulture` 与 Win32 `GetUserDefaultUILanguage()`。覆盖查看面板、参数卡片、EXIF 分组标题、枚举值（曝光程序、测光、闪光灯、白平衡…）、预览来源说明与错误提示。文档：[English](README.md) / [简体中文](README.zh-CN.md)。 |
 
 欢迎为插件补充更多界面语言——需要翻译的字符串是 `ExifReader.cs`、`PreviewPipeline.cs`、`PhotoPreviewPanel.cs` 与两个解码器里的一小组 `Pick(zh, en)` 文本，添加一种语言就是一个很小的 Pull Request。
 
@@ -138,12 +138,12 @@ Windows 和 QuickLook 本身并不支持相机 RAW 的预览；平时选片时�
 
 ## 安装
 
-1. 打开 [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases)，下载 `QuickLook.Plugin.PhotoExifPreview-1.2.11.qlplugin`。
+1. 打开 [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases)，下载 `QuickLook.Plugin.PhotoExifPreview-1.2.12.qlplugin`。
 2. **双击**它（或在资源管理器中选中后按空格），QuickLook 会弹出插件安装面板，点击安装。
 3. 右键系统托盘里的 QuickLook 图标 → **Quit**，然后重新启动 QuickLook。
 4. 在资源管理器里选中照片按空格即可。
 
-**手动安装**：把 `QuickLook.Plugin.PhotoExifPreview-1.2.11.zip` 解压到
+**手动安装**：把 `QuickLook.Plugin.PhotoExifPreview-1.2.12.zip` 解压到
 
 ```
 %AppData%\pooi.moe\QuickLook\QuickLook.Plugin\QuickLook.Plugin.PhotoExifPreview\
@@ -254,7 +254,7 @@ dotnet run --project src/PhotoExifPreview.Cli -- /path/to/photo.ARW --out-dir ou
 
 ## Windows 实测清单
 
-1. 双击 `QuickLook.Plugin.PhotoExifPreview-1.2.11.qlplugin` → QuickLook 弹出安装面板 → 安装 → 退出并重启 QuickLook。
+1. 双击 `QuickLook.Plugin.PhotoExifPreview-1.2.12.qlplugin` → QuickLook 弹出安装面板 → 安装 → 退出并重启 QuickLook。
 2. 选中一张 A7M5 的 **ARW** 按空格：
    - 画面方向正确、满幅 3:2，无黑边、无裁切错位；
    - 左下角徽标显示 `相机内嵌 JPEG · JpgFromRaw · 7008 × 4672 · 全尺寸 · 14-bit · Sony Lossless Compressed RAW 2`；

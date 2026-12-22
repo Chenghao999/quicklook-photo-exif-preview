@@ -891,17 +891,23 @@ namespace QuickLook.Plugin.PhotoExifPreview
             // Key shooting parameters as chips
             if (meta.HasShootingData)
             {
-                var chips = new WrapPanel { Margin = new Thickness(0, 12, 0, 2) };
-                AddChip(chips, meta.Shutter, UiText.Pick(_language, "快门", "Shutter"));
-                AddChip(chips, meta.Aperture, UiText.Pick(_language, "光圈", "Aperture"));
-                AddChip(chips, meta.Iso, "ISO");
-                // Photographers compare focal lengths as 35 mm equivalents (phones, APS-C, full frame);
-                // fall back to the real focal length only when no equivalent could be determined.
-                if (!string.IsNullOrEmpty(meta.Focal35))
-                    AddChip(chips, meta.Focal35, UiText.Pick(_language, "等效焦距", "35mm equiv."));
-                else
-                    AddChip(chips, meta.Focal, UiText.Pick(_language, "焦距", "Focal length"));
-                AddChip(chips, meta.ExposureComp, UiText.Pick(_language, "曝光补偿", "Exposure comp."));
+                // Fixed 2 x 2 layout: row 1 = 35 mm equivalent focal length + aperture, row 2 = shutter + ISO.
+                // Exposure compensation is not shown in the chips (it stays in the Shooting section);
+                // missing values keep their cell as "—" so the positions never shift.
+                var chips = new Grid { Margin = new Thickness(0, 12, 0, 2) };
+                chips.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                chips.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                chips.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                chips.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+                string focal = !string.IsNullOrEmpty(meta.Focal35) ? meta.Focal35 : meta.Focal;
+                string focalCaption = !string.IsNullOrEmpty(meta.Focal35)
+                    ? UiText.Pick(_language, "等效焦距", "35mm equiv.")
+                    : UiText.Pick(_language, "焦距", "Focal length");
+                AddChipCell(chips, focal, focalCaption, 0, 0);
+                AddChipCell(chips, meta.Aperture, UiText.Pick(_language, "光圈", "Aperture"), 0, 1);
+                AddChipCell(chips, meta.Shutter, UiText.Pick(_language, "快门", "Shutter"), 1, 0);
+                AddChipCell(chips, meta.Iso, "ISO", 1, 1);
                 _panelContent.Children.Add(chips);
             }
 
@@ -1001,26 +1007,25 @@ namespace QuickLook.Plugin.PhotoExifPreview
             }
         }
 
-        private void AddChip(Panel parent, string value, string caption)
+        private void AddChipCell(Grid grid, string value, string caption, int row, int column)
         {
-            if (string.IsNullOrEmpty(value))
-                return;
-
             var stack = new StackPanel();
-            stack.Children.Add(Text(value, 15, PrimaryBrush, FontWeights.SemiBold));
+            stack.Children.Add(Text(string.IsNullOrEmpty(value) ? "—" : value, 15, PrimaryBrush, FontWeights.SemiBold));
             var captionText = Text(caption, 10, MutedBrush);
             captionText.Margin = new Thickness(0, 1, 0, 0);
             stack.Children.Add(captionText);
 
-            parent.Children.Add(new Border
+            var cell = new Border
             {
                 Background = ChipBrush,
                 CornerRadius = new CornerRadius(6),
                 Padding = new Thickness(10, 6, 10, 6),
-                Margin = new Thickness(0, 0, 6, 6),
-                MinWidth = 58,
+                Margin = new Thickness(0, 0, column == 0 ? 6 : 0, 6),
                 Child = stack,
-            });
+            };
+            Grid.SetRow(cell, row);
+            Grid.SetColumn(cell, column);
+            grid.Children.Add(cell);
         }
 
         private void AddSection(InfoSection section)
