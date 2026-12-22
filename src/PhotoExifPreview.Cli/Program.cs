@@ -115,6 +115,11 @@ internal static class Program
         report.AppendLine(Pad(T("尺寸", "Dimensions")) + ": " + meta.DimensionsDisplay);
         report.AppendLine(Pad(T("RAW 信息", "RAW info")) + ": " + meta.RawInfo);
         report.AppendLine(Pad(T("色彩空间", "Color space")) + ": " + meta.ColorSpace);
+        if (meta.Rating.HasValue)
+        {
+            int r = Math.Max(0, Math.Min(5, meta.Rating.Value));
+            report.AppendLine(Pad(T("评分", "Rating")) + ": " + new string('★', r) + new string('☆', 5 - r) + " (" + r + "/5)");
+        }
         if (meta.Error != null)
             report.AppendLine(Pad(T("EXIF 错误", "EXIF error")) + ": " + meta.Error);
 

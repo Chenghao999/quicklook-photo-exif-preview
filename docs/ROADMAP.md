@@ -2,13 +2,13 @@
 
 **English** | [简体中文](ROADMAP.zh-CN.md)
 
-Status: v1.2.9 (2026-12-21). Companion to [Support matrix](SUPPORT.md) and [Testing plan](TESTING.md).
+Status: v1.2.10 (2026-12-22). Companion to [Support matrix](SUPPORT.md) and [Testing plan](TESTING.md).
 Priorities: **P0** = blocks a trustworthy release, **P1** = next feature release, **P2** = nice to have.
 Items marked ⬜ are not started; ✅ done.
 
 ## P0 — Windows verification and fixes
 
-- ⬜ Install the v1.2.9 `.qlplugin` on Windows 10/11 x64 with QuickLook 4.6.0 and run the full T1 checklist
+- ⬜ Install the v1.2.10 `.qlplugin` on Windows 10/11 x64 with QuickLook 4.6.0 and run the full T1 checklist
   ([Testing plan §3](TESTING.md#3-t1--windows-smoke-test-must-pass-first-priority)).
 - ⬜ Verify the WPF panel rendering (fonts, dark palette, scroll, toggle button, `I` shortcut) and fix anything that
   differs from the design — the UI has only been compile-checked on macOS so far.
@@ -191,7 +191,13 @@ monopolise the CPU.
   `thumb_flip` logic already implemented here).
 - ⬜ Embedded ICC profile colour management for standard images (Display P3, Adobe RGB) and camera JPEGs flagged as
   Adobe RGB in EXIF — lumen-raw converts these to the display space.
-- ⬜ Additional metadata: numeric Sony `LensID` → lens-name table, XMP / IPTC, GPS destination/direction fields.
+- ⬜ Additional metadata: numeric Sony `LensID` → lens-name table, IPTC, GPS destination/direction fields.
+- ✅ **Star rating from XMP**: `xmp:Rating` (0–5) is read from a Lightroom-style sidecar `.xmp` next to the photo
+  (`IMG_0001.xmp` for `IMG_0001.CR3`, or `IMG_0001.CR3.xmp`; the sidecar wins and is used even when the photo
+  itself cannot be parsed) or, when no sidecar rating exists, from XMP embedded in the file (JPEG APP1 XMP, DNG /
+  CR3 / ARW packets). The panel shows `评分` / `Rating` with ★★☆☆☆ and `n/5` under the file name, the CLI report
+  prints it too, and it is stored in the disk cache (format version 2). Broken sidecar files are ignored.
+  7 new unit tests (220 total); verified on real Sony ARW + Lightroom sidecars (rating 3 → ★★★☆☆).
 - ⬜ HEIC/AVIF: verify 10-bit and grid images with real phone samples; confirm irot/imir transforms with libheif.
 - ⬜ GoPro GPR / Sigma X3F / ARRI RAW remain unsupported unless a reliable decoder path is found (same as lumen-raw).
 

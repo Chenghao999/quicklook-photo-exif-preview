@@ -8,6 +8,9 @@ using MetadataExtractor;
 using MetadataExtractor.Formats.Exif;
 using MetadataExtractor.Formats.Jpeg;
 using MetadataExtractor.Formats.Png;
+using MetadataExtractor.Formats.Xmp;
+using XmpCore;
+using XmpCore.Options;
 using MDirectory = MetadataExtractor.Directory;
 using L = PhotoExifPreview.Core.Localized;
 
@@ -116,11 +119,14 @@ namespace PhotoExifPreview.Core
             catch (Exception ex)
             {
                 meta.Error = ex.Message;
+                // A sidecar .xmp still gives the star rating even when the photo itself cannot be parsed.
+                meta.Rating = ReadSidecarRating(meta.FilePath);
                 return meta;
             }
 
             try
             {
+                meta.Rating = ReadRating(directories, meta.FilePath);
                 Populate(meta, directories, kind, language);
             }
             catch (Exception ex)
@@ -401,6 +407,87 @@ namespace PhotoExifPreview.Core
         // ------------------------------------------------------------------------------------
         // helpers
         // ------------------------------------------------------------------------------------
+
+        private const string XmpNamespace = "http://ns.adobe.com/xap/1.0/";
+
+        /// <summary>
+        /// Star rating (xmp:Rating, 0-5). A Lightroom-style sidecar file next to the photo wins
+        /// (e.g. IMG_0841.xmp for IMG_0841.CR3, or IMG_0841.CR3.xmp); otherwise the XMP embedded in
+        /// the file itself is used (JPEG APP1 XMP, DNG/CR3/ARW XMP packets).
+        /// </summary>
+        private static int? ReadRating(IReadOnlyList<MDirectory> dirs, string filePath)
+        {
+            int? sidecar = ReadSidecarRating(filePath);
+            if (sidecar.HasValue)
+                return sidecar;
+
+            foreach (var dir in dirs)
+            {
+                var xmp = dir as XmpDirectory;
+                if (xmp == null || xmp.IsEmpty || xmp.XmpMeta == null)
+                    continue;
+                int? rating = GetXmpRating(xmp.XmpMeta);
+                if (rating.HasValue)
+                    return rating;
+            }
+            return null;
+        }
+
+        private static int? GetXmpRating(IXmpMeta meta)
+        {
+            try
+            {
+                if (meta != null && meta.DoesPropertyExist(XmpNamespace, "Rating"))
+                {
+                    int rating = meta.GetPropertyInteger(XmpNamespace, "Rating");
+                    if (rating >= 0 && rating <= 5)
+                        return rating;
+                }
+            }
+            catch
+            {
+                // Malformed rating value: ignore.
+            }
+            return null;
+        }
+
+        private static int? ReadSidecarRating(string filePath)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(filePath))
+                    return null;
+                string withoutExtension = Path.Combine(
+                    Path.GetDirectoryName(filePath) ?? string.Empty,
+                    Path.GetFileNameWithoutExtension(filePath));
+                string fullPath = filePath;
+                var candidates = new[]
+                {
+                    withoutExtension + ".xmp",
+                    withoutExtension + ".XMP",
+                    fullPath + ".xmp",
+                    fullPath + ".XMP",
+                };
+                foreach (var candidate in candidates)
+                {
+                    if (!File.Exists(candidate))
+                        continue;
+                    using (var stream = File.Open(candidate, FileMode.Open, FileAccess.Read,
+                        FileShare.ReadWrite | FileShare.Delete))
+                    {
+                        var meta = XmpMetaFactory.Parse(stream, new ParseOptions());
+                        int? rating = GetXmpRating(meta);
+                        if (rating.HasValue)
+                            return rating;
+                    }
+                }
+            }
+            catch
+            {
+                // A broken sidecar file is ignored.
+            }
+            return null;
+        }
 
         private static string Str(MDirectory dir, int tag)
         {

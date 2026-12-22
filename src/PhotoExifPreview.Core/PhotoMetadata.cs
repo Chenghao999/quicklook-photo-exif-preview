@@ -58,6 +58,8 @@ namespace PhotoExifPreview.Core
         public int Height { get; set; }
         public int Orientation { get; set; } = 1;
         public int? BitsPerSample { get; set; }
+        /// <summary>Star rating 0-5 from XMP (xmp:Rating): sidecar .xmp first, then embedded XMP.</summary>
+        public int? Rating { get; set; }
 
         public bool HasGps { get; set; }
         public double? Latitude { get; set; }

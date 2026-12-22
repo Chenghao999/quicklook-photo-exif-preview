@@ -19,7 +19,7 @@ namespace PhotoExifPreview.Core
     public sealed class PreviewDiskCache
     {
         public const long DefaultMaxBytes = 200L * 1024 * 1024;
-        private const int FormatVersion = 1;
+        private const int FormatVersion = 2;
         private const long MaxEntryBytes = 64L * 1024 * 1024;
         private const string EntryExtension = ".qlpc";
         private static readonly byte[] Magic = { (byte)'Q', (byte)'L', (byte)'P', (byte)'C' };
@@ -350,6 +350,7 @@ namespace PhotoExifPreview.Core
             WriteString(writer, meta.RawInfo);
             WriteString(writer, meta.ColorSpace);
             WriteString(writer, meta.Software);
+            WriteNullableInt(writer, meta.Rating);
             writer.Write(meta.Width);
             writer.Write(meta.Height);
             writer.Write(meta.Orientation);
@@ -387,6 +388,7 @@ namespace PhotoExifPreview.Core
             meta.RawInfo = ReadString(reader);
             meta.ColorSpace = ReadString(reader);
             meta.Software = ReadString(reader);
+            meta.Rating = ReadNullableInt(reader);
             meta.Width = reader.ReadInt32();
             meta.Height = reader.ReadInt32();
             meta.Orientation = reader.ReadInt32();

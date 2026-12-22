@@ -2,13 +2,13 @@
 
 [English](TESTING.md) | **简体中文**
 
-状态：v1.2.9（2026-12-21）。与[支持说明](SUPPORT.zh-CN.md)和[后续修改计划](ROADMAP.zh-CN.md)配套阅读。
+状态：v1.2.10（2026-12-22）。与[支持说明](SUPPORT.zh-CN.md)和[后续修改计划](ROADMAP.zh-CN.md)配套阅读。
 
 ## 1. 已经验证过的内容
 
 | 方面 | 方式 | 结果 |
 | --- | --- | --- |
-| 核心逻辑 | `dotnet test`（xUnit，net8.0，可在 macOS/Linux/Windows 运行）共 213 项：格式路由与魔数识别、JPEG 头/方向探测、合成 ARW/CR2/NEF/RAF TIFF 与 CRX（CR3）结构、内嵌 JPEG 提取（含 Strip 偏移、大端、越界、IFD 环、CR3 PRVW 的 JPEG/HEVC/截断/多盒）、EXIF 解析（中英文标签/枚举、IFD0 中存储的镜头/序列号/枚举回退、镜头规格格式化、SubIFD RAW 位深）、方向合并规则、16-bit 线性 DNG（Strip、Predictor、缩放、ColorMatrix1、并行行解码）、CR3 HEVC 盒解析（PRVW/THMB、hvcC 数组、IMGD NAL 长度、colr nclx）、HEVC Y'CbCr → sRGB 与 PQ → SDR 转换（对照 lumen-raw 参考值）、界面语言检测（CurrentUICulture → InstalledUICulture → GetUserDefaultUILanguage，简体 / 繁体 / English）与简繁转换、预览缓存（内存 LRU、磁盘缓存往返/淘汰/损坏、BuildCached）、任务取消、RAW 回退到 WIC、libheif 不可用回退 | ✅ 213 / 213 通过 |
+| 核心逻辑 | `dotnet test`（xUnit，net8.0，可在 macOS/Linux/Windows 运行）共 220 项：格式路由与魔数识别、JPEG 头/方向探测、合成 ARW/CR2/NEF/RAF TIFF 与 CRX（CR3）结构、内嵌 JPEG 提取（含 Strip 偏移、大端、越界、IFD 环、CR3 PRVW 的 JPEG/HEVC/截断/多盒）、EXIF 解析（中英文标签/枚举、IFD0 中存储的镜头/序列号/枚举回退、镜头规格格式化、SubIFD RAW 位深）、方向合并规则、16-bit 线性 DNG（Strip、Predictor、缩放、ColorMatrix1、并行行解码）、CR3 HEVC 盒解析（PRVW/THMB、hvcC 数组、IMGD NAL 长度、colr nclx）、HEVC Y'CbCr → sRGB 与 PQ → SDR 转换（对照 lumen-raw 参考值）、界面语言检测（CurrentUICulture → InstalledUICulture → GetUserDefaultUILanguage，简体 / 繁体 / English）与简繁转换、预览缓存（内存 LRU、磁盘缓存往返/淘汰/损坏、BuildCached）、XMP 星级评分（附件、内嵌、优先级）、任务取消、RAW 回退到 WIC、libheif 不可用回退 | ✅ 220 / 220 通过 |
 | CI | GitHub Actions `.github/workflows/build.yml`（ubuntu-latest）：每次推送自动跑 `dotnet test` + `packaging/pack.sh` + 上传 `.qlplugin` 构建产物 | ✅ 通过（约 40 秒） |
 | 真实样片 CLI（macOS 交叉构建的 net462 插件） | `PhotoExifPreview.Cli` 实测：Sony A7M5 `A7V06409.ARW`（41 MB、14-bit、Lossless Compressed RAW 2 → JpgFromRaw 7008 × 4672 + 完整 EXIF）、多张 A7M5 ARW、Canon EOS 7D `CR2`（5184 × 3456、应用方向 6）、iPhone DNG（4032 × 3024、应用方向 6）、机内 A7M5 JPEG、HEIC（EXIF） | ✅ |
 | 插件构建 | macOS 上 `dotnet build` 编译 net462 WPF 插件（`EnableWindowsTargeting`）；`pack.sh` 检查包结构（必要 DLL 齐全、不包含 `QuickLook.Common.dll`） | ✅ |
@@ -31,7 +31,7 @@
 
 环境：Windows 10/11 x64，已安装 QuickLook 4.6.0。准备一张 Sony A7M5 的无损压缩 ARW（可选：一张竖拍 ARW、一张有损压缩 RAW，再加一张 JPEG）。
 
-1. **安装**：双击 `QuickLook.Plugin.PhotoExifPreview-1.2.9.qlplugin` → QuickLook 安装面板 → 安装 → 托盘图标右键 Quit → 重新启动 QuickLook。预期：没有「插件加载失败」弹窗。
+1. **安装**：双击 `QuickLook.Plugin.PhotoExifPreview-1.2.10.qlplugin` → QuickLook 安装面板 → 安装 → 托盘图标右键 Quit → 重新启动 QuickLook。预期：没有「插件加载失败」弹窗。
 2. **A7M5 ARW**：资源管理器选中后按空格。预期：
    - 满幅 3:2、方向正确、无黑边、无裁切错位；
    - 左下角徽标：`相机内嵌 JPEG · JpgFromRaw · 7008 × 4672 · 全尺寸 · 14-bit · Sony Lossless Compressed RAW 2`（英文界面：`Camera embedded JPEG · JpgFromRaw · 7008 × 4672 · full size · 14-bit · Sony Lossless Compressed RAW 2`）；

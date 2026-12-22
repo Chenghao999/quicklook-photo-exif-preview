@@ -2,12 +2,12 @@
 
 [English](ROADMAP.md) | **简体中文**
 
-状态：v1.2.9（2026-12-21）。与[支持说明](SUPPORT.zh-CN.md)、[测试计划](TESTING.zh-CN.md)配套阅读。
+状态：v1.2.10（2026-12-22）。与[支持说明](SUPPORT.zh-CN.md)、[测试计划](TESTING.zh-CN.md)配套阅读。
 优先级：**P0** = 阻碍可信发布；**P1** = 下一个功能版本；**P2** = 有空再做。⬜ 未开始，✅ 已完成。
 
 ## P0 — Windows 验证与修复
 
-- ⬜ 在 Windows 10/11 x64 + QuickLook 4.6.0 上安装 v1.2.9 `.qlplugin`，完整跑一遍 T1 冒烟清单（[测试计划 §3](TESTING.zh-CN.md#3-t1--windows-冒烟测试第一优先级必须通过)）。
+- ⬜ 在 Windows 10/11 x64 + QuickLook 4.6.0 上安装 v1.2.10 `.qlplugin`，完整跑一遍 T1 冒烟清单（[测试计划 §3](TESTING.zh-CN.md#3-t1--windows-冒烟测试第一优先级必须通过)）。
 - ⬜ 验证 WPF 面板渲染（字体、深色配色、滚动、切换按钮、`I` 快捷键），修复与设计不符的地方——目前界面只在 macOS 上编译检查过。
 - ⬜ 验证 Windows 原生 DLL 路径：LibRaw 缩略图/半尺寸解码（CR3/ORF/RW2 样片）、libheif 的 HEIC/AVIF 解码与 libde265 的 CR3 HEVC 解码；确认缺少 VC++ 2015–2022 x64 运行库时的提示信息。
 - ⬜ 截取真实 Windows 截图（中文 + 英文界面、A7M5 ARW + EXIF 面板）补充到两个 README。
@@ -27,7 +27,7 @@
 - ✅ **顶部焦距卡片改为显示等效 35mm 焦距。** 参数卡片显示 `等效焦距`（英文 `35mm equiv.`），取 `Focal35`；真实焦距仍保留在「拍摄参数」里的焦距与 35mm 等效焦距两行。相机没有写 EXIF `FocalLengthIn35mmFormat` 时（Canon EOS 7D，APS-C 1.6×），`ExifReader` 用 `FocalPlaneXResolution` + `FocalPlaneResolutionUnit` + EXIF 图像尺寸推算等效焦距（24 mm → 38 mm，28 mm → 44 mm；R6 Mark III 全画幅 24 mm → 24 mm；A7 V 直接读 EXIF 标签）。新增焦距平面 TIFF 单元测试。已在 Windows 界面确认（v1.2.4）。
 
 - ✅ **镜头规格格式化与从 TIFF SubIFD 读取 RAW 位深（Apple ProRAW DNG）。**
-  `LensSpecification`（0xA432，四个 RATIONAL）改为可读格式，不再显示 MetadataExtractor 的原始分数——iPhone 17 Pro Max DNG：`2.22-16.89mm f/1.78-2.8`（原 `1551800/699009-1081/64mm f/1.8-2.8`）；最小=最大时合并（`70mm f/4`），光圈为 0 时省略（7D 显示 `24-105mm`）。新增 `TiffSubIfdReader`，通过标签 0x014A 解析 TIFF SubIFD，读取 CFA / LinearRaw SubIFD 的 `BitsPerSample`，RAW 位深取传感器数据而不是 IFD0 的 8-bit 预览：iPhone ProRAW DNG 现显示 `10-bit` / `位深 10 bit`（原 `8-bit`），Sony A7 V ARW 仍为 14-bit。备注：Sony A7 V 的 ARW/JPG EXIF 只有 `BodySerialNumber`（0xA431），没有 `LensSerialNumber`（0xA435），所以面板对这类文件不显示镜头序列号是正确的（R6 Mark III 的 CR3 存有该标签并正常显示）。新增 5 项单元测试（共 213 项）。
+  `LensSpecification`（0xA432，四个 RATIONAL）改为可读格式，不再显示 MetadataExtractor 的原始分数——iPhone 17 Pro Max DNG：`2.22-16.89mm f/1.78-2.8`（原 `1551800/699009-1081/64mm f/1.8-2.8`）；最小=最大时合并（`70mm f/4`），光圈为 0 时省略（7D 显示 `24-105mm`）。新增 `TiffSubIfdReader`，通过标签 0x014A 解析 TIFF SubIFD，读取 CFA / LinearRaw SubIFD 的 `BitsPerSample`，RAW 位深取传感器数据而不是 IFD0 的 8-bit 预览：iPhone ProRAW DNG 现显示 `10-bit` / `位深 10 bit`（原 `8-bit`），Sony A7 V ARW 仍为 14-bit。备注：Sony A7 V 的 ARW/JPG EXIF 只有 `BodySerialNumber`（0xA431），没有 `LensSerialNumber`（0xA435），所以面板对这类文件不显示镜头序列号是正确的（R6 Mark III 的 CR3 存有该标签并正常显示）。新增 5 项单元测试（共 220 项）。
 
 ## P1 — 查看器缩放快捷键与面板状态记忆 — 下一个版本已实现
 
@@ -94,7 +94,8 @@ lumen-raw 对 HDR PQ 拍摄的 CR3（如 EOS R5 Mark II）用 FFmpeg 解码内�
 - ⬜ 征集未验证品牌的真实样片（Nikon NEF 含高效率、Fujifilm RAF、Olympus ORF、Panasonic RW2、Pentax PEF、Samsung SRW、Leica RWL、Hasselblad 3FR/FFF、Phase One IIQ、Leaf MOS、Mamiya MEF、Epson ERF、Minolta MRW、Kodak DCR/KDC、Canon CR3），修复样片暴露的问题；在[支持说明](SUPPORT.zh-CN.md)里逐行标为已验证。
 - ⬜ 用样片确认 Phase One / Leaf 预览方向处理（lumen-raw 2.3.3 用同一套 `thumb_flip` 逻辑修复，本插件已实现该逻辑）。
 - ⬜ 标准图片的内嵌 ICC 配置文件色彩管理（Display P3、Adobe RGB）以及 EXIF 标记为 Adobe RGB 的相机 JPEG——lumen-raw 会转换到显示色彩空间。
-- ⬜ 更多元数据：Sony 数字 `LensID` → 镜头名映射表、XMP / IPTC、GPS 目标/方向字段。
+- ⬜ 更多元数据：Sony 数字 `LensID` → 镜头名映射表、IPTC、GPS 目标/方向字段。
+- ✅ **读取 XMP 星级评分**：从照片旁边的 Lightroom 风格 `.xmp` 附件（`IMG_0001.CR3` 对应 `IMG_0001.xmp`，也支持 `IMG_0001.CR3.xmp`；附件优先，照片本身无法解析时也能读到）或文件内嵌 XMP（JPEG APP1 XMP、DNG / CR3 / ARW 内的 XMP 包）读取 `xmp:Rating`（0–5）。面板在文件名下方显示 `评分` 与 ★★☆☆☆ 和 `n/5`，CLI 报告同样输出，并写入磁盘缓存（缓存格式版本 2）。损坏的附件文件会被忽略。新增 7 项单元测试（共 220 项）；已用真实 Sony ARW + Lightroom 附件验证（评分 3 → ★★★☆☆）。
 - ⬜ HEIC/AVIF：用真实手机样片验证 10-bit 与 grid 图；确认 libheif 的 irot/imir 变换。
 - ⬜ GoPro GPR / Sigma X3F / ARRI RAW 在没有可靠解码方案前保持不支持（与 lumen-raw 相同）。
 

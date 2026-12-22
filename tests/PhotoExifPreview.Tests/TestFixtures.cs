@@ -696,6 +696,28 @@ internal static class TestFixtures
         return file;
     }
 
+    /// <summary>Minimal JPEG with an APP1 XMP segment carrying xmp:Rating (no EXIF).</summary>
+    public static byte[] BuildJpegWithXmpRating(int rating, int width = 640, int height = 480)
+    {
+        string xml = "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">" +
+                     "<rdf:Description rdf:about=\"\" xmlns:xmp=\"http://ns.adobe.com/xap/1.0/\" xmp:Rating=\"" + rating + "\"/>" +
+                     "</rdf:RDF></x:xmpmeta>";
+        byte[] header = Encoding.ASCII.GetBytes("http://ns.adobe.com/xap/1.0/\0");
+        byte[] xmlBytes = Encoding.UTF8.GetBytes(xml);
+
+        using var ms = new MemoryStream();
+        ms.Write(new byte[] { 0xFF, 0xD8 }, 0, 2);
+        ms.Write(new byte[] { 0xFF, 0xE1 }, 0, 2);
+        int app1Length = 2 + header.Length + xmlBytes.Length;
+        ms.Write(new byte[] { (byte)(app1Length >> 8), (byte)app1Length }, 0, 2);
+        ms.Write(header, 0, header.Length);
+        ms.Write(xmlBytes, 0, xmlBytes.Length);
+        ms.Write(new byte[] { 0xFF, 0xC0, 0x00, 0x11, 0x08, (byte)(height >> 8), (byte)height, (byte)(width >> 8), (byte)width,
+            0x03, 0x01, 0x11, 0x00, 0x02, 0x11, 0x01, 0x03, 0x11, 0x01 }, 0, 19);
+        ms.Write(new byte[] { 0xFF, 0xDA, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3F, 0x00, 0xFF, 0xD9 }, 0, 12);
+        return ms.ToArray();
+    }
+
     public static byte[] BuildJpegWithOrientation(int orientation, int width, int height)
     {
         // APP1 payload: "Exif\0\0" + TIFF (II, 42, IFD0@8) + one IFD0 entry (0x0112 SHORT = orientation)

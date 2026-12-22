@@ -37,6 +37,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
         private static readonly SolidColorBrush ChipBrush = Brush(0x14, 0xFF, 0xFF, 0xFF);
         private static readonly SolidColorBrush SubtleBrush = Brush(0x0E, 0xFF, 0xFF, 0xFF);
         private static readonly SolidColorBrush BadgeBrush = Brush(0xB8, 0x10, 0x11, 0x14);
+        private static readonly SolidColorBrush StarBrush = Brush(0xFF, 0xF5, 0xC4, 0x51);
 
         // YaHei / SimSun for Simplified Chinese, JhengHei for Traditional Chinese, Segoe UI elsewhere.
         private static readonly FontFamily UiFont = new FontFamily("Microsoft YaHei UI, Microsoft JhengHei UI, Segoe UI, Microsoft YaHei, Microsoft JhengHei, SimSun");
@@ -870,6 +871,21 @@ namespace QuickLook.Plugin.PhotoExifPreview
                 var subtitle = Text(string.Join("  ·  ", subtitleParts), 11.5, MutedBrush, wrap: true);
                 subtitle.Margin = new Thickness(0, 4, 0, 0);
                 _panelContent.Children.Add(subtitle);
+            }
+
+            // Star rating (xmp:Rating) from a .xmp sidecar or the file's embedded XMP.
+            if (meta.Rating.HasValue && meta.Rating.Value > 0)
+            {
+                int rating = Math.Max(0, Math.Min(5, meta.Rating.Value));
+                var ratingRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
+                ratingRow.Children.Add(Text(UiText.Pick(_language, "评分", "Rating"), 11, MutedBrush));
+                var stars = Text(new string('★', rating) + new string('☆', 5 - rating), 14, StarBrush, FontWeights.SemiBold);
+                stars.Margin = new Thickness(8, 0, 0, 0);
+                ratingRow.Children.Add(stars);
+                var numeric = Text(rating + "/5", 11, MutedBrush);
+                numeric.Margin = new Thickness(6, 0, 0, 0);
+                ratingRow.Children.Add(numeric);
+                _panelContent.Children.Add(ratingRow);
             }
 
             // Key shooting parameters as chips
