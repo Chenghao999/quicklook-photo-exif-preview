@@ -109,7 +109,7 @@ lumen-raw 对 HDR PQ 拍摄的 CR3（如 EOS R5 Mark II）用 FFmpeg 解码内�
 
 ## P2 — 工程与社区
 
-- ⬜ 每个 Release 增加 `SHA256SUMS.txt` 资产（并在说明里列校验和），与 lumen-raw 一致。
+- ✅ 每个 Release 增加 `SHA256SUMS.txt` 资产（并在说明里列校验和），与 lumen-raw 一致（自 v1.2.11 起）。
 - ⬜ 自动化发布步骤（同步 `QuickLook.Plugin.Metadata.config` 与两个 `.csproj` 版本号、README 资产名、`pack.sh`、`gh release create`、上传资产）。
 - ⬜ CI 增加 Windows 任务（`windows-latest`：测试 + `pack.sh`），与 ubuntu 并行。
 - ⬜ 增加 `.github/ISSUE_TEMPLATE`：问题反馈与样片提交模板（字段取自测试计划 §8）。

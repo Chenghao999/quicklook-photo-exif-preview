@@ -227,7 +227,7 @@ monopolise the CPU.
 
 ## P2 — Engineering and community
 
-- ⬜ Add a `SHA256SUMS.txt` asset (and checksums in release notes) to every release, like lumen-raw does.
+- ✅ Add a `SHA256SUMS.txt` asset (and checksums in release notes) to every release, like lumen-raw does (started with v1.2.11).
 - ⬜ Automate the release step (version bump in `QuickLook.Plugin.Metadata.config` + both `.csproj` files, README
   asset names, `pack.sh`, `gh release create`, asset upload).
 - ⬜ Add a Windows job to CI (`windows-latest`: tests + `pack.sh` in PowerShell/bash) alongside ubuntu.
