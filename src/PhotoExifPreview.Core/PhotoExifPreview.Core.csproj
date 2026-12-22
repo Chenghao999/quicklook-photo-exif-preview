@@ -6,7 +6,7 @@
     <Nullable>disable</Nullable>
     <RootNamespace>PhotoExifPreview.Core</RootNamespace>
     <AssemblyName>PhotoExifPreview.Core</AssemblyName>
-    <Version>1.2.13</Version>
+    <Version>1.2.14</Version>
     <Authors>Chenghao Li</Authors>
     <Description>RAW/photo preview and EXIF extraction pipeline shared by the QuickLook Photo EXIF Preview plugin and its CLI.</Description>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>

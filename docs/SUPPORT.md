@@ -2,7 +2,7 @@
 
 **English** | [简体中文](SUPPORT.zh-CN.md)
 
-Status: v1.2.13 (2026-12-22). This document is the single reference for what the plugin supports, how each
+Status: v1.2.14 (2026-12-22). This document is the single reference for what the plugin supports, how each
 format is handled, and what it does not support. See also [Testing plan](TESTING.md) and [Roadmap](ROADMAP.md).
 
 ## 1. Scope

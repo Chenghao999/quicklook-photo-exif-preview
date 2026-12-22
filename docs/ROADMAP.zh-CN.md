@@ -2,12 +2,12 @@
 
 [English](ROADMAP.md) | **简体中文**
 
-状态：v1.2.13（2026-12-22）。与[支持说明](SUPPORT.zh-CN.md)、[测试计划](TESTING.zh-CN.md)配套阅读。
+状态：v1.2.14（2026-12-22）。与[支持说明](SUPPORT.zh-CN.md)、[测试计划](TESTING.zh-CN.md)配套阅读。
 优先级：**P0** = 阻碍可信发布；**P1** = 下一个功能版本；**P2** = 有空再做。⬜ 未开始，✅ 已完成。
 
 ## P0 — Windows 验证与修复
 
-- ⬜ 在 Windows 10/11 x64 + QuickLook 4.6.0 上安装 v1.2.13 `.qlplugin`，完整跑一遍 T1 冒烟清单（[测试计划 §3](TESTING.zh-CN.md#3-t1--windows-冒烟测试第一优先级必须通过)）。
+- ⬜ 在 Windows 10/11 x64 + QuickLook 4.6.0 上安装 v1.2.14 `.qlplugin`，完整跑一遍 T1 冒烟清单（[测试计划 §3](TESTING.zh-CN.md#3-t1--windows-冒烟测试第一优先级必须通过)）。
 - ⬜ 验证 WPF 面板渲染（字体、深色配色、滚动、切换按钮、`I` 快捷键），修复与设计不符的地方——目前界面只在 macOS 上编译检查过。
 - ⬜ 验证 Windows 原生 DLL 路径：LibRaw 缩略图/半尺寸解码（CR3/ORF/RW2 样片）、libheif 的 HEIC/AVIF 解码与 libde265 的 CR3 HEVC 解码；确认缺少 VC++ 2015–2022 x64 运行库时的提示信息。
 - ⬜ 截取真实 Windows 截图（中文 + 英文界面、Alpha 7 V ARW + EXIF 面板）补充到两个 README。
@@ -24,6 +24,7 @@
 
 - ✅ **已修复：部分 Canon JPEG 不显示镜头型号。** 部分机内 JPEG（如竖拍的 `IMG_0107.JPG`）把 `LensModel` / `LensSpecification` / `BodySerialNumber` / `CameraOwnerName` / `ExposureMode` / `WhiteBalance` / `SceneCaptureType` / `CustomRendered` 以及对比度等色调标签写在 **IFD0** 而不是 Exif IFD；`ExifReader` 只查 Exif IFD，导致镜头行（机身下方与「器材」段）、机身序列号以及这些拍摄枚举为空。现在解析先查 Exif IFD，找不到再回退到 IFD0（仅限 RAW 的传感器网格 / Sony / BitsPerSample 查找保持不变）。已用真实 `IMG_0107.JPG` 与抽查的 20 张 JPEG 验证（全部显示 `EF24-105mm f/4L IS USM`）；新增构造 IFD0 镜头 TIFF 的单元测试。
 
+- ✅ **星级评分编辑（v1.2.14）。** 按 `Ctrl` + `0`–`5` 或点击面板星星，把 `xmp:Rating` 写入 Lightroom 风格的 `.xmp` 附件（已有附件原地更新并保留其他字段；没有附件时新建 `NAME.xmp`；绝不修改照片本身）。评分显示在面板与照片左上角 ★ 徽标中，并同步刷新内存 / 磁盘缓存。新增 10 项单元测试（共 230 项）；WPF 交互待在 Windows 上确认。
 - ✅ **顶部参数卡片固定为 2 × 2 布局。** 第一行：`等效焦距` + `光圈`；第二行：`快门` + `ISO`。不再显示曝光补偿卡片（仍保留在「拍摄参数」段）；缺失值显示 `—`，位置不跳动。（v1.2.12）卡片数值字号放大到 19；相机型号加粗并与此同字号，镜头行同字号。（v1.2.13）
 - ✅ **顶部焦距卡片改为显示等效 35mm 焦距。** 参数卡片显示 `等效焦距`（英文 `35mm equiv.`），取 `Focal35`；真实焦距仍保留在「拍摄参数」里的焦距与 35mm 等效焦距两行。相机没有写 EXIF `FocalLengthIn35mmFormat` 时（如 APS-C 1.6× 机身），`ExifReader` 用 `FocalPlaneXResolution` + `FocalPlaneResolutionUnit` + EXIF 图像尺寸推算等效焦距（24 mm → 38 mm，28 mm → 44 mm；全画幅 24 mm → 24 mm；Alpha 7 V 直接读 EXIF 标签）。新增焦距平面 TIFF 单元测试。已在 Windows 界面确认（v1.2.4）。
 
