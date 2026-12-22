@@ -19,6 +19,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
     public sealed class PhotoPreviewPanel : UserControl, IDisposable
     {
         private const double PanelWidth = 348;
+        private const double ChipValueFontSize = 19; // chip values and the camera / lens lines
         private const int MaxDecodeEdge = 3840;
         private const double ImageMarginX = 22;
         private const double ImageMarginY = 20;
@@ -915,11 +916,12 @@ namespace QuickLook.Plugin.PhotoExifPreview
             if (!string.IsNullOrEmpty(meta.CameraDisplay) || !string.IsNullOrEmpty(meta.LensDisplay))
             {
                 var gear = new StackPanel { Margin = new Thickness(0, 10, 0, 0) };
+                // Camera and lens use the same size as the chip values; the camera model is bold.
                 if (!string.IsNullOrEmpty(meta.CameraDisplay))
-                    gear.Children.Add(Text(meta.CameraDisplay, 13.5, PrimaryBrush, FontWeights.Medium, wrap: true));
+                    gear.Children.Add(Text(meta.CameraDisplay, ChipValueFontSize, PrimaryBrush, FontWeights.Bold, wrap: true));
                 if (!string.IsNullOrEmpty(meta.LensDisplay))
                 {
-                    var lens = Text(meta.LensDisplay, 12, SecondaryBrush, wrap: true);
+                    var lens = Text(meta.LensDisplay, ChipValueFontSize, SecondaryBrush, wrap: true);
                     lens.Margin = new Thickness(0, 2, 0, 0);
                     gear.Children.Add(lens);
                 }
@@ -1010,7 +1012,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
         private void AddChipCell(Grid grid, string value, string caption, int row, int column)
         {
             var stack = new StackPanel();
-            stack.Children.Add(Text(string.IsNullOrEmpty(value) ? "—" : value, 15, PrimaryBrush, FontWeights.SemiBold));
+            stack.Children.Add(Text(string.IsNullOrEmpty(value) ? "—" : value, ChipValueFontSize, PrimaryBrush, FontWeights.SemiBold));
             var captionText = Text(caption, 10, MutedBrush);
             captionText.Margin = new Thickness(0, 1, 0, 0);
             stack.Children.Add(captionText);

@@ -2,13 +2,13 @@
 
 **English** | [简体中文](ROADMAP.zh-CN.md)
 
-Status: v1.2.12 (2026-12-22). Companion to [Support matrix](SUPPORT.md) and [Testing plan](TESTING.md).
+Status: v1.2.13 (2026-12-22). Companion to [Support matrix](SUPPORT.md) and [Testing plan](TESTING.md).
 Priorities: **P0** = blocks a trustworthy release, **P1** = next feature release, **P2** = nice to have.
 Items marked ⬜ are not started; ✅ done.
 
 ## P0 — Windows verification and fixes
 
-- ⬜ Install the v1.2.12 `.qlplugin` on Windows 10/11 x64 with QuickLook 4.6.0 and run the full T1 checklist
+- ⬜ Install the v1.2.13 `.qlplugin` on Windows 10/11 x64 with QuickLook 4.6.0 and run the full T1 checklist
   ([Testing plan §3](TESTING.md#3-t1--windows-smoke-test-must-pass-first-priority)).
 - ⬜ Verify the WPF panel rendering (fonts, dark palette, scroll, toggle button, `I` shortcut) and fix anything that
   differs from the design — the UI has only been compile-checked on macOS so far.
@@ -63,7 +63,7 @@ Items marked ⬜ are not started; ✅ done.
   to IFD0 (RAW-only sensor-grid / Sony / BitsPerSample lookups stay Exif-IFD-only). Verified with the real
   `IMG_0107.JPG` pair and 20 sampled 7D JPEGs (all show `EF24-105mm f/4L IS USM`); unit test builds an IFD0-lens TIFF.
 
-- ✅ **Top chips fixed to a 2 × 2 layout.** Row 1: `等效焦距` / `35mm equiv.` + `光圈` / `Aperture`; row 2: `快门` / `Shutter` + `ISO`. Exposure compensation is no longer shown as a chip (it stays in the Shooting section); missing values keep their cell as `—` so positions never shift. (v1.2.12)
+- ✅ **Top chips fixed to a 2 × 2 layout.** Row 1: `等效焦距` / `35mm equiv.` + `光圈` / `Aperture`; row 2: `快门` / `Shutter` + `ISO`. Exposure compensation is no longer shown as a chip (it stays in the Shooting section); missing values keep their cell as `—` so positions never shift. (v1.2.12) Chip values were enlarged to 19 px; the camera model is bold at the same size and the lens line uses that size too. (v1.2.13)
 - ✅ **Top focal-length chip now shows the 35 mm equivalent.** The chips row displays `等效焦距` / `35mm equiv.`
   from `Focal35` (real focal length stays in the Shooting section together with the 35 mm equivalent row). When a
   camera does not write EXIF `FocalLengthIn35mmFormat` (Canon EOS 7D, APS-C 1.6×), `ExifReader` derives the
