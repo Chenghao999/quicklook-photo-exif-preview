@@ -4,8 +4,20 @@
 
 A photo preview plugin for [QuickLook](https://github.com/QL-Win/QuickLook) on Windows: **press Space to preview a photo — including camera RAW files — and read its complete EXIF data in a side panel.**
 
-[![Release](https://img.shields.io/github/v/release/Chenghao999/quicklook-photo-exif-preview)](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases)
+[![Release](https://img.shields.io/github/v/release/Chenghao999/quicklook-photo-exif-preview?label=release&color=blue)](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases)
+[![Downloads](https://img.shields.io/github/downloads/Chenghao999/quicklook-photo-exif-preview/total?label=downloads&color=brightgreen)](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases)
+[![Latest release downloads](https://img.shields.io/github/downloads/Chenghao999/quicklook-photo-exif-preview/latest/total?label=latest%20downloads&color=brightgreen)](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases/latest)
+[![Stars](https://img.shields.io/github/stars/Chenghao999/quicklook-photo-exif-preview?style=flat)](https://github.com/Chenghao999/quicklook-photo-exif-preview/stargazers)
+[![Forks](https://img.shields.io/github/forks/Chenghao999/quicklook-photo-exif-preview?style=flat)](https://github.com/Chenghao999/quicklook-photo-exif-preview/network/members)
+[![Issues](https://img.shields.io/github/issues/Chenghao999/quicklook-photo-exif-preview?style=flat)](https://github.com/Chenghao999/quicklook-photo-exif-preview/issues)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Build](https://github.com/Chenghao999/quicklook-photo-exif-preview/actions/workflows/build.yml/badge.svg)](https://github.com/Chenghao999/quicklook-photo-exif-preview/actions/workflows/build.yml)
+
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20x64-0078D6?logo=windows&logoColor=white)](https://learn.microsoft.com/windows/)
+[![Host](https://img.shields.io/badge/host-QuickLook%204.6.0%2B-5C2D91)](https://github.com/QL-Win/QuickLook)
+[![Language](https://img.shields.io/badge/language-C%23%20%2F%20.NET%204.6.2-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
+[![UI languages](https://img.shields.io/badge/UI%20languages-English%20%7C%20%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-blue)](https://github.com/Chenghao999/quicklook-photo-exif-preview#languages-and-what-quicklook-covers)
+[![Formats](https://img.shields.io/badge/formats-RAW%20%2B%20JPEG%20%2F%20PNG%20%2F%20HEIC%20%2F%20AVIF-informational)](https://github.com/Chenghao999/quicklook-photo-exif-preview#supported-formats)
 
 ## Documentation
 
