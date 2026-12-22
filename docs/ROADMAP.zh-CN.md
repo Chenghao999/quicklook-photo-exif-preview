@@ -2,12 +2,12 @@
 
 [English](ROADMAP.md) | **简体中文**
 
-状态：v1.2.10（2026-12-22）。与[支持说明](SUPPORT.zh-CN.md)、[测试计划](TESTING.zh-CN.md)配套阅读。
+状态：v1.2.11（2026-12-22）。与[支持说明](SUPPORT.zh-CN.md)、[测试计划](TESTING.zh-CN.md)配套阅读。
 优先级：**P0** = 阻碍可信发布；**P1** = 下一个功能版本；**P2** = 有空再做。⬜ 未开始，✅ 已完成。
 
 ## P0 — Windows 验证与修复
 
-- ⬜ 在 Windows 10/11 x64 + QuickLook 4.6.0 上安装 v1.2.10 `.qlplugin`，完整跑一遍 T1 冒烟清单（[测试计划 §3](TESTING.zh-CN.md#3-t1--windows-冒烟测试第一优先级必须通过)）。
+- ⬜ 在 Windows 10/11 x64 + QuickLook 4.6.0 上安装 v1.2.11 `.qlplugin`，完整跑一遍 T1 冒烟清单（[测试计划 §3](TESTING.zh-CN.md#3-t1--windows-冒烟测试第一优先级必须通过)）。
 - ⬜ 验证 WPF 面板渲染（字体、深色配色、滚动、切换按钮、`I` 快捷键），修复与设计不符的地方——目前界面只在 macOS 上编译检查过。
 - ⬜ 验证 Windows 原生 DLL 路径：LibRaw 缩略图/半尺寸解码（CR3/ORF/RW2 样片）、libheif 的 HEIC/AVIF 解码与 libde265 的 CR3 HEVC 解码；确认缺少 VC++ 2015–2022 x64 运行库时的提示信息。
 - ⬜ 截取真实 Windows 截图（中文 + 英文界面、A7M5 ARW + EXIF 面板）补充到两个 README。
@@ -101,10 +101,10 @@ lumen-raw 对 HDR PQ 拍摄的 CR3（如 EOS R5 Mark II）用 FFmpeg 解码内�
 
 ## P1 / P2 — 性能与缓存 — v1.2.8 已实现
 
-- ✅ **进程内 LRU 预览缓存**（`PreviewCache.Shared`，跨实例——QuickLook 每次预览都会创建新的插件实例）：最多 12 条 / 64 MB 的 `PreviewResult`（EXIF 元数据 + 内嵌 JPEG 字节或 RGB 像素），键为绝对路径 + 文件长度 + 修改时间 + 界面语言，按最近最少使用淘汰；`PreviewPipeline.BuildCached` 命中时跳过 EXIF 解析、容器解析与解码。
-- ✅ **解码位图缓存**（`RenderCache`，最多 4 条 / 120 MB，按每像素 4 字节计重）：保留最近几张冻结的预览位图，来回翻看最近的缓存照片时也跳过 JPEG / WIC 解码。（缓存的是当前预览解码尺寸，长边 ≤ 3840 px。）
-- ✅ **预取相邻照片**（`PreviewPrefetcher`）：当前照片就绪后，后台任务把同文件夹的下一张与上一张构建并渲染进内存缓存、磁盘缓存与位图缓存；共用当前预览的 `CancellationToken`，用户切换照片后立即停止。文件夹列表缓存 8 个目录。
-- ✅ **持久化磁盘缓存**（`PreviewDiskCache.Shared`）：`%LocalAppData%\pooi.moe\QuickLook\PhotoExifPreviewCache\*.qlpc`，上限 200 MB（按最后写入时间最旧优先淘汰），键与内存缓存相同并哈希为文件名，临时文件原子写入，带版本的二进制格式，损坏条目会被删除并按未命中处理；所有 I/O 异常都被忽略。重启 QuickLook 后也能秒开，对慢速 NAS / 云盘目录尤其有用。
+- ✅ **进程内 LRU 预览缓存**（`PreviewCache.Shared`，跨实例——QuickLook 每次预览都会创建新的插件实例）：最多 10,000 条 / 2 GB 安全上限（实际上不设上限——拍更大照片的机器内存也更大）的 `PreviewResult`（EXIF 元数据 + 内嵌 JPEG 字节或 RGB 像素），键为绝对路径 + 文件长度 + 修改时间 + 界面语言，按最近最少使用淘汰；`PreviewPipeline.BuildCached` 命中时跳过 EXIF 解析、容器解析与解码。
+- ✅ **解码位图缓存**（`RenderCache`，最多 512 条 / 4 GB 安全上限，按每像素 4 字节计重）：保留最近若干张冻结的预览位图，来回翻看最近的缓存照片时也跳过 JPEG / WIC 解码。（缓存的是当前预览解码尺寸，长边 ≤ 3840 px。）
+- ✅ **预取相邻照片**（`PreviewPrefetcher`）：当前照片就绪后，后台任务按资源管理器名称排序（`StrCmpLogicalW` 自然排序）把同文件夹的**前 2 张与后 2 张**（由近到远：后 1、前 1、后 2、前 2）构建并渲染进内存缓存、磁盘缓存与位图缓存；共用当前预览的 `CancellationToken`，用户切换照片后立即停止。文件夹列表缓存 8 个目录。
+- ✅ **持久化磁盘缓存**（`PreviewDiskCache.Shared`）：`%LocalAppData%\pooi.moe\QuickLook\PhotoExifPreviewCache\*.qlpc`，20 GB 安全上限（仅超过上限时按最后写入时间最旧优先淘汰），键与内存缓存相同并哈希为文件名，临时文件原子写入，带版本的二进制格式，损坏条目会被删除并按未命中处理；所有 I/O 异常都被忽略。重启 QuickLook 后也能秒开，对慢速 NAS / 云盘目录尤其有用。
 - 基准测试（macOS，Synology CloudStorage）：CR3 冷启动 563 ms → 内存命中 0 ms / 磁盘命中 2 ms；ARW 23 ms → 0 / 1 ms；JPEG 20 ms → 0 / 0 ms。缓存单元测试覆盖：LRU 顺序、字节预算、语言隔离、键失效、磁盘往返、磁盘淘汰、损坏条目、`BuildCached` 内存 → 磁盘 → 重建流程。
 
 ## P2 — 工程与社区

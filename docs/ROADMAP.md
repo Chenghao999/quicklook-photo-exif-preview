@@ -2,13 +2,13 @@
 
 **English** | [简体中文](ROADMAP.zh-CN.md)
 
-Status: v1.2.10 (2026-12-22). Companion to [Support matrix](SUPPORT.md) and [Testing plan](TESTING.md).
+Status: v1.2.11 (2026-12-22). Companion to [Support matrix](SUPPORT.md) and [Testing plan](TESTING.md).
 Priorities: **P0** = blocks a trustworthy release, **P1** = next feature release, **P2** = nice to have.
 Items marked ⬜ are not started; ✅ done.
 
 ## P0 — Windows verification and fixes
 
-- ⬜ Install the v1.2.10 `.qlplugin` on Windows 10/11 x64 with QuickLook 4.6.0 and run the full T1 checklist
+- ⬜ Install the v1.2.11 `.qlplugin` on Windows 10/11 x64 with QuickLook 4.6.0 and run the full T1 checklist
   ([Testing plan §3](TESTING.md#3-t1--windows-smoke-test-must-pass-first-priority)).
 - ⬜ Verify the WPF panel rendering (fonts, dark palette, scroll, toggle button, `I` shortcut) and fix anything that
   differs from the design — the UI has only been compile-checked on macOS so far.
@@ -204,17 +204,20 @@ monopolise the CPU.
 ## P1 / P2 — Performance and caching — implemented in v1.2.8
 
 - ✅ **In-memory LRU preview cache** (`PreviewCache.Shared`, process-wide — QuickLook creates a new plugin instance
-  per preview): up to 12 entries / 64 MB of `PreviewResult` (EXIF metadata + embedded JPEG bytes or RGB pixels),
+  per preview): up to 10,000 entries / 2 GB safety cap (no practical limit — bigger cameras go with bigger
+  machines) of `PreviewResult` (EXIF metadata + embedded JPEG bytes or RGB pixels),
   keyed by absolute path + file length + last-write time + UI language, least-recently-used eviction;
   `PreviewPipeline.BuildCached` serves it and skips EXIF parsing, container parsing and decoding on a hit.
-- ✅ **Decoded-bitmap cache** (`RenderCache`, ≤ 4 entries / 120 MB, weighted 4 bytes per pixel): the last few frozen
+- ✅ **Decoded-bitmap cache** (`RenderCache`, ≤ 512 entries / 4 GB safety cap, weighted 4 bytes per pixel): recent frozen
   preview bitmaps are reused, so flipping back to a cached photo also skips JPEG / WIC decoding. (Bitmaps are the
   current preview decode, long edge ≤ 3840 px.)
 - ✅ **Prefetch neighbours** (`PreviewPrefetcher`): after the current photo is ready, a background task builds and
-  renders the next and previous photo of the same folder into the memory, disk and bitmap caches; it shares the
-  preview's `CancellationToken` and stops as soon as the user moves on. Folder listings are cached for 8 directories.
+  renders the two next and two previous photos of the same folder (Explorer-style natural name order via
+  `StrCmpLogicalW`, closest first: next 1, previous 1, next 2, previous 2) into the memory, disk and bitmap caches;
+  it shares the preview's `CancellationToken` and stops as soon as the user moves on. Folder listings are cached for
+  8 directories.
 - ✅ **Persistent disk cache** (`PreviewDiskCache.Shared`): `%LocalAppData%\pooi.moe\QuickLook\
-  PhotoExifPreviewCache\*.qlpc`, 200 MB budget (oldest-first eviction via last-write time), entries keyed like the
+  PhotoExifPreviewCache\*.qlpc`, 20 GB safety cap (oldest-first eviction via last-write time only when exceeded), entries keyed like the
   memory cache and hashed to file names, atomic temp-file write, versioned binary format, corrupt entries deleted
   and treated as misses; every I/O error is swallowed. Makes photos instant after a QuickLook restart, especially on
   slow NAS / cloud folders.

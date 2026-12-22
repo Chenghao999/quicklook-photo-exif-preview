@@ -39,7 +39,7 @@ So I built this plugin: **press Space to preview a photo or camera RAW file, wit
 - **16-bit linear RGB DNG**: exported linear DNGs such as LUMEN RAW's output are decoded by a built-in reader (linear → sRGB transfer curve, `ColorMatrix1` wider-gamut primaries → sRGB) — the same maths as lumen-raw's `dng.py`.
 - **English, Simplified Chinese and Traditional Chinese UI**: the plugin follows the Windows display language — `zh-CN` / `zh-SG` / `zh-Hans*` systems get 简体中文, `zh-TW` / `zh-HK` / `zh-MO` / `zh-Hant*` systems get 繁體中文, everything else gets English (EXIF panel labels, enumerated values and messages included).
 - **CR3 HEVC (HDR PQ) previews**: Canon CR3 files shot with HDR PQ (e.g. EOS R5 Mark II) embed an HEVC stream instead of a JPEG. The plugin extracts the HEVC payload (`PRVW` / `THMB` boxes), decodes it with the bundled `libde265` and tonemaps BT.2020 PQ → SDR with the same maths as lumen-raw.
-- **Caching and prefetch**: recently viewed photos stay in a process-wide LRU cache (up to 12 entries / 64 MB: EXIF metadata + embedded JPEG bytes) plus a persistent disk cache (200 MB in `%LocalAppData%\pooi.moe\QuickLook\PhotoExifPreviewCache`) and the last few decoded bitmaps; the previous and next photo of the folder are prefetched in the background, so flipping back or stepping with the arrow keys is instant.
+- **Caching and prefetch**: recently viewed photos stay in a process-wide LRU cache (EXIF metadata + embedded JPEG bytes, no practical limit — 2 GB safety cap) plus a persistent disk cache (20 GB safety cap in `%LocalAppData%\pooi.moe\QuickLook\PhotoExifPreviewCache`) and recent decoded bitmaps (4 GB safety cap); the two next and two previous photos of the folder (Explorer-style natural name order) are prefetched in the background, so flipping back or stepping with the arrow keys is instant.
 - **Multi-core and large-image performance**: HEVC previews decode on libde265 worker threads (up to 4); 16-bit linear DNG rows decode in parallel across CPU cores; WPF bitmap decoding runs on a background thread and only a frozen bitmap reaches the UI; very large originals are decoded straight to a 3840 px preview size; flipping through files quickly cancels stale work so it never competes for CPU.
 - **Small conveniences**: press `I` (or click the top-right button) to hide/show the EXIF panel — the state is remembered; press `1` to toggle 100% zoom, hold Ctrl + mouse wheel (or Ctrl + `+` / `-`) to zoom in/out, drag or scroll to pan when zoomed (a badge shows the zoom percentage); click 置顶 / Pin on top to keep the window always on top (remembered); the panel scrolls; the window adapts to the photo's aspect ratio; the bottom-left badge shows the preview source and timing.
 
@@ -122,7 +122,7 @@ The orientation rules mirror lumen-raw's `thumb_flip` / `already_upright`: the e
 | Software | UI languages |
 | --- | --- |
 | **QuickLook 4.6.0** (host) | 29 languages: العربية, Català, Deutsch, Ελληνικά, English, Español, Français, עברית, हिन्दी, Magyar, Indonesia, Italiano, 日本語, 한국어, मराठी, Norsk bokmål, Nederlands, Polski, Português (Brasil), Português (Portugal), Română, Русский, Slovenčina, Svenska, Türkçe, Українська, Tiếng Việt, 简体中文, 繁體中文 |
-| **This plugin** (v1.2.10) | **English**, **简体中文 (Simplified Chinese)** and **繁體中文 (Traditional Chinese)** — chosen automatically from the Windows display language (`zh-CN` / `zh-SG` / `zh-Hans*` → 简体中文, `zh-TW` / `zh-HK` / `zh-MO` / `zh-Hant*` → 繁體中文, every other language → English). If the host thread reports a non-Chinese UI culture on a Chinese Windows, the plugin also checks `InstalledUICulture` and Win32 `GetUserDefaultUILanguage()`. This covers the viewer panel, chips, EXIF headings, enumerated EXIF values (exposure program, metering, flash, white balance…), preview-source labels and error messages. Documentation: [English](README.md) / [简体中文](README.zh-CN.md). |
+| **This plugin** (v1.2.11) | **English**, **简体中文 (Simplified Chinese)** and **繁體中文 (Traditional Chinese)** — chosen automatically from the Windows display language (`zh-CN` / `zh-SG` / `zh-Hans*` → 简体中文, `zh-TW` / `zh-HK` / `zh-MO` / `zh-Hant*` → 繁體中文, every other language → English). If the host thread reports a non-Chinese UI culture on a Chinese Windows, the plugin also checks `InstalledUICulture` and Win32 `GetUserDefaultUILanguage()`. This covers the viewer panel, chips, EXIF headings, enumerated EXIF values (exposure program, metering, flash, white balance…), preview-source labels and error messages. Documentation: [English](README.md) / [简体中文](README.zh-CN.md). |
 
 More plugin UI languages are welcome — the strings are a small set of `Pick(zh, en)` pairs in `ExifReader.cs`, `PreviewPipeline.cs`, `PhotoPreviewPanel.cs` and the two decoders, so adding a language is a compact pull request.
 
@@ -139,12 +139,12 @@ More plugin UI languages are welcome — the strings are a small set of `Pick(zh
 
 ## Installation
 
-1. Open [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases) and download `QuickLook.Plugin.PhotoExifPreview-1.2.10.qlplugin`.
+1. Open [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases) and download `QuickLook.Plugin.PhotoExifPreview-1.2.11.qlplugin`.
 2. **Double-click** it (or select it in Explorer and press Space). QuickLook opens the plugin installer panel — click install.
 3. Right-click the QuickLook tray icon → **Quit**, then start QuickLook again.
 4. Select a photo in Explorer and press Space.
 
-**Manual install**: extract `QuickLook.Plugin.PhotoExifPreview-1.2.10.zip` into
+**Manual install**: extract `QuickLook.Plugin.PhotoExifPreview-1.2.11.zip` into
 
 ```
 %AppData%\pooi.moe\QuickLook\QuickLook.Plugin\QuickLook.Plugin.PhotoExifPreview\
@@ -258,7 +258,7 @@ libheif paths: `PHOTOEXIF_LIBRAW_DIR=...\libraw`, `PHOTOEXIF_LIBHEIF_DIR=...\lib
 
 ## Windows verification checklist
 
-1. Double-click `QuickLook.Plugin.PhotoExifPreview-1.2.10.qlplugin` → install in the QuickLook panel → quit and restart QuickLook.
+1. Double-click `QuickLook.Plugin.PhotoExifPreview-1.2.11.qlplugin` → install in the QuickLook panel → quit and restart QuickLook.
 2. Select an A7M5 **ARW** and press Space:
    - upright, full 3:2 frame, no black borders or crop offset;
    - bottom-left badge: `相机内嵌 JPEG · JpgFromRaw · 7008 × 4672 · 全尺寸 · 14-bit · Sony Lossless Compressed RAW 2`;

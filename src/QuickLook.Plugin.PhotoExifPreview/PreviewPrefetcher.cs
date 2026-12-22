@@ -1,14 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Threading;
 using PhotoExifPreview.Core;
 
 namespace QuickLook.Plugin.PhotoExifPreview
 {
     /// <summary>
-    /// Warms the preview caches (memory + disk + decoded bitmap) for the previous and next photo in
-    /// the same folder once the current photo is on screen, so arrow-key browsing is nearly instant.
+    /// Warms the preview caches (memory + disk + decoded bitmap) for the two previous and two next
+    /// photos in the same folder once the current photo is on screen, so arrow-key browsing is nearly
+    /// instant. Files are ordered the way Explorer sorts by name (StrCmpLogicalW natural order).
     /// Runs on a background task and is cancelled when the user moves on to another file.
     /// </summary>
     internal static class PreviewPrefetcher
@@ -44,12 +46,13 @@ namespace QuickLook.Plugin.PhotoExifPreview
                 if (index < 0)
                     return;
 
-                // Next first (arrow keys usually move forward), then previous.
-                for (int step = 0; step < 2; step++)
+                // Closest first, alternating direction: next 1, previous 1, next 2, previous 2.
+                int[] offsets = { 1, -1, 2, -2 };
+                for (int step = 0; step < offsets.Length; step++)
                 {
                     if (cancellationToken.IsCancellationRequested)
                         return;
-                    int neighbour = index + (step == 0 ? 1 : -1);
+                    int neighbour = index + offsets[step];
                     if (neighbour < 0 || neighbour >= files.Length)
                         continue;
 
@@ -90,6 +93,25 @@ namespace QuickLook.Plugin.PhotoExifPreview
             }
         }
 
+        [DllImport("shlwapi.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+        private static extern int StrCmpLogicalW(string psz1, string psz2);
+
+        /// <summary>Explorer-style natural name order ("IMG_2" before "IMG_10"), like sorting by 名称.</summary>
+        private static int CompareFileNames(string a, string b)
+        {
+            string nameA = Path.GetFileName(a);
+            string nameB = Path.GetFileName(b);
+            try
+            {
+                return StrCmpLogicalW(nameA, nameB);
+            }
+            catch
+            {
+                // Not on Windows (or shlwapi unavailable): plain case-insensitive order.
+                return StringComparer.OrdinalIgnoreCase.Compare(nameA, nameB);
+            }
+        }
+
         private static string[] GetFolderFiles(string directory)
         {
             if (string.IsNullOrEmpty(directory))
@@ -115,7 +137,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
                         continue;
                     list.Add(file);
                 }
-                list.Sort(StringComparer.OrdinalIgnoreCase);
+                list.Sort(CompareFileNames);
                 files = list.ToArray();
             }
             catch

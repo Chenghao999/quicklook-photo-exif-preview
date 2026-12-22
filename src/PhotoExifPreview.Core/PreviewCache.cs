@@ -16,8 +16,10 @@ namespace PhotoExifPreview.Core
     /// </summary>
     public sealed class PreviewCache
     {
-        public const int DefaultMaxEntries = 12;
-        public const long DefaultMaxBytes = 64L * 1024 * 1024;
+        // No practical size limit: bigger cameras go with bigger machines. These are only safety
+        // caps so a runaway situation cannot grow the cache without bound.
+        public const int DefaultMaxEntries = 10000;
+        public const long DefaultMaxBytes = 2L * 1024 * 1024 * 1024; // 2 GB safety cap
 
         /// <summary>Shared cache used by <see cref="PreviewPipeline.BuildCached"/> and the plugin.</summary>
         public static PreviewCache Shared { get; } = new PreviewCache(DefaultMaxEntries, DefaultMaxBytes);

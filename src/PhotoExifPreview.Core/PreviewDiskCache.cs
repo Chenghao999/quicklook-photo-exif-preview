@@ -11,16 +11,17 @@ namespace PhotoExifPreview.Core
     /// Persistent (on-disk) cache of preview results so photos stay instant after a QuickLook restart,
     /// which matters most for slow NAS / cloud folders. Entries are keyed like <see cref="PreviewCache"/>
     /// (absolute path + file length + last-write time + UI language), hashed to a file name, and evicted
-    /// oldest-first when the directory exceeds its byte budget (default 200 MB).
+    /// oldest-first only when the directory exceeds its (very large) safety budget (default 20 GB).
     ///
     /// The cache is best-effort: every file-system or format error is swallowed and treated as a miss.
     /// Bump <see cref="FormatVersion"/> whenever the serialized layout or the extraction logic changes.
     /// </summary>
     public sealed class PreviewDiskCache
     {
-        public const long DefaultMaxBytes = 200L * 1024 * 1024;
+        // No practical limit: the disk cache keeps history until this very large safety cap is hit.
+        public const long DefaultMaxBytes = 20L * 1024 * 1024 * 1024; // 20 GB safety cap
         private const int FormatVersion = 2;
-        private const long MaxEntryBytes = 64L * 1024 * 1024;
+        private const long MaxEntryBytes = 256L * 1024 * 1024;
         private const string EntryExtension = ".qlpc";
         private static readonly byte[] Magic = { (byte)'Q', (byte)'L', (byte)'P', (byte)'C' };
 

@@ -6,14 +6,15 @@ using PhotoExifPreview.Core;
 namespace QuickLook.Plugin.PhotoExifPreview
 {
     /// <summary>
-    /// Process-wide LRU of decoded, frozen preview bitmaps (the last few photos), so flipping back to a
+    /// Process-wide LRU of decoded, frozen preview bitmaps (recent photos), so flipping back to a
     /// photo whose <see cref="PreviewResult"/> is still cached skips JPEG / WIC decoding as well.
-    /// Weighted by decoded size (4 bytes per pixel): at most 4 entries and 120 MB.
+    /// Weighted by decoded size (4 bytes per pixel). No practical limit (bigger photos go with bigger
+    /// machines); 4 GB / 512 entries is only a safety cap against runaway growth.
     /// </summary>
     internal static class RenderCache
     {
-        private const int MaxEntries = 4;
-        private const long MaxBytes = 120L * 1024 * 1024;
+        private const int MaxEntries = 512;
+        private const long MaxBytes = 4L * 1024 * 1024 * 1024; // 4 GB safety cap
 
         private sealed class Entry
         {
