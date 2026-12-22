@@ -6,6 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   test-and-pack:
     runs-on: ubuntu-latest
@@ -29,3 +32,21 @@ jobs:
           name: QuickLook.Plugin.PhotoExifPreview
           path: artifacts/*.qlplugin
           if-no-files-found: error
+
+      - name: Attach packages to the matching GitHub release
+        if: github.event_name != 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(python3 -c "import re;print(re.search(r'<Version>([^<]+)', open('packaging/QuickLook.Plugin.Metadata.config', encoding='utf-8').read()).group(1))")
+          TAG="v$VERSION"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            (cd artifacts && sha256sum "QuickLook.Plugin.PhotoExifPreview-${VERSION}.qlplugin" "QuickLook.Plugin.PhotoExifPreview-${VERSION}.zip" > SHA256SUMS.txt)
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
+              "artifacts/QuickLook.Plugin.PhotoExifPreview-${VERSION}.qlplugin" \
+              "artifacts/QuickLook.Plugin.PhotoExifPreview-${VERSION}.zip" \
+              "artifacts/SHA256SUMS.txt"
+          else
+            echo "Release $TAG not found; skipping release upload"
+          fi
