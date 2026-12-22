@@ -38,11 +38,11 @@ optionally a portrait ARW and a lossy *Compressed RAW* ARW, plus one JPEG.
    Install → tray icon right-click → Quit → start QuickLook again. Expected: no "plugin failed to load" dialog.
 2. **Alpha 7 V ARW**: select it in Explorer and press Space. Expected:
    - full 3:2 frame, upright, no black borders or crop offset;
-   - bottom-left badge: `相机内嵌 JPEG · JpgFromRaw · 7008 × 4672 · 全尺寸 · 14-bit · Sony Lossless Compressed RAW 2`
+   - bottom-left badge: `Camera embedded JPEG · JpgFromRaw · 7008 × 4672 · full size · 14-bit · Sony Lossless Compressed RAW 2`
      (English UI: `Camera embedded JPEG · JpgFromRaw · 7008 × 4672 · full size · 14-bit · Sony Lossless Compressed RAW 2`);
-   - right panel: chips `快门 1/250 s`, `光圈 f/4`, `ISO 100`, `焦距 200 mm`, `曝光补偿 0 EV`;
+   - right panel: chips `Shutter 1/250 s`, `Aperture f/4`, `ISO 100`, `35mm equiv. 200 mm`;
    - camera `Sony ILCE-7M5`, lens `FE 70-200mm F4 Macro G OSS II`, date `2026-11-29 16:48:57.865 (UTC+08:00)`;
-   - **全部 EXIF 标签 (N)** expands the full list without freezing.
+   - **All EXIF tags (N)** expands the full list without freezing.
 3. **Portrait ARW**: upright, not rotated twice; window is taller than wide.
 4. **Lossy Compressed RAW** ARW: still shows the full-size embedded JPEG (same badge text).
 5. **Panel toggle**: click the top-right button; click once inside the window and press `I`; both toggle the panel.
@@ -66,7 +66,7 @@ screenshot if something is off. Samples marked ⬜ are still needed from contrib
 | TIFF 8-bit / 16-bit | WIC | dimensions | ⬜ Windows |
 | BMP, GIF (first frame) | WIC | dimensions | ⬜ Windows |
 | WebP | WIC (WebP extension) | dimensions / EXIF | ⬜ Windows |
-| HEIC (iPhone or camera, with EXIF) | libheif decode (badge `libheif 解码`), fallback WIC | chips + camera + lens | ⬜ Windows |
+| HEIC (iPhone or camera, with EXIF) | libheif decode (badge `libheif decode`), fallback WIC | chips + camera + lens | ⬜ Windows |
 | HEIC on a system without HEIF/HEVC Store extensions | must still decode via bundled libheif | same | ⬜ Windows |
 | AVIF | libheif + dav1d | dimensions | ⬜ Windows |
 
@@ -90,16 +90,16 @@ screenshot if something is off. Samples marked ⬜ are still needed from contrib
 | Phase One IIQ, Leaf MOS, Mamiya MEF | needed | Embedded JPEG / LibRaw | ⬜ need sample |
 | Epson ERF, Minolta MRW, Kodak DCR / KDC | needed | Embedded JPEG / LibRaw | ⬜ need sample |
 | DNG (iPhone, Adobe, camera) | own sample | Embedded JPEG + orientation 6 | ⬜ Windows (CLI ✅) |
-| DNG 16-bit linear RGB (LUMEN RAW export) | produce with LUMEN RAW | `16-bit 线性 DNG`, linear → sRGB | ⬜ Windows (unit tests ✅) |
+| DNG 16-bit linear RGB (LUMEN RAW export) | produce with LUMEN RAW | `16-bit linear DNG`, linear → sRGB | ⬜ Windows (unit tests ✅) |
 
 ## 5. T3 — Native path verification on Windows
 
 | Path | How to force it | Expected |
 | --- | --- | --- |
-| LibRaw thumbnail | A RAW with no standard TIFF preview (e.g. CR3, ORF, RW2) | Badge `LibRaw 缩略图`; if it fails the panel says so and WIC is tried |
-| LibRaw half-size sensor decode | RAW without embedded preview | Badge `LibRaw 传感器解码 · 半尺寸` |
-| libheif decode | HEIC/AVIF on a machine without Store HEIF extensions | Badge `libheif 解码` |
-| libde265 HEVC (CR3 HDR-PQ) | CR3 shot with HDR PQ (e.g. EOS R5 Mark II HDR mode) | Badge `CR3 HEVC 预览 · … · HDR PQ → SDR · libde265 解码`; colours look like the camera's SDR rendering (no pink/green cast); worker threads decode without error (log has no libde265 warnings) |
+| LibRaw thumbnail | A RAW with no standard TIFF preview (e.g. CR3, ORF, RW2) | Badge `LibRaw thumbnail`; if it fails the panel says so and WIC is tried |
+| LibRaw half-size sensor decode | RAW without embedded preview | Badge `LibRaw sensor decode · half size` |
+| libheif decode | HEIC/AVIF on a machine without Store HEIF extensions | Badge `libheif decode` |
+| libde265 HEVC (CR3 HDR-PQ) | CR3 shot with HDR PQ (e.g. EOS R5 Mark II HDR mode) | Badge `CR3 HEVC preview · … · HDR PQ → SDR · libde265 decode`; colours look like the camera's SDR rendering (no pink/green cast); worker threads decode without error (log has no libde265 warnings) |
 | Missing VC++ runtime | (VM without VC++ 2015–2022 x64) | Alpha 7 V ARW still previews (embedded JPEG); LibRaw/libheif show a clear error message |
 | CLI on Windows | `PHOTOEXIF_LIBRAW_DIR=<plugin>\libraw PHOTOEXIF_LIBHEIF_DIR=<plugin>\libheif dotnet run --project src/PhotoExifPreview.Cli -c Release -- sample.cr3 --lang en` | Reports `Source: LibRaw thumbnail/sensor decode`, `libheif decode`, or `CR3 HEVC preview` for HDR-PQ CR3 |
 

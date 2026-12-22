@@ -144,7 +144,7 @@ More plugin UI languages are welcome — the strings are a small set of `Pick(zh
 - **All EXIF tags (N)** at the bottom expands every directory and tag MetadataExtractor found (Sony maker notes, GPS, file metadata…).
 - Press **`I`** (the preview window needs keyboard focus — click the photo or panel once) or click **Hide info** at the top right to collapse the panel.
 - Press **`Ctrl` + `0`–`5`** or click a star in the panel to set the star rating (`0` clears); it is saved to the `.xmp` sidecar next to the photo and shown in the panel and the photo's top-left corner.
-- The badge in the bottom-left names the preview source, e.g. `相机内嵌 JPEG · JpgFromRaw · 7008 × 4672 · 全尺寸 · 14-bit · Sony Lossless Compressed RAW 2 · 520 ms`.
+- The badge in the bottom-left names the preview source, e.g. `Camera embedded JPEG · JpgFromRaw · 7008 × 4672 · full size · 14-bit · Sony Lossless Compressed RAW 2 · 520 ms`.
 
 ## How it works
 
@@ -189,9 +189,9 @@ quicklook-photo-exif-preview/
 │   └── pack.sh                             # builds and produces .qlplugin / .zip
 ├── .github/workflows/build.yml             # CI: tests + package
 ├── docs/
-│   ├── SUPPORT.md / SUPPORT.zh-CN.md       # support matrix (EN / 中文)
-│   ├── TESTING.md / TESTING.zh-CN.md       # testing plan (EN / 中文)
-│   └── ROADMAP.md / ROADMAP.zh-CN.md       # next changes (EN / 中文)
+│   ├── SUPPORT.md / SUPPORT.zh-CN.md       # support matrix (English / Chinese)
+│   ├── TESTING.md / TESTING.zh-CN.md       # testing plan (English / Chinese)
+│   └── ROADMAP.md / ROADMAP.zh-CN.md       # next changes (English / Chinese)
 ├── README.zh-CN.md                         # Chinese translation
 ├── THIRD-PARTY-NOTICES.md
 └── README.md
@@ -222,14 +222,14 @@ libheif paths: `PHOTOEXIF_LIBRAW_DIR=...\libraw`, `PHOTOEXIF_LIBHEIF_DIR=...\lib
 
 ### Verification done locally (cross-built on macOS)
 
-- `dotnet test`: **92 / 92 pass** (synthetic ARW/CR2/NEF/RAF TIFF structures, embedded JPEG extraction, EXIF parsing,
-  orientation rules, 16-bit linear DNG decoding with strips / predictor / downscaling / ColorMatrix1 and parallel rows,
-  CR3 HEVC box parsing, HEVC Y'CbCr → sRGB and PQ → SDR colour conversion (reference values from lumen-raw's maths),
-  cancellation, libheif fallback).
+- `dotnet test`: **230 / 230 pass** (format routing & magic numbers, synthetic ARW/CR2/NEF/RAF TIFF and CRX structures,
+  embedded JPEG extraction, EXIF parsing, orientation rules, 16-bit linear DNG decoding with strips / predictor /
+  downscaling / ColorMatrix1 and parallel rows, CR3 HEVC box parsing, HEVC Y'CbCr → sRGB and PQ → SDR colour
+  conversion, caching / prefetching, XMP rating reading and sidecar writing, cancellation, libheif fallback).
 - Real-sample CLI verification:
-  - Sony Alpha 7 V `A7V06409.ARW` (41 MB, 14-bit, Sony Lossless Compressed RAW 2) → `相机内嵌 JPEG · JpgFromRaw · 7008 × 4672 · 全尺寸`; EXIF `1/250 s · f/4 · ISO 100 · 200 mm · 0 EV · Sony ILCE-7M5 · FE 70-200mm F4 Macro G OSS II · 2026-11-29 16:48:57.865 (UTC+08:00)`;
-  - Canon CR2 `IMG_0170.CR2` → `TIFF JPEG Strip · 5184 × 3456 · 全尺寸 · 应用方向 6`;
-  - iPhone ProRAW DNG → `TIFF JPEG Strip · 4032 × 3024 · 全尺寸 · 应用方向 6`;
+  - Sony Alpha 7 V `A7V06409.ARW` (41 MB, 14-bit, Sony Lossless Compressed RAW 2) → `Camera embedded JPEG · JpgFromRaw · 7008 × 4672 · full size`; EXIF `1/250 s · f/4 · ISO 100 · 200 mm · 0 EV · Sony ILCE-7M5 · FE 70-200mm F4 Macro G OSS II · 2026-11-29 16:48:57.865 (UTC+08:00)`;
+  - Canon CR2 `IMG_0170.CR2` → `TIFF JPEG Strip · 5184 × 3456 · full size · apply orientation 6`;
+  - iPhone ProRAW DNG → `TIFF JPEG Strip · 4032 × 3024 · full size · apply orientation 6`;
   - in-camera JPEG and a HEIC (EXIF read).
 - **Not exercised on macOS**: the WPF interface and the Windows native paths (LibRaw / libheif), which need a Windows machine — see the checklist below.
 
@@ -238,8 +238,9 @@ libheif paths: `PHOTOEXIF_LIBRAW_DIR=...\libraw`, `PHOTOEXIF_LIBHEIF_DIR=...\lib
 1. Double-click `QuickLook.Plugin.PhotoExifPreview-1.2.14.qlplugin` → install in the QuickLook panel → quit and restart QuickLook.
 2. Select an Alpha 7 V **ARW** and press Space:
    - upright, full 3:2 frame, no black borders or crop offset;
-   - bottom-left badge: `相机内嵌 JPEG · JpgFromRaw · 7008 × 4672 · 全尺寸 · 14-bit · Sony Lossless Compressed RAW 2`;
-   - right panel shows the Shutter / Aperture / ISO / Focal / Exposure compensation chips, `Sony ILCE-7M5`, the lens and time; **All EXIF tags** expands the full list.
+   - bottom-left badge: `Camera embedded JPEG · JpgFromRaw · 7008 × 4672 · full size · 14-bit · Sony Lossless Compressed RAW 2`;
+   - right panel shows the 2 × 2 chips (35mm equiv. / Aperture / Shutter / ISO), `Sony ILCE-7M5`, the lens and time; **All EXIF tags** expands the full list.
+   - press `Ctrl` + `3` (or click the third star): the rating row and the top-left ★ badge update, and `A7V06409.xmp` appears next to the ARW.
 3. A portrait ARW (if the camera orientation sensor applies): upright, not rotated twice.
 4. An ARW shot in lossy **Compressed RAW** (ARW 6.0): still shows the full-size embedded JPEG preview.
 5. Press `I` / click the top-right button to toggle the panel; resize the window — the image keeps its aspect ratio.
