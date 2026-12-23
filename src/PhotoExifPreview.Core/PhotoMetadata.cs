@@ -69,6 +69,7 @@ namespace PhotoExifPreview.Core
         public string Country { get; set; }
         public string Region { get; set; }
         public string City { get; set; }
+        public string Suburb { get; set; }
 
         public List<InfoSection> Sections { get; set; } = new List<InfoSection>();
         public List<InfoSection> AllSections { get; set; } = new List<InfoSection>();
@@ -93,7 +94,7 @@ namespace PhotoExifPreview.Core
 
         public bool HasPlace
         {
-            get { return !string.IsNullOrEmpty(Country) || !string.IsNullOrEmpty(Region) || !string.IsNullOrEmpty(City); }
+            get { return !string.IsNullOrEmpty(Country) || !string.IsNullOrEmpty(Region) || !string.IsNullOrEmpty(City) || !string.IsNullOrEmpty(Suburb); }
         }
 
         public bool HasShootingData

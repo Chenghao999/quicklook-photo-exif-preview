@@ -12,36 +12,36 @@ namespace PhotoExifPreview.Core
     /// </summary>
     public sealed class GeoPlace
     {
-        public GeoPlace(string country, string region, string city)
+        public GeoPlace(string country, string region, string city, string suburb = null)
         {
             Country = string.IsNullOrEmpty(country) ? null : country;
             Region = string.IsNullOrEmpty(region) ? null : region;
             City = string.IsNullOrEmpty(city) ? null : city;
+            Suburb = string.IsNullOrEmpty(suburb) ? null : suburb;
         }
 
         public string Country { get; }
         public string Region { get; }
         public string City { get; }
+        /// <summary>Neighbourhood / district / street-level place (e.g. Mishixiang, Tribeca, Eifuku).</summary>
+        public string Suburb { get; }
 
         public bool HasAny
         {
-            get { return Country != null || Region != null || City != null; }
+            get { return Country != null || Region != null || City != null || Suburb != null; }
         }
 
-        /// <summary>"City, Region, Country" with missing parts skipped.</summary>
+        /// <summary>"Suburb, City, Region, Country" with missing parts skipped.</summary>
         public string DisplayName
         {
             get
             {
-                if (City != null && Region != null && Country != null)
-                    return City + ", " + Region + ", " + Country;
-                if (City != null && Region != null)
-                    return City + ", " + Region;
-                if (City != null && Country != null)
-                    return City + ", " + Country;
-                if (Region != null && Country != null)
-                    return Region + ", " + Country;
-                return City ?? Region ?? Country;
+                var parts = new System.Collections.Generic.List<string>(4);
+                if (Suburb != null) parts.Add(Suburb);
+                if (City != null) parts.Add(City);
+                if (Region != null) parts.Add(Region);
+                if (Country != null) parts.Add(Country);
+                return parts.Count == 0 ? null : string.Join(", ", parts);
             }
         }
 
@@ -52,13 +52,15 @@ namespace PhotoExifPreview.Core
     }
 
     /// <summary>
-    /// Offline reverse geocoder (GPS coordinates -> nearest English place name). The dataset is
+    /// Offline reverse geocoder (GPS coordinates -> English place names). The dataset is
     /// built by tools/geonames/build_geo_data.py from GeoNames (cities500 + admin1 / country info,
     /// CC BY 4.0) and Natural Earth country boundaries (public domain) and embedded in this assembly.
     ///
-    /// Lookup follows Immich's approach: the nearest populated place within 25 km wins (city +
-    /// region + country); when no place is that close, a coarse rasterized country map supplies the
-    /// country alone. Everything is lazy: the dataset is only decompressed on the first lookup.
+    /// Lookup: within 25 km, the populated place with the largest population is the city (ties break
+    /// by distance), and the nearest local place in the same region is the suburb / neighbourhood
+    /// (e.g. Mishixiang, Tribeca, Eifuku). When no place is within 25 km, a coarse rasterized
+    /// country map supplies the country alone. Everything is lazy: the dataset is only decompressed
+    /// on the first lookup.
     /// </summary>
     public sealed class GeoGeocoder
     {
@@ -66,6 +68,23 @@ namespace PhotoExifPreview.Core
 
         private const string ResourceName = "PhotoExifPreview.Core.Geo.geo-data.bin.gz";
         private const int NoIndex = 0xFFFF;
+        // Feature-code bytes written by tools/geonames/build_geo_data.py.
+        private const byte FeaturePplc = 7;
+        private static readonly bool[] SuburbExcludedCodes = BuildSuburbExcludedCodes();
+
+        private static bool[] BuildSuburbExcludedCodes()
+        {
+            // PPLC (capital), PPLH (historical), PPLQ (abandoned), PPLR (abandoned), PPLW (destroyed),
+            // PPLCH (historical capital) are not suburb / neighbourhood candidates.
+            var excluded = new bool[32];
+            excluded[FeaturePplc] = true;
+            excluded[10] = true; // PPLH
+            excluded[13] = true; // PPLQ
+            excluded[14] = true; // PPLR
+            excluded[16] = true; // PPLW
+            excluded[17] = true; // PPLCH
+            return excluded;
+        }
         private const int MaxCities = 2000000;
         private const int MaxRegions = 60000;
         private const int MaxNamePoolBytes = 64 * 1024 * 1024;
@@ -89,6 +108,8 @@ namespace PhotoExifPreview.Core
         private readonly int[] _cityLonE5;
         private readonly ushort[] _cityCountries;
         private readonly ushort[] _cityRegions;
+        private readonly uint[] _cityPopulations;
+        private readonly byte[] _cityCodes;
         private readonly int[] _cityNameOffsets;
         private readonly ushort[] _cityNameLengths;
         private readonly byte[] _namePool;
@@ -105,6 +126,8 @@ namespace PhotoExifPreview.Core
             _cityLonE5 = data.CityLonE5;
             _cityCountries = data.CityCountries;
             _cityRegions = data.CityRegions;
+            _cityPopulations = data.CityPopulations;
+            _cityCodes = data.CityCodes;
             _cityNameOffsets = data.CityNameOffsets;
             _cityNameLengths = data.CityNameLengths;
             _namePool = data.NamePool;
@@ -179,34 +202,63 @@ namespace PhotoExifPreview.Core
 
             int start = LowerBound(_cityLatE5, latMin);
             int end = UpperBound(_cityLatE5, latMax);
-            int best = -1;
-            double bestKm = _maxDistanceKm;
+
+            // City: the most populous place within range (ties break by distance).
+            int city = -1;
+            uint bestPopulation = 0;
+            double bestCityKm = double.MaxValue;
             for (int i = start; i < end; i++)
             {
                 double d = HaversineKm(latitude, longitude, _cityLatE5[i] / ScaleE5, _cityLonE5[i] / ScaleE5);
-                if (d <= _maxDistanceKm && (best < 0 || d < bestKm))
+                if (d > _maxDistanceKm)
+                    continue;
+                uint population = _cityPopulations[i];
+                if (city < 0 || population > bestPopulation ||
+                    (population == bestPopulation && d < bestCityKm))
                 {
-                    best = i;
-                    bestKm = d;
+                    city = i;
+                    bestPopulation = population;
+                    bestCityKm = d;
                 }
             }
 
-            if (best >= 0)
+            if (city < 0)
             {
-                int countryIndex = _cityCountries[best];
-                if (countryIndex >= _countries.Length)
-                    return null;
-                int regionIndex = _cityRegions[best];
-                string region = regionIndex != NoIndex && regionIndex < _regions.Length
-                    ? _regions[regionIndex]
-                    : null;
-                return new GeoPlace(_countries[countryIndex], region, ReadCityName(best));
+                int gridCountry = LookupCountryGrid(latitude, longitude);
+                if (gridCountry >= 0 && gridCountry < _countries.Length)
+                    return new GeoPlace(_countries[gridCountry], null, null);
+                return null;
             }
 
-            int gridCountry = LookupCountryGrid(latitude, longitude);
-            if (gridCountry >= 0 && gridCountry < _countries.Length)
-                return new GeoPlace(_countries[gridCountry], null, null);
-            return null;
+            // Suburb / neighbourhood: the nearest local place in the same region as the city.
+            ushort cityCountry = _cityCountries[city];
+            ushort cityRegion = _cityRegions[city];
+            int suburb = -1;
+            double bestSuburbKm = double.MaxValue;
+            for (int i = start; i < end; i++)
+            {
+                if (i == city)
+                    continue;
+                if (_cityCountries[i] != cityCountry)
+                    continue;
+                if (cityRegion != NoIndex && _cityRegions[i] != cityRegion)
+                    continue;
+                byte code = _cityCodes[i];
+                if (code < SuburbExcludedCodes.Length && SuburbExcludedCodes[code])
+                    continue;
+                double d = HaversineKm(latitude, longitude, _cityLatE5[i] / ScaleE5, _cityLonE5[i] / ScaleE5);
+                if (d <= _maxDistanceKm && d < bestSuburbKm)
+                {
+                    bestSuburbKm = d;
+                    suburb = i;
+                }
+            }
+
+            if (cityCountry >= _countries.Length)
+                return null;
+            string region = cityRegion != NoIndex && cityRegion < _regions.Length ? _regions[cityRegion] : null;
+            string suburbName = suburb >= 0 ? ReadCityName(suburb) : null;
+            return new GeoPlace(_countries[cityCountry], region, ReadCityName(city), suburbName);
         }
 
         private string ReadCityName(int index)
@@ -321,6 +373,8 @@ namespace PhotoExifPreview.Core
             public int[] CityLonE5;
             public ushort[] CityCountries;
             public ushort[] CityRegions;
+            public uint[] CityPopulations;
+            public byte[] CityCodes;
             public int[] CityNameOffsets;
             public ushort[] CityNameLengths;
             public byte[] NamePool;
@@ -336,7 +390,7 @@ namespace PhotoExifPreview.Core
                 throw new InvalidDataException("Not a QGEO geocoding dataset.");
             byte version = reader.ReadByte();
             reader.ReadByte(); // reserved
-            if (version != 1)
+            if (version != 2)
                 throw new InvalidDataException("Unsupported geocoding dataset version " + version + ".");
 
             var data = new DataSet();
@@ -364,6 +418,8 @@ namespace PhotoExifPreview.Core
             data.CityLonE5 = new int[n];
             data.CityCountries = new ushort[n];
             data.CityRegions = new ushort[n];
+            data.CityPopulations = new uint[n];
+            data.CityCodes = new byte[n];
             data.CityNameOffsets = new int[n];
             data.CityNameLengths = new ushort[n];
             int previousLat = int.MinValue;
@@ -373,6 +429,8 @@ namespace PhotoExifPreview.Core
                 int lon = reader.ReadInt32();
                 ushort country = reader.ReadUInt16();
                 ushort region = reader.ReadUInt16();
+                uint population = reader.ReadUInt32();
+                byte featureCode = reader.ReadByte();
                 int offset = checked((int)reader.ReadUInt32());
                 ushort length = reader.ReadUInt16();
                 if (lat < previousLat)
@@ -386,6 +444,8 @@ namespace PhotoExifPreview.Core
                 data.CityLonE5[i] = lon;
                 data.CityCountries[i] = country;
                 data.CityRegions[i] = region;
+                data.CityPopulations[i] = population;
+                data.CityCodes[i] = featureCode;
                 data.CityNameOffsets[i] = offset;
                 data.CityNameLengths[i] = length;
             }

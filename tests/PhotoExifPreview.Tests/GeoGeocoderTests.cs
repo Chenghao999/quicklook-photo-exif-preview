@@ -7,6 +7,34 @@ namespace PhotoExifPreview.Tests;
 public class GeoGeocoderTests
 {
     private const int None = 0xFFFF;
+    private const byte CodePpl = 1;
+    private const byte CodePpla = 2;
+    private const byte CodePpla4 = 5;
+    private const byte CodePplc = 7;
+    private const byte CodePplx = 11;
+    private const byte CodePplq = 13;
+
+    private readonly struct City
+    {
+        public readonly double Lat;
+        public readonly double Lon;
+        public readonly int Country;
+        public readonly int Region;
+        public readonly string Name;
+        public readonly uint Pop;
+        public readonly byte Code;
+
+        public City(double lat, double lon, int country, int region, string name, uint pop = 0, byte code = CodePpl)
+        {
+            Lat = lat;
+            Lon = lon;
+            Country = country;
+            Region = region;
+            Name = name;
+            Pop = pop;
+            Code = code;
+        }
+    }
 
     // ---------------------------------------------------------------------------------------
     // Synthetic datasets (exercise the binary lookup logic without depending on GeoNames data)
@@ -15,7 +43,7 @@ public class GeoGeocoderTests
     private static byte[] BuildDataset(
         string[] countries,
         (string Name, int Country)[] regions,
-        (double Lat, double Lon, int Country, int Region, string Name)[] cities,
+        City[] cities,
         int gridWidth = 0,
         int gridHeight = 0,
         byte[] grid = null)
@@ -23,7 +51,7 @@ public class GeoGeocoderTests
         using var ms = new MemoryStream();
         using var w = new BinaryWriter(ms, Encoding.UTF8, leaveOpen: true);
         w.Write(Encoding.ASCII.GetBytes("QGEO"));
-        w.Write((byte)1);
+        w.Write((byte)2);
         w.Write((byte)0);
         w.Write((ushort)countries.Length);
         foreach (var c in countries)
@@ -57,6 +85,8 @@ public class GeoGeocoderTests
             w.Write((int)Math.Round(c.Lon * 100000.0));
             w.Write((ushort)c.Country);
             w.Write((ushort)(c.Region < 0 ? None : c.Region));
+            w.Write(c.Pop);
+            w.Write(c.Code);
             w.Write((uint)refs[i].Offset);
             w.Write((ushort)refs[i].Length);
         }
@@ -80,7 +110,7 @@ public class GeoGeocoderTests
         return BuildDataset(
             new[] { "Testland" },
             new[] { ("Test Region", 0) },
-            new[] { (30.0, 120.0, 0, 0, "Testville") },
+            new[] { new City(30.0, 120.0, 0, 0, "Testville", 100000, CodePpla) },
             gridWidth: 4, gridHeight: 2, grid: grid);
     }
 
@@ -95,6 +125,7 @@ public class GeoGeocoderTests
         Assert.Equal("Testville", place.City);
         Assert.Equal("Test Region", place.Region);
         Assert.Equal("Testland", place.Country);
+        Assert.Null(place.Suburb);
         Assert.Equal("Testville, Test Region, Testland", place.DisplayName);
     }
 
@@ -110,6 +141,7 @@ public class GeoGeocoderTests
         Assert.Equal("Testland", place.Country);
         Assert.Null(place.Region);
         Assert.Null(place.City);
+        Assert.Null(place.Suburb);
         Assert.Equal("Testland", place.DisplayName);
     }
 
@@ -124,7 +156,7 @@ public class GeoGeocoderTests
         var data = BuildDataset(
             new[] { "Testland" },
             Array.Empty<(string, int)>(),
-            Array.Empty<(double, double, int, int, string)>(),
+            Array.Empty<City>(),
             gridWidth: 8, gridHeight: 4, grid: grid);
         var geocoder = GeoGeocoder.FromBytes(data);
 
@@ -147,15 +179,15 @@ public class GeoGeocoderTests
     }
 
     [Fact]
-    public void PicksTheCloserOfTwoCities()
+    public void PicksTheCloserOfTwoCitiesWhenPopulationIsEqual()
     {
         var data = BuildDataset(
             new[] { "Testland" },
-            Array.Empty<(string, int)>(),
+            new[] { ("North Region", 0), ("South Region", 0) },
             new[]
             {
-                (30.0, 120.0, 0, -1, "North Town"),
-                (30.1, 120.0, 0, -1, "South Town"),
+                new City(30.0, 120.0, 0, 0, "North Town", 100, CodePpl),
+                new City(30.1, 120.0, 0, 1, "South Town", 100, CodePpl),
             });
         var geocoder = GeoGeocoder.FromBytes(data);
 
@@ -163,8 +195,74 @@ public class GeoGeocoderTests
 
         Assert.NotNull(place);
         Assert.Equal("South Town", place.City);
-        Assert.Null(place.Region); // region index 0xFFFF = none
-        Assert.Equal("South Town, Testland", place.DisplayName);
+        Assert.Equal("South Region", place.Region); // region index 0xFFFF = none not used here
+        Assert.Null(place.Suburb); // North Town is in another region
+        Assert.Equal("South Town, South Region, Testland", place.DisplayName);
+    }
+
+    [Fact]
+    public void PrefersMostPopulousPlaceAsCityAndNearestLocalPlaceAsSuburb()
+    {
+        var data = BuildDataset(
+            new[] { "Testland" },
+            new[] { ("Test Region", 0) },
+            new[]
+            {
+                new City(30.0, 120.0, 0, 0, "Big City", 500000, CodePpla),
+                new City(30.05, 120.0, 0, 0, "Village", 500, CodePpl),
+                new City(30.02, 120.0, 0, 0, "Hamlet", 10, CodePpla4),
+            });
+        var geocoder = GeoGeocoder.FromBytes(data);
+
+        var place = geocoder.Lookup(30.05, 120.0);
+
+        Assert.NotNull(place);
+        Assert.Equal("Big City", place.City);
+        Assert.Equal("Village", place.Suburb);
+        Assert.Equal("Village, Big City, Test Region, Testland", place.DisplayName);
+    }
+
+    [Fact]
+    public void SuburbMustShareTheCityRegion()
+    {
+        var data = BuildDataset(
+            new[] { "Testland" },
+            new[] { ("West Region", 0), ("East Region", 0) },
+            new[]
+            {
+                new City(30.0, 120.0, 0, 0, "Pop City", 50000, CodePpla),
+                new City(30.01, 120.0, 0, 1, "Other Region Place", 100, CodePplx), // closer, wrong region
+                new City(30.05, 120.0, 0, 0, "Same Region Place", 100, CodePplx),
+            });
+        var geocoder = GeoGeocoder.FromBytes(data);
+
+        var place = geocoder.Lookup(30.0, 120.0);
+
+        Assert.NotNull(place);
+        Assert.Equal("Pop City", place.City);
+        Assert.Equal("Same Region Place", place.Suburb);
+    }
+
+    [Fact]
+    public void SuburbSkipsCapitalsAndAbandonedPlaces()
+    {
+        var data = BuildDataset(
+            new[] { "Testland" },
+            new[] { ("Test Region", 0) },
+            new[]
+            {
+                new City(30.0, 120.0, 0, 0, "Big City", 50000, CodePpla),
+                new City(30.01, 120.0, 0, 0, "Capital Elsewhere", 100, CodePplc),
+                new City(30.02, 120.0, 0, 0, "Abandoned", 100, CodePplq),
+                new City(30.05, 120.0, 0, 0, "Good Suburb", 100, CodePplx),
+            });
+        var geocoder = GeoGeocoder.FromBytes(data);
+
+        var place = geocoder.Lookup(30.0, 120.0);
+
+        Assert.NotNull(place);
+        Assert.Equal("Big City", place.City);
+        Assert.Equal("Good Suburb", place.Suburb);
     }
 
     [Fact]
@@ -213,6 +311,22 @@ public class GeoGeocoderTests
         Assert.Equal(country, place.Country);
     }
 
+    [Theory]
+    [InlineData(30.2741, 120.1551, "Hangzhou", "Mishixiang")]
+    [InlineData(30.2590, 120.1300, "Hangzhou", "Xihu")]
+    [InlineData(35.6895, 139.6917, "Tokyo", "Kabukicho")]
+    [InlineData(40.7128, -74.0060, "New York City", "Tribeca")]
+    [InlineData(37.7749, -122.4194, "San Francisco", "Mission District")]
+    [InlineData(-33.8688, 151.2093, "Sydney", "Sydney Central Business District")]
+    public void ResolvesSuburbLevelPlaceForRealPhotos(double lat, double lon, string city, string suburb)
+    {
+        var place = GeoGeocoder.Shared.Lookup(lat, lon);
+
+        Assert.NotNull(place);
+        Assert.Equal(city, place.City);
+        Assert.Equal(suburb, place.Suburb);
+    }
+
     [Fact]
     public void FallbackCountryGridWorksForRemoteLandAndOceanReturnsNull()
     {
@@ -221,6 +335,7 @@ public class GeoGeocoderTests
         Assert.NotNull(yellowstone);
         Assert.Equal("United States", yellowstone.Country);
         Assert.Null(yellowstone.City);
+        Assert.Null(yellowstone.Suburb);
 
         // Middle of the Pacific: nothing.
         Assert.Null(GeoGeocoder.Shared.Lookup(0.0, -140.0));
@@ -229,6 +344,7 @@ public class GeoGeocoderTests
     [Fact]
     public void GeoPlaceDisplayNameSkipsMissingParts()
     {
+        Assert.Equal("Mishixiang, Hangzhou, Zhejiang, China", new GeoPlace("China", "Zhejiang", "Hangzhou", "Mishixiang").DisplayName);
         Assert.Equal("Hangzhou, Zhejiang, China", new GeoPlace("China", "Zhejiang", "Hangzhou").DisplayName);
         Assert.Equal("Hangzhou, China", new GeoPlace("China", null, "Hangzhou").DisplayName);
         Assert.Equal("Zhejiang, China", new GeoPlace("China", "Zhejiang", null).DisplayName);

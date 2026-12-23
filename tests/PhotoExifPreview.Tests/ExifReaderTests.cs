@@ -117,12 +117,14 @@ public class ExifReaderTests
             Assert.Equal("China", meta.Country);
             Assert.Equal("Zhejiang", meta.Region);
             Assert.Equal("Hangzhou", meta.City);
+            Assert.Equal("Mishixiang", meta.Suburb);
             Assert.True(meta.HasPlace);
 
             var location = Assert.Single(meta.Sections, s => s.Title == "位置");
             Assert.Contains(location.Items, i => i.Label == "国家" && i.Value == "China");
             Assert.Contains(location.Items, i => i.Label == "省/州" && i.Value == "Zhejiang");
             Assert.Contains(location.Items, i => i.Label == "城市" && i.Value == "Hangzhou");
+            Assert.Contains(location.Items, i => i.Label == "区 / 街道" && i.Value == "Mishixiang");
             Assert.Contains(location.Items, i => i.Label == "纬度");
             Assert.Contains(location.Items, i => i.Label == "经度");
         }
@@ -146,15 +148,18 @@ public class ExifReaderTests
             Assert.Equal("Australia", zhTw.Country);
             Assert.Equal("New South Wales", zhTw.Region);
             Assert.Equal("Sydney", zhTw.City);
+            Assert.Equal("Sydney Central Business District", zhTw.Suburb);
             var locationZhTw = Assert.Single(zhTw.Sections, s => s.Title == "位置");
             Assert.Contains(locationZhTw.Items, i => i.Label == "國家" && i.Value == "Australia");
             Assert.Contains(locationZhTw.Items, i => i.Label == "城市" && i.Value == "Sydney");
+            Assert.Contains(locationZhTw.Items, i => i.Label == "區 / 街道" && i.Value == "Sydney Central Business District");
 
             var en = ExifReader.Read(path, UiLanguage.English);
             var locationEn = Assert.Single(en.Sections, s => s.Title == "Location");
             Assert.Contains(locationEn.Items, i => i.Label == "Country" && i.Value == "Australia");
             Assert.Contains(locationEn.Items, i => i.Label == "Region" && i.Value == "New South Wales");
             Assert.Contains(locationEn.Items, i => i.Label == "City" && i.Value == "Sydney");
+            Assert.Contains(locationEn.Items, i => i.Label == "Suburb" && i.Value == "Sydney Central Business District");
         }
         finally
         {

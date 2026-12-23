@@ -297,6 +297,7 @@ namespace PhotoExifPreview.Core
                         meta.Country = place.Country;
                         meta.Region = place.Region;
                         meta.City = place.City;
+                        meta.Suburb = place.Suburb;
                     }
                 }
                 catch
@@ -382,6 +383,7 @@ namespace PhotoExifPreview.Core
                 Add(location, L.Pick(lang, "国家", "Country"), meta.Country);
                 Add(location, L.Pick(lang, "省/州", "Region"), meta.Region);
                 Add(location, L.Pick(lang, "城市", "City"), meta.City);
+                Add(location, L.Pick(lang, "区 / 街道", "Suburb"), meta.Suburb);
                 if (meta.Latitude.HasValue && meta.Longitude.HasValue)
                 {
                     Add(location, L.Pick(lang, "纬度", "Latitude"), FormatCoordinate(meta.Latitude.Value, true));

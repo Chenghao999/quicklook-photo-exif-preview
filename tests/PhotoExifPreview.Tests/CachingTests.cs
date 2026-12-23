@@ -166,6 +166,7 @@ public class CachingTests : IDisposable
         result.Metadata.Country = "China";
         result.Metadata.Region = "Zhejiang";
         result.Metadata.City = "Hangzhou";
+        result.Metadata.Suburb = "Mishixiang";
 
         string cacheDir = Path.Combine(_dir, "disk-place");
         new PreviewDiskCache(cacheDir).Save(source, UiLanguage.Chinese, result);
@@ -174,6 +175,7 @@ public class CachingTests : IDisposable
         Assert.Equal("China", loaded.Metadata.Country);
         Assert.Equal("Zhejiang", loaded.Metadata.Region);
         Assert.Equal("Hangzhou", loaded.Metadata.City);
+        Assert.Equal("Mishixiang", loaded.Metadata.Suburb);
     }
 
     [Fact]

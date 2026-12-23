@@ -14,13 +14,14 @@ Output: src/PhotoExifPreview.Core/Geo/geo-data.bin.gz (gzip-compressed binary, l
 read by PhotoExifPreview.Core/GeoGeocoder.cs.
 
 Binary layout (before gzip):
-  magic "QGEO", u8 version (1), u8 reserved, u16 countryCount
+  magic "QGEO", u8 version (2), u8 reserved, u16 countryCount
     countries: u16 nameLen, utf8 bytes
   u16 regionCount
     regions: u16 nameLen, utf8 bytes, u16 countryIndex
   u32 cityCount
     cities sorted by latE5 ascending: i32 latE5, i32 lonE5, u16 countryIndex,
-    u16 regionIndex (0xFFFF = none), u32 nameOffset, u16 nameLen
+    u16 regionIndex (0xFFFF = none), u32 population, u8 featureCode,
+    u32 nameOffset, u16 nameLen
   u32 namePoolLen, utf8 bytes (city names, concatenated)
   u16 gridW, u16 gridH
     grid: gridW*gridH bytes, cell = countryIndex or 255 (none); row 0 is the northernmost
@@ -64,6 +65,28 @@ GRID_STEP = 0.25  # degrees
 GRID_W = int(round(360.0 / GRID_STEP))  # 1440
 GRID_H = int(round(180.0 / GRID_STEP))  # 720
 NONE = 255
+
+# cities500 feature codes (column 8) mapped to the 1-byte ids read by GeoGeocoder.cs.
+FEATURE_CODE_IDS = {
+    "PPL": 1,
+    "PPLA": 2,
+    "PPLA2": 3,
+    "PPLA3": 4,
+    "PPLA4": 5,
+    "PPLA5": 6,
+    "PPLC": 7,
+    "PPLF": 8,
+    "PPLG": 9,
+    "PPLH": 10,
+    "PPLX": 11,
+    "PPLL": 12,
+    "PPLQ": 13,
+    "PPLR": 14,
+    "PPLS": 15,
+    "PPLW": 16,
+    "PPLCH": 17,
+    "STLMT": 18,
+}
 
 
 def ensure_files(src, download):
@@ -143,9 +166,14 @@ def load_cities(src, country_index, region_index):
                     ridx = 0xFFFF
                 lat_e5 = int(round(lat * 100000.0))
                 lon_e5 = int(round(lon * 100000.0))
-                cities.append((lat_e5, lon_e5, country_index[iso], ridx, name))
+                try:
+                    population = max(0, int(cols[14] or 0))
+                except ValueError:
+                    population = 0
+                feature = FEATURE_CODE_IDS.get(cols[7].strip(), 0)
+                cities.append((lat_e5, lon_e5, country_index[iso], ridx, population, feature, name))
     # The C# lookup binary-searches on latE5.
-    cities.sort(key=lambda c: (c[0], c[1], c[4]))
+    cities.sort(key=lambda c: (c[0], c[1], c[6]))
     print("cities: %d (missing admin1: %d, unknown country: %d)" % (
         len(cities), missing_region, missing_country))
     return cities
@@ -205,14 +233,14 @@ def rasterize_countries(src, country_index, countries):
 def write_dataset(out_path, countries, regions, cities, grid):
     name_pool = bytearray()
     name_entries = []
-    for lat_e5, lon_e5, cidx, ridx, name in cities:
+    for lat_e5, lon_e5, cidx, ridx, population, feature, name in cities:
         raw = name.encode("utf-8")
-        name_entries.append((lat_e5, lon_e5, cidx, ridx, len(name_pool), len(raw)))
+        name_entries.append((lat_e5, lon_e5, cidx, ridx, population, feature, len(name_pool), len(raw)))
         name_pool.extend(raw)
 
     buf = io.BytesIO()
     buf.write(b"QGEO")
-    buf.write(struct.pack("<BBH", 1, 0, len(countries)))
+    buf.write(struct.pack("<BBH", 2, 0, len(countries)))
     for name in countries:
         raw = name.encode("utf-8")
         buf.write(struct.pack("<H", len(raw)))
@@ -224,8 +252,8 @@ def write_dataset(out_path, countries, regions, cities, grid):
         buf.write(raw)
         buf.write(struct.pack("<H", cidx))
     buf.write(struct.pack("<I", len(cities)))
-    for lat_e5, lon_e5, cidx, ridx, off, nlen in name_entries:
-        buf.write(struct.pack("<iiHHIH", lat_e5, lon_e5, cidx, ridx, off, nlen))
+    for lat_e5, lon_e5, cidx, ridx, population, feature, off, nlen in name_entries:
+        buf.write(struct.pack("<iiHHIBIH", lat_e5, lon_e5, cidx, ridx, population, feature, off, nlen))
     buf.write(struct.pack("<I", len(name_pool)))
     buf.write(name_pool)
     buf.write(struct.pack("<HH", GRID_W, GRID_H))
