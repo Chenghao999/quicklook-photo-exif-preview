@@ -49,8 +49,8 @@ namespace PhotoExifPreview.Core
         };
 
         // Simplified → Traditional, one-to-one (same index in both strings).
-        private const string Simplified = "与丝个为义仅价优传偿关内写准创动区压参变号围图场处头对并库应异张强录户扩报换摄数无时显机权来标检没测灯点码签类纬线经统缩节荧获补规视览证评详误读败赖转软载输过运这释钨链锐错镜门闪闭间阴隐预频风饱验顶";
-        private const string Traditional = "與絲個為義僅價優傳償關內寫準創動區壓參變號圍圖場處頭對並庫應異張強錄戶擴報換攝數無時顯機權來標檢沒測燈點碼簽類緯線經統縮節螢獲補規視覽證評詳誤讀敗賴轉軟載輸過運這釋鎢鏈銳錯鏡門閃閉間陰隱預頻風飽驗頂";
+        private const string Simplified = "与丝个为义仅价优传偿关内写准创动区压参变号围图场处头对并库应异张强录户扩报换摄数无时显机权来标检没测灯点码签类纬线经统缩节荧获补规视览证评详误读败赖转软载输过运这释钨链锐错镜门闪闭间阴隐预频风饱验顶国";
+        private const string Traditional = "與絲個為義僅價優傳償關內寫準創動區壓參變號圍圖場處頭對並庫應異張強錄戶擴報換攝數無時顯機權來標檢沒測燈點碼簽類緯線經統縮節螢獲補規視覽證評詳誤讀敗賴轉軟載輸過運這釋鎢鏈銳錯鏡門閃閉間陰隱預頻風飽驗頂國";
 
         private static readonly char[] Map = BuildMap();
 

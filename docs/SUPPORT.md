@@ -2,7 +2,7 @@
 
 **English** | [简体中文](SUPPORT.zh-CN.md)
 
-Status: v1.2.14 (2026-12-22). This document is the single reference for what the plugin supports, how each
+Status: v1.3 (2026-12-23). This document is the single reference for what the plugin supports, how each
 format is handled, and what it does not support. See also [Testing plan](TESTING.md) and [Roadmap](ROADMAP.md).
 
 ## 1. Scope
@@ -88,11 +88,18 @@ Extension set is identical to lumen-raw's RAW list (`arw sr2 srf crw cr2 cr3 nef
 - **Image & file**: pixel dimensions (MP), bit depth, Sony RAW compression type, colour space, orientation,
   software / firmware, file format, file size, EXIF version.
 - **Time**: date taken (with sub-seconds and UTC offset), date digitized, EXIF date modified, time zone.
-- **Location**: latitude, longitude, altitude (when GPS is present).
+- **Location**: country, region and city in **English** (offline reverse geocoding from the GPS coordinates, see
+  below), latitude, longitude, altitude (when GPS is present).
 - **Author & copyright**: artist, copyright, image description, user comment.
 - **All EXIF tags (N)**: every directory/tag MetadataExtractor reports (including Sony maker notes, GPS, file
   metadata).
-- Enum labels (exposure program, metering, flash, white balance, …) are localised in the UI language.
+- Enum labels (exposure program, metering, flash, white balance, …) are localised in the UI language; resolved
+  place names are always English for now.
+- **Reverse geocoding**: uses an embedded dataset (no network access). The nearest populated place from GeoNames
+  `cities500` within 25 km provides city, admin1 region and country (the same 25 km rule as Immich); when no city is
+  that close, a 0.25° Natural Earth country raster supplies the country alone. The dataset is lazily decompressed on
+  the first GPS lookup. Sources: [GeoNames](https://www.geonames.org/) (CC BY 4.0) and Natural Earth (public domain);
+  rebuild with `tools/geonames/build_geo_data.py` (see `THIRD-PARTY-NOTICES.md`).
 
 ## 6. QuickLook host features not covered
 

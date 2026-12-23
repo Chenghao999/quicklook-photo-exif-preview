@@ -747,4 +747,64 @@ internal static class TestFixtures
         ms.Write(new byte[] { 0xFF, 0xDA, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3F, 0x00, 0xFF, 0xD9 }, 0, 12);
         return ms.ToArray();
     }
+
+    /// <summary>
+    /// Little-endian TIFF whose IFD0 points to a GPS IFD (0x8825) with latitude / longitude in
+    /// degrees-minutes-seconds and N/S, E/W references.
+    /// </summary>
+    public static byte[] BuildTiffWithGps(double latitude, double longitude)
+    {
+        const int ifd0Offset = 8;
+        const int ifd0Entries = 2;
+        int gpsOffset = ifd0Offset + 2 + ifd0Entries * 12 + 4;
+        const int gpsEntries = 4;
+        int dataOffset = gpsOffset + 2 + gpsEntries * 12 + 4;
+        int latOff = dataOffset;
+        int lonOff = latOff + 24;
+        var file = new byte[lonOff + 24];
+
+        file[0] = (byte)'I'; file[1] = (byte)'I';
+        WriteU16(file, 2, 42, true);
+        WriteU32(file, 4, ifd0Offset, true);
+
+        int p = ifd0Offset;
+        WriteU16(file, p, ifd0Entries, true); p += 2;
+        void Entry(ushort tag, ushort type, uint count, uint value)
+        {
+            WriteU16(file, p, tag, true);
+            WriteU16(file, p + 2, type, true);
+            WriteU32(file, p + 4, count, true);
+            WriteU32(file, p + 8, value, true);
+            p += 12;
+        }
+        Entry(0x0112, TypeShort, 1, 1);
+        Entry(0x8825, TypeLong, 1, (uint)gpsOffset);
+        WriteU32(file, p, 0, true);
+
+        char latRef = latitude < 0 ? 'S' : 'N';
+        char lonRef = longitude < 0 ? 'W' : 'E';
+        p = gpsOffset;
+        WriteU16(file, p, gpsEntries, true); p += 2;
+        // ASCII refs are 2 bytes ("N\0") and fit inline in the 4-byte value field.
+        Entry(0x0001, TypeAscii, 2, latRef);
+        Entry(0x0002, TypeRational, 3, (uint)latOff);
+        Entry(0x0003, TypeAscii, 2, lonRef);
+        Entry(0x0004, TypeRational, 3, (uint)lonOff);
+        WriteU32(file, p, 0, true);
+
+        void WriteDms(int offset, double value)
+        {
+            value = Math.Abs(value);
+            uint deg = (uint)Math.Floor(value);
+            double remMinutes = (value - deg) * 60.0;
+            uint min = (uint)Math.Floor(remMinutes);
+            uint secScaled = (uint)Math.Round((remMinutes - min) * 60.0 * 10000.0);
+            WriteU32(file, offset, deg, true); WriteU32(file, offset + 4, 1, true);
+            WriteU32(file, offset + 8, min, true); WriteU32(file, offset + 12, 1, true);
+            WriteU32(file, offset + 16, secScaled, true); WriteU32(file, offset + 20, 10000, true);
+        }
+        WriteDms(latOff, latitude);
+        WriteDms(lonOff, longitude);
+        return file;
+    }
 }

@@ -156,6 +156,27 @@ public class CachingTests : IDisposable
     }
 
     [Fact]
+    public void DiskCacheRoundTripsResolvedPlaceFields()
+    {
+        var source = WriteTemp("gps.jpg", new byte[16]);
+        var result = Result(new byte[10]);
+        result.Metadata.HasGps = true;
+        result.Metadata.Latitude = 30.2741;
+        result.Metadata.Longitude = 120.1551;
+        result.Metadata.Country = "China";
+        result.Metadata.Region = "Zhejiang";
+        result.Metadata.City = "Hangzhou";
+
+        string cacheDir = Path.Combine(_dir, "disk-place");
+        new PreviewDiskCache(cacheDir).Save(source, UiLanguage.Chinese, result);
+        Assert.True(new PreviewDiskCache(cacheDir).TryLoad(source, UiLanguage.Chinese, out var loaded));
+        Assert.True(loaded.Metadata.HasGps);
+        Assert.Equal("China", loaded.Metadata.Country);
+        Assert.Equal("Zhejiang", loaded.Metadata.Region);
+        Assert.Equal("Hangzhou", loaded.Metadata.City);
+    }
+
+    [Fact]
     public void DiskCacheRoundTripsEmbeddedJpegBytes()
     {
         var source = WriteTemp("sample.cr2", TestFixtures.BuildCr2LikeFile(out byte[] jpeg));

@@ -2,13 +2,13 @@
 
 **English** | [简体中文](ROADMAP.zh-CN.md)
 
-Status: v1.2.14 (2026-12-22). Companion to [Support matrix](SUPPORT.md) and [Testing plan](TESTING.md).
+Status: v1.3 (2026-12-23). Companion to [Support matrix](SUPPORT.md) and [Testing plan](TESTING.md).
 Priorities: **P0** = blocks a trustworthy release, **P1** = next feature release, **P2** = nice to have.
 Items marked ⬜ are not started; ✅ done.
 
 ## P0 — Windows verification and fixes
 
-- ⬜ Install the v1.2.14 `.qlplugin` on Windows 10/11 x64 with QuickLook 4.6.0 and run the full T1 checklist
+- ⬜ Install the v1.3 `.qlplugin` on Windows 10/11 x64 with QuickLook 4.6.0 and run the full T1 checklist
   ([Testing plan §3](TESTING.md#3-t1--windows-smoke-test-must-pass-first-priority)).
 - ⬜ Verify the WPF panel rendering (fonts, dark palette, scroll, toggle button, `I` shortcut) and fix anything that
   differs from the design — the UI has only been compile-checked on macOS so far.
@@ -98,6 +98,11 @@ Items marked ⬜ are not started; ✅ done.
   the preferred window size, so after hiding the panel with `I` the next preview still opened at the show-panel
   width (black space beside the photo). The preferred width now only includes the panel when it is visible.
   way to pan the zoomed image; reset to fit when switching files.
+
+## P1 — Offline reverse geocoding (GPS → English place names) — implemented in v1.3
+
+- ✅ **Location section shows English country / region / city.** `GeoGeocoder` embeds a compact dataset built by `tools/geonames/build_geo_data.py` (GeoNames cities500 + admin1CodesASCII + countryInfo, CC BY 4.0; a 0.25° country fallback rasterized from Natural Earth 1:50m boundaries, public domain). Same rule as Immich: nearest populated place within 25 km → city / region / country; country only when no city is that close. Lazily loaded on the first GPS photo, no network access. Place names are always English for now; other labels still follow the UI language. Disk cache format version bumped to 3. 17 new unit tests (247 total); CLI verified with a synthetic GPS TIFF in zh / zh-TW / en; real GPS photos still to be confirmed on Windows.
+- ⬜ If localisation is wanted later: filter GeoNames `alternateNamesV2` for `zh-Hans` / `zh-Hant` mappings (10–30 MB data pack, weighing size against cold start) or download language packs on demand.
 
 ## P1 — Align localisation with QuickLook's own localisation system
 

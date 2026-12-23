@@ -65,6 +65,10 @@ namespace PhotoExifPreview.Core
         public double? Latitude { get; set; }
         public double? Longitude { get; set; }
         public double? Altitude { get; set; }
+        /// <summary>English place names resolved offline from the GPS coordinates (null when unknown).</summary>
+        public string Country { get; set; }
+        public string Region { get; set; }
+        public string City { get; set; }
 
         public List<InfoSection> Sections { get; set; } = new List<InfoSection>();
         public List<InfoSection> AllSections { get; set; } = new List<InfoSection>();
@@ -85,6 +89,11 @@ namespace PhotoExifPreview.Core
                 double megapixels = Width * (double)Height / 1000000.0;
                 return string.Format(CultureInfo.InvariantCulture, "{0} × {1} ({2:0.#} MP)", Width, Height, megapixels);
             }
+        }
+
+        public bool HasPlace
+        {
+            get { return !string.IsNullOrEmpty(Country) || !string.IsNullOrEmpty(Region) || !string.IsNullOrEmpty(City); }
         }
 
         public bool HasShootingData

@@ -12,6 +12,8 @@
 | [LibRaw](https://www.libraw.org/) 0.21.1（`Sdcb.LibRaw.runtime.win64`） | RAW 解码（缩略图、半尺寸传感器解码） | LGPL-2.1-only 或 CDDL-1.0（二选一） | 以独立 DLL 形式动态链接（`libraw/libraw.dll`，源自 `raw_r.dll`），附 `jpeg8.dll`、`lcms2.dll`、`zlib1.dll` |
 | [libheif](https://github.com/strukturag/libheif) / [libde265](https://github.com/strukturag/libde265) / [dav1d](https://code.videolan.org/videolan/dav1d)（取自 `FileOnQ.Imaging.Heif` 1.0.1 的 win-x64 原生文件） | HEIC / HEIF / AVIF 解码 | libheif LGPL-3.0-or-later；libde265 LGPL-3.0-or-later；dav1d BSD-2-Clause | 以独立 DLL 形式动态链接（`libheif/libheif.dll`、`libde265.dll`、`dav1d.dll`） |
 | .NET Standard 支持库（`netstandard.dll`、`System.Memory`、`System.Text.Encoding.CodePages` 等） | .NET Framework 4.6.2 运行 netstandard2.0 库所需 | MIT | 随包分发托管库 |
+| [GeoNames](https://www.geonames.org/) 地名数据（`cities500`、`admin1CodesASCII.txt`、`countryInfo.txt`） | 离线逆地理编码（GPS 坐标 → 英文城市 / 省州 / 国家） | CC BY 4.0 | 由 `tools/geonames/build_geo_data.py` 预处理为紧凑二进制，内嵌在 `PhotoExifPreview.Core.dll` 中；数据 © GeoNames |
+| [Natural Earth](https://www.naturalearthdata.com/) 1:50m Admin 0 countries | 无城市时按国界栅格回退国家名 | Public domain | 预处理为 0.25° 国家栅格并内嵌 |
 
 ## 说明
 

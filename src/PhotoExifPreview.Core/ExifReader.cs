@@ -284,6 +284,27 @@ namespace PhotoExifPreview.Core
                 }
             }
 
+            // Offline reverse geocoding: English place names from the GPS coordinates (the only
+            // language in the embedded dataset, shown as-is in every UI language).
+            if (meta.HasGps && meta.Latitude.HasValue && meta.Longitude.HasValue)
+            {
+                try
+                {
+                    var geocoder = GeoGeocoder.Shared;
+                    var place = geocoder != null ? geocoder.Lookup(meta.Latitude.Value, meta.Longitude.Value) : null;
+                    if (place != null)
+                    {
+                        meta.Country = place.Country;
+                        meta.Region = place.Region;
+                        meta.City = place.City;
+                    }
+                }
+                catch
+                {
+                    // Geocoding is best-effort: coordinates are still shown without place names.
+                }
+            }
+
             // --- curated sections ----------------------------------------------------------------
             var sections = new List<InfoSection>();
 
@@ -358,6 +379,9 @@ namespace PhotoExifPreview.Core
             if (meta.HasGps)
             {
                 var location = new InfoSection(L.Pick(lang, "位置", "Location"));
+                Add(location, L.Pick(lang, "国家", "Country"), meta.Country);
+                Add(location, L.Pick(lang, "省/州", "Region"), meta.Region);
+                Add(location, L.Pick(lang, "城市", "City"), meta.City);
                 if (meta.Latitude.HasValue && meta.Longitude.HasValue)
                 {
                     Add(location, L.Pick(lang, "纬度", "Latitude"), FormatCoordinate(meta.Latitude.Value, true));

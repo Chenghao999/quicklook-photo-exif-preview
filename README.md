@@ -39,7 +39,7 @@ So I built this plugin for that exact habit: **press Space to preview a photo or
 - **Shooting**: exposure compensation, exposure program / mode, metering mode, flash, white balance, focal length, max aperture, contrast / saturation / sharpness, and more;
 - **Gear**: camera, lens, lens specification, lens / body serial number;
 - **Image & file**: dimensions, bit depth, RAW compression type, colour space, orientation, firmware, file format and size;
-- **Time, location and credits**: date taken / digitized / modified and time zone; GPS latitude, longitude and altitude when present; author, copyright, description and user comment;
+- **Time, location and credits**: date taken / digitized / modified and time zone; GPS latitude, longitude and altitude when present, plus **offline English place names** (country / region / nearest city) resolved from the coordinates; author, copyright, description and user comment;
 - **Star rating**: XMP `xmp:Rating` from a Lightroom-style `.xmp` sidecar or XMP embedded in the file — shown in the panel and the photo's corner, and editable with `Ctrl` + `0`–`5` or a click on a star; changes are saved to the `.xmp` sidecar;
 - **All EXIF tags**: an expandable dump of every tag the file contains.
 
@@ -50,7 +50,7 @@ Sony ARW and RAW files from other brands all go through the same preview pipelin
 ## Features
 
 - **One-key preview**: Press Space on a photo in Explorer to preview it instantly — JPEG, PNG, TIFF, BMP, GIF, WebP, HEIC/HEIF, AVIF, and camera RAW from Sony, Canon, Nikon, Fujifilm, Panasonic, Olympus/OM System, Pentax, Samsung, Leica, Hasselblad, Phase One/Leaf/Mamiya, Epson, Minolta, Kodak and DNG.
-- **Full EXIF panel**: A side panel shows the key parameters first (35 mm equivalent focal length, aperture, shutter speed, ISO), then grouped sections for shooting settings, gear, image & file, time, GPS location, author & copyright, and every EXIF tag.
+- **Full EXIF panel**: A side panel shows the key parameters first (35 mm equivalent focal length, aperture, shutter speed, ISO), then grouped sections for shooting settings, gear, image & file, time, GPS location (coordinates and English place names), author & copyright, and every EXIF tag.
 - **Star rating — view and edit**: Shows the photo's XMP star rating (0–5) from a Lightroom-style `.xmp` sidecar or XMP embedded in the file in the panel and the photo's top-left corner; press `Ctrl` + `0`–`5` or click a star to set it and the rating is saved to the `.xmp` sidecar next to the photo (the photo itself is never modified).
 - **Sony Alpha 7 V (ILCE-7M5) ARW**: Reads the camera's full-size embedded JPEG (7008 × 4672) directly from the ARW container, so 14-bit *Lossless Compressed RAW 2* and *Compressed RAW 2* files open instantly without waiting for sensor decoding or a LibRaw update.
 - **Broad RAW support**: Other cameras go through the same layered pipeline — embedded JPEG first, then LibRaw, then Windows WIC — including Canon CR3 JPEG/HEVC (HDR PQ) previews and 16-bit linear DNG exports.
@@ -109,7 +109,7 @@ The RAW extension set and pipeline are modelled after [lumen-raw](https://github
 | Software | UI languages |
 | --- | --- |
 | **QuickLook 4.6.0** (host) | 29 languages: العربية, Català, Deutsch, Ελληνικά, English, Español, Français, עברית, हिन्दी, Magyar, Indonesia, Italiano, 日本語, 한국어, मराठी, Norsk bokmål, Nederlands, Polski, Português (Brasil), Português (Portugal), Română, Русский, Slovenčina, Svenska, Türkçe, Українська, Tiếng Việt, 简体中文, 繁體中文 |
-| **This plugin** (v1.2.14) | **English**, **简体中文 (Simplified Chinese)** and **繁體中文 (Traditional Chinese)** — chosen automatically from the Windows display language (`zh-CN` / `zh-SG` / `zh-Hans*` → 简体中文, `zh-TW` / `zh-HK` / `zh-MO` / `zh-Hant*` → 繁體中文, every other language → English). If the host thread reports a non-Chinese UI culture on a Chinese Windows, the plugin also checks `InstalledUICulture` and Win32 `GetUserDefaultUILanguage()`. This covers the viewer panel, chips, EXIF headings, enumerated EXIF values (exposure program, metering, flash, white balance…), preview-source labels and error messages. Documentation: [English](README.md) / [简体中文](README.zh-CN.md). |
+| **This plugin** (v1.3) | **English**, **简体中文 (Simplified Chinese)** and **繁體中文 (Traditional Chinese)** — chosen automatically from the Windows display language (`zh-CN` / `zh-SG` / `zh-Hans*` → 简体中文, `zh-TW` / `zh-HK` / `zh-MO` / `zh-Hant*` → 繁體中文, every other language → English). If the host thread reports a non-Chinese UI culture on a Chinese Windows, the plugin also checks `InstalledUICulture` and Win32 `GetUserDefaultUILanguage()`. This covers the viewer panel, chips, EXIF headings, enumerated EXIF values (exposure program, metering, flash, white balance…), preview-source labels and error messages. Documentation: [English](README.md) / [简体中文](README.zh-CN.md). |
 
 More plugin UI languages are welcome — the strings are a small set of `Pick(zh, en)` pairs in `ExifReader.cs`, `PreviewPipeline.cs`, `PhotoPreviewPanel.cs` and the two decoders, so adding a language is a compact pull request.
 
@@ -126,12 +126,12 @@ More plugin UI languages are welcome — the strings are a small set of `Pick(zh
 
 ## Installation
 
-1. Open [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases) and download `QuickLook.Plugin.PhotoExifPreview-1.2.14.qlplugin`.
+1. Open [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases) and download `QuickLook.Plugin.PhotoExifPreview-1.3.qlplugin`.
 2. **Double-click** it (or select it in Explorer and press Space). QuickLook opens the plugin installer panel — click install.
 3. Right-click the QuickLook tray icon → **Quit**, then start QuickLook again.
 4. Select a photo in Explorer and press Space.
 
-**Manual install**: extract `QuickLook.Plugin.PhotoExifPreview-1.2.14.zip` into
+**Manual install**: extract `QuickLook.Plugin.PhotoExifPreview-1.3.zip` into
 
 ```
 %AppData%\pooi.moe\QuickLook\QuickLook.Plugin\QuickLook.Plugin.PhotoExifPreview\
@@ -152,7 +152,7 @@ More plugin UI languages are welcome — the strings are a small set of `Pick(zh
 
 - Select a photo and press **Space**: photo on the left, EXIF panel on the right.
 - Panel top: file name, format, size; parameter chips for Shutter / Aperture / ISO / Focal length / Exposure compensation; camera and lens.
-- Grouped sections: **Shooting** (exposure program/mode, metering, flash, white balance, max aperture, brightness, contrast/saturation/sharpness…), **Gear** (body & lens serial numbers, lens specification…), **Image & file** (pixel dimensions, bit depth, RAW compression type, colour space, firmware, EXIF version), **Time** (with sub-seconds and UTC offset), **Location** (camera GPS), **Author & copyright**.
+- Grouped sections: **Shooting** (exposure program/mode, metering, flash, white balance, max aperture, brightness, contrast/saturation/sharpness…), **Gear** (body & lens serial numbers, lens specification…), **Image & file** (pixel dimensions, bit depth, RAW compression type, colour space, firmware, EXIF version), **Time** (with sub-seconds and UTC offset), **Location** (camera GPS coordinates, altitude and English country / region / nearest city resolved offline), **Author & copyright**.
 - **All EXIF tags (N)** at the bottom expands every directory and tag MetadataExtractor found (Sony maker notes, GPS, file metadata…).
 - Press **`I`** (the preview window needs keyboard focus — click the photo or panel once) or click **Hide info** at the top right to collapse the panel.
 - Press **`Ctrl` + `0`–`5`** or click a star in the panel to set the star rating (`0` clears); it is saved to the `.xmp` sidecar next to the photo and shown in the panel and the photo's top-left corner.
@@ -172,7 +172,8 @@ The RAW preview and metadata approach follows [hety0211/lumen-raw](https://githu
 - **Canon CR3 HEVC** (`Cr3HevcPreview`): scans the first 4 MiB for a `PRVW` / `THMB` box carrying an `hvcC` payload, turns the `hvcC` parameter sets and `IMGD` picture NAL units into a NAL list, decodes with `libde265.dll` (already shipped; `de265_start_worker_threads` uses up to 4 workers, with a single-thread retry) and converts planar Y'CbCr directly to sRGB — BT.2020 PQ → SDR with the BT.2408 203-nit reference white and highlight roll-off, the same formulas as lumen-raw's `previews.py`.
 - **Performance / multi-core**: HEVC worker threads (≤ 4); `LinearDngReader` splits output rows across cores with one FileStream per worker; WPF `BitmapImage` / `BitmapDecoder` / `TransformedBitmap` decoding runs in the plugin's background `Task` and the result is frozen before the UI thread assigns it; WIC originals larger than 3840 px on the long edge are decoded straight to 3840 px; `PreviewPipeline.Build` takes a `CancellationToken` that QuickLook's fast file switching uses to drop stale work.
 - **EXIF** (`ExifReader`): MetadataExtractor 2.8.1 reads EXIF / GPS / Sony maker notes / HEIF metadata; common enumerations are localised to Chinese; Sony's `SonyRawFileType` (SubIFD tag `0x7000`) maps to `Sony Lossless Compressed RAW 2` etc.; bit depth comes from SubIFD `BitsPerSample`.
-- **Size**: the package is about 3.8 MB (LibRaw + libheif native DLLs ~2 MB each side); Magick.NET (used by QuickLook's own ImageViewer, ~100 MB) is not needed.
+- **Offline reverse geocoding** (`GeoGeocoder`): a compact dataset embedded in `PhotoExifPreview.Core.dll`, built by `tools/geonames/build_geo_data.py` from GeoNames (cities500, admin1 and country names, CC BY 4.0) and Natural Earth country boundaries (public domain). Like Immich, the nearest populated place within 25 km provides city / region / country; when no place is that close, a 0.25° country raster supplies the country alone. Place names are always English for now (no localisation); no network access is used, and the dataset is only decompressed on the first GPS lookup.
+- **Size**: the package is about 7.2 MB (LibRaw + libheif native DLLs ~2 MB each side plus the ~3.6 MB reverse-geocoding dataset); Magick.NET (used by QuickLook's own ImageViewer, ~100 MB) is not needed.
 
 ## Project structure
 
@@ -188,13 +189,16 @@ quicklook-photo-exif-preview/
 │   │   ├── LibRawDecoder.cs                # Sdcb.LibRaw wrapper + native preloading
 │   │   ├── HeifDecoder.cs                  # libheif P/Invoke
 │   │   ├── ExifReader.cs / PhotoMetadata.cs
+│   │   ├── GeoGeocoder.cs                  # offline reverse geocoding (embedded GeoNames dataset)
+│   │   └── Geo/geo-data.bin.gz             # dataset built by tools/geonames/build_geo_data.py
 │   │   └── PreviewPipeline.cs              # layered preview decisions + orientation rules
 │   ├── QuickLook.Plugin.PhotoExifPreview/  # net462 WPF plugin (no XAML)
 │   │   ├── Plugin.cs                       # IViewer implementation
 │   │   ├── PreviewSizing.cs                # window size from the photo aspect ratio
 │   │   └── PhotoPreviewPanel.cs            # image area + EXIF panel
 │   └── PhotoExifPreview.Cli/               # console verifier (photoexif)
-├── tests/PhotoExifPreview.Tests/           # xUnit tests (92)
+├── tools/geonames/build_geo_data.py       # rebuilds the embedded reverse-geocoding dataset
+├── tests/PhotoExifPreview.Tests/           # xUnit tests (247)
 │   └── fixtures/                           # synthetic JPEGs (no personal data)
 ├── packaging/
 │   ├── QuickLook.Plugin.Metadata.config    # .qlplugin metadata
@@ -234,10 +238,11 @@ libheif paths: `PHOTOEXIF_LIBRAW_DIR=...\libraw`, `PHOTOEXIF_LIBHEIF_DIR=...\lib
 
 ### Verification done locally (cross-built on macOS)
 
-- `dotnet test`: **230 / 230 pass** (format routing & magic numbers, synthetic ARW/CR2/NEF/RAF TIFF and CRX structures,
+- `dotnet test`: **247 / 247 pass** (format routing & magic numbers, synthetic ARW/CR2/NEF/RAF TIFF and CRX structures,
   embedded JPEG extraction, EXIF parsing, orientation rules, 16-bit linear DNG decoding with strips / predictor /
   downscaling / ColorMatrix1 and parallel rows, CR3 HEVC box parsing, HEVC Y'CbCr → sRGB and PQ → SDR colour
-  conversion, caching / prefetching, XMP rating reading and sidecar writing, cancellation, libheif fallback).
+  conversion, caching / prefetching, XMP rating reading and sidecar writing, offline reverse geocoding (synthetic and
+  real GeoNames lookups, country fallback, GPS fixture through EXIF), cancellation, libheif fallback).
 - Real-sample CLI verification:
   - Sony Alpha 7 V `A7V06409.ARW` (41 MB, 14-bit, Sony Lossless Compressed RAW 2) → `Camera embedded JPEG · JpgFromRaw · 7008 × 4672 · full size`; EXIF `1/250 s · f/4 · ISO 100 · 200 mm · 0 EV · Sony ILCE-7M5 · FE 70-200mm F4 Macro G OSS II · 2026-11-29 16:48:57.865 (UTC+08:00)`;
   - Canon CR2 `IMG_0170.CR2` → `TIFF JPEG Strip · 5184 × 3456 · full size · apply orientation 6`;
@@ -247,7 +252,7 @@ libheif paths: `PHOTOEXIF_LIBRAW_DIR=...\libraw`, `PHOTOEXIF_LIBHEIF_DIR=...\lib
 
 ## Windows verification checklist
 
-1. Double-click `QuickLook.Plugin.PhotoExifPreview-1.2.14.qlplugin` → install in the QuickLook panel → quit and restart QuickLook.
+1. Double-click `QuickLook.Plugin.PhotoExifPreview-1.3.qlplugin` → install in the QuickLook panel → quit and restart QuickLook.
 2. Select an Alpha 7 V **ARW** and press Space:
    - upright, full 3:2 frame, no black borders or crop offset;
    - bottom-left badge: `Camera embedded JPEG · JpgFromRaw · 7008 × 4672 · full size · 14-bit · Sony Lossless Compressed RAW 2`;

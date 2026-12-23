@@ -6,7 +6,7 @@
     <Nullable>disable</Nullable>
     <RootNamespace>PhotoExifPreview.Core</RootNamespace>
     <AssemblyName>PhotoExifPreview.Core</AssemblyName>
-    <Version>1.2.14</Version>
+    <Version>1.3</Version>
     <Authors>Chenghao Li</Authors>
     <Description>RAW/photo preview and EXIF extraction pipeline shared by the QuickLook Photo EXIF Preview plugin and its CLI.</Description>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
@@ -19,6 +19,11 @@
     <PackageReference Include="System.Memory" Version="4.6.3" Condition="'$(TargetFramework)' == 'netstandard2.0'" />
     <PackageReference Include="System.Text.Encoding.CodePages" Version="4.7.0" Condition="'$(TargetFramework)' == 'netstandard2.0'" />
     <PackageReference Include="System.Text.Encoding.CodePages" Version="8.0.0" Condition="'$(TargetFramework)' == 'net8.0'" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Offline reverse-geocoding dataset built by tools/geonames/build_geo_data.py. -->
+    <EmbeddedResource Include="Geo\geo-data.bin.gz" LogicalName="PhotoExifPreview.Core.Geo.geo-data.bin.gz" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">

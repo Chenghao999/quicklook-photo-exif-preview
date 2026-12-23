@@ -2,13 +2,13 @@
 
 **English** | [简体中文](TESTING.zh-CN.md)
 
-Status: v1.2.14 (2026-12-22). Complements [Support matrix](SUPPORT.md) and [Roadmap](ROADMAP.md).
+Status: v1.3 (2026-12-23). Complements [Support matrix](SUPPORT.md) and [Roadmap](ROADMAP.md).
 
 ## 1. What has already been verified
 
 | Area | How | Result |
 | --- | --- | --- |
-| Core logic | `dotnet test` (xUnit, net8.0, runs on macOS/Linux/Windows) — 230 tests: format routing & magic numbers, JPEG header/orientation probe, synthetic ARW/CR2/NEF/RAF TIFF and CRX (CR3) structures, embedded-JPEG extraction (incl. strip offsets, big endian, out-of-range, IFD loop, CR3 PRVW JPEG/HEVC/truncated/multiple boxes), EXIF parsing (Chinese + English labels/enums, IFD0-stored lens/serial/enums fallback, LensSpecification formatting, SubIFD raw bit depth), orientation resolution rules, 16-bit linear DNG (strips, predictor, downscaling, ColorMatrix1, parallel row decode), CR3 HEVC box parsing (PRVW/THMB, hvcC arrays, IMGD NAL lengths, colr nclx), HEVC Y'CbCr → sRGB and PQ → SDR conversion against lumen-raw reference values, UI language detection (CurrentUICulture → InstalledUICulture → GetUserDefaultUILanguage, Simplified / Traditional / English) and Simplified → Traditional conversion, preview caching (memory LRU, disk cache round-trip/eviction/corruption, BuildCached), XMP star rating (sidecar, embedded, precedence), cancellation, RAW fallback to WIC, libheif-unavailable fallback | ✅ 220 / 220 pass |
+| Core logic | `dotnet test` (xUnit, net8.0, runs on macOS/Linux/Windows) — 247 tests: format routing & magic numbers, JPEG header/orientation probe, synthetic ARW/CR2/NEF/RAF TIFF and CRX (CR3) structures, embedded-JPEG extraction (incl. strip offsets, big endian, out-of-range, IFD loop, CR3 PRVW JPEG/HEVC/truncated/multiple boxes), EXIF parsing (Chinese + English labels/enums, IFD0-stored lens/serial/enums fallback, LensSpecification formatting, SubIFD raw bit depth), orientation resolution rules, 16-bit linear DNG (strips, predictor, downscaling, ColorMatrix1, parallel row decode), CR3 HEVC box parsing (PRVW/THMB, hvcC arrays, IMGD NAL lengths, colr nclx), HEVC Y'CbCr → sRGB and PQ → SDR conversion against lumen-raw reference values, UI language detection (CurrentUICulture → InstalledUICulture → GetUserDefaultUILanguage, Simplified / Traditional / English) and Simplified → Traditional conversion, preview caching (memory LRU, disk cache round-trip/eviction/corruption, BuildCached), XMP star rating (sidecar, embedded, precedence), offline reverse geocoding (synthetic datasets: 25 km rule, country fallback, coastal neighbours, invalid coordinates, corrupt data; real GeoNames lookups for Hangzhou / Tokyo / San Francisco / Sydney / Yellowstone / ocean; GPS TIFF fixture through ExifReader in zh / zh-TW / en), caching / prefetching, cancellation, RAW fallback to WIC, libheif-unavailable fallback | ✅ 247 / 247 pass |
 | CI | GitHub Actions `.github/workflows/build.yml` (ubuntu-latest): `dotnet test` + `packaging/pack.sh` + upload `.qlplugin` artifact on every push | ✅ passing (≈40 s) |
 | Real-sample CLI (macOS, cross-built net462 plugin) | `PhotoExifPreview.Cli` on real files: Sony Alpha 7 V `A7V06409.ARW` (41 MB, 14-bit, Lossless Compressed RAW 2 → JpgFromRaw 7008 × 4672 + full EXIF), additional Alpha 7 V ARWs, Canon `CR2` (5184 × 3456, applied orientation 6), iPhone DNG (4032 × 3024, applied orientation 6), in-camera Alpha 7 V JPEG, HEIC (EXIF) | ✅ |
 | Plugin build | `dotnet build` net462 WPF plugin on macOS (`EnableWindowsTargeting`), package structure checked by `pack.sh` (required DLLs present, `QuickLook.Common.dll` not shipped) | ✅ |
@@ -34,7 +34,7 @@ is the plan for that verification.
 Environment: Windows 10/11 x64, QuickLook 4.6.0 installed. Prepare one Sony Alpha 7 V ARW (lossless compressed),
 optionally a portrait ARW and a lossy *Compressed RAW* ARW, plus one JPEG.
 
-1. **Install**: double-click `QuickLook.Plugin.PhotoExifPreview-1.2.14.qlplugin` → QuickLook installer panel →
+1. **Install**: double-click `QuickLook.Plugin.PhotoExifPreview-1.3.qlplugin` → QuickLook installer panel →
    Install → tray icon right-click → Quit → start QuickLook again. Expected: no "plugin failed to load" dialog.
 2. **Alpha 7 V ARW**: select it in Explorer and press Space. Expected:
    - full 3:2 frame, upright, no black borders or crop offset;
@@ -43,6 +43,7 @@ optionally a portrait ARW and a lossy *Compressed RAW* ARW, plus one JPEG.
    - right panel: chips `Shutter 1/250 s`, `Aperture f/4`, `ISO 100`, `35mm equiv. 200 mm`;
    - camera `Sony ILCE-7M5`, lens `FE 70-200mm F4 Macro G OSS II`, date `2026-11-29 16:48:57.865 (UTC+08:00)`;
    - **All EXIF tags (N)** expands the full list without freezing.
+   - **Location** (photo with GPS): shows `Country / Region / City` in English (e.g. `China / Zhejiang / Hangzhou`) above latitude, longitude and altitude; the first GPS photo in a QuickLook session takes a little longer while the embedded dataset loads.
 3. **Portrait ARW**: upright, not rotated twice; window is taller than wide.
 4. **Lossy Compressed RAW** ARW: still shows the full-size embedded JPEG (same badge text).
 5. **Panel toggle**: click the top-right button; click once inside the window and press `I`; both toggle the panel.

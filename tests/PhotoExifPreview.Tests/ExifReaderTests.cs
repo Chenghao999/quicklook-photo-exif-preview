@@ -101,6 +101,68 @@ public class ExifReaderTests
     }
 
     [Fact]
+    public void ResolvesGpsCoordinatesToEnglishPlaceNames()
+    {
+        byte[] file = TestFixtures.BuildTiffWithGps(30.2741, 120.1551); // Hangzhou
+        string path = Path.Combine(Path.GetTempPath(), "photoexif-gps-" + Guid.NewGuid() + ".tif");
+        File.WriteAllBytes(path, file);
+        try
+        {
+            var meta = ExifReader.Read(path);
+
+            Assert.Null(meta.Error);
+            Assert.True(meta.HasGps);
+            Assert.Equal(30.2741, meta.Latitude.Value, 3);
+            Assert.Equal(120.1551, meta.Longitude.Value, 3);
+            Assert.Equal("China", meta.Country);
+            Assert.Equal("Zhejiang", meta.Region);
+            Assert.Equal("Hangzhou", meta.City);
+            Assert.True(meta.HasPlace);
+
+            var location = Assert.Single(meta.Sections, s => s.Title == "位置");
+            Assert.Contains(location.Items, i => i.Label == "国家" && i.Value == "China");
+            Assert.Contains(location.Items, i => i.Label == "省/州" && i.Value == "Zhejiang");
+            Assert.Contains(location.Items, i => i.Label == "城市" && i.Value == "Hangzhou");
+            Assert.Contains(location.Items, i => i.Label == "纬度");
+            Assert.Contains(location.Items, i => i.Label == "经度");
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void KeepsPlaceNamesInEnglishForTraditionalChineseAndEnglishUi()
+    {
+        byte[] file = TestFixtures.BuildTiffWithGps(-33.8688, 151.2093); // Sydney, southern / eastern hemisphere
+        string path = Path.Combine(Path.GetTempPath(), "photoexif-gps-" + Guid.NewGuid() + ".tif");
+        File.WriteAllBytes(path, file);
+        try
+        {
+            var zhTw = ExifReader.Read(path, UiLanguage.ChineseTraditional);
+            Assert.Equal(-33.8688, zhTw.Latitude.Value, 3);
+            Assert.Equal(151.2093, zhTw.Longitude.Value, 3);
+            Assert.Equal("Australia", zhTw.Country);
+            Assert.Equal("New South Wales", zhTw.Region);
+            Assert.Equal("Sydney", zhTw.City);
+            var locationZhTw = Assert.Single(zhTw.Sections, s => s.Title == "位置");
+            Assert.Contains(locationZhTw.Items, i => i.Label == "國家" && i.Value == "Australia");
+            Assert.Contains(locationZhTw.Items, i => i.Label == "城市" && i.Value == "Sydney");
+
+            var en = ExifReader.Read(path, UiLanguage.English);
+            var locationEn = Assert.Single(en.Sections, s => s.Title == "Location");
+            Assert.Contains(locationEn.Items, i => i.Label == "Country" && i.Value == "Australia");
+            Assert.Contains(locationEn.Items, i => i.Label == "Region" && i.Value == "New South Wales");
+            Assert.Contains(locationEn.Items, i => i.Label == "City" && i.Value == "Sydney");
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void ReadsLensAndEnumsStoredInIfd0LikeCanon7DJpegs()
     {
         // Canon EOS 7D in-camera JPEGs (e.g. IMG_0107.JPG) put LensModel / BodySerialNumber /

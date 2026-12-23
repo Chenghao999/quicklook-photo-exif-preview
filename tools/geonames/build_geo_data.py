@@ -1,0 +1,265 @@
+#!/usr/bin/env python3
+"""Builds the offline reverse-geocoding dataset embedded in PhotoExifPreview.Core.
+
+Data sources (English names only):
+  * GeoNames dump files (https://download.geonames.org/export/dump/), CC BY 4.0:
+      - cities500.zip          populated places with population > 500 (cities500.txt)
+      - admin1CodesASCII.txt   admin1 (state / province / region) names
+      - countryInfo.txt        ISO country code -> English country name
+  * Natural Earth 1:50m Admin 0 countries GeoJSON (public domain), used only for the
+    rasterized country fallback when no city is within 25 km:
+      https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_50m_admin_0_countries.geojson
+
+Output: src/PhotoExifPreview.Core/Geo/geo-data.bin.gz (gzip-compressed binary, little-endian),
+read by PhotoExifPreview.Core/GeoGeocoder.cs.
+
+Binary layout (before gzip):
+  magic "QGEO", u8 version (1), u8 reserved, u16 countryCount
+    countries: u16 nameLen, utf8 bytes
+  u16 regionCount
+    regions: u16 nameLen, utf8 bytes, u16 countryIndex
+  u32 cityCount
+    cities sorted by latE5 ascending: i32 latE5, i32 lonE5, u16 countryIndex,
+    u16 regionIndex (0xFFFF = none), u32 nameOffset, u16 nameLen
+  u32 namePoolLen, utf8 bytes (city names, concatenated)
+  u16 gridW, u16 gridH
+    grid: gridW*gridH bytes, cell = countryIndex or 255 (none); row 0 is the northernmost
+    row (cell centres at lat = 90 - (row + 0.5) * 0.25, lon = -180 + (col + 0.5) * 0.25).
+
+Requires Python 3.9+ with numpy and shapely (only for rasterizing the country grid):
+  python3 -m pip install numpy shapely
+
+Usage:
+  python3 tools/geonames/build_geo_data.py --src /tmp/geodata
+  python3 tools/geonames/build_geo_data.py --src /tmp/geodata --download
+"""
+
+import argparse
+import gzip
+import io
+import json
+import os
+import struct
+import sys
+import urllib.request
+import zipfile
+
+import numpy as np
+import shapely
+from shapely.geometry import shape
+
+GEONAMES_DUMP = "https://download.geonames.org/export/dump/"
+NE_COUNTRIES_URL = (
+    "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/"
+    "geojson/ne_50m_admin_0_countries.geojson"
+)
+FILES = [
+    ("cities500.zip", GEONAMES_DUMP + "cities500.zip"),
+    ("admin1CodesASCII.txt", GEONAMES_DUMP + "admin1CodesASCII.txt"),
+    ("countryInfo.txt", GEONAMES_DUMP + "countryInfo.txt"),
+    ("ne_50m_admin_0_countries.geojson", NE_COUNTRIES_URL),
+]
+
+GRID_STEP = 0.25  # degrees
+GRID_W = int(round(360.0 / GRID_STEP))  # 1440
+GRID_H = int(round(180.0 / GRID_STEP))  # 720
+NONE = 255
+
+
+def ensure_files(src, download):
+    os.makedirs(src, exist_ok=True)
+    for name, url in FILES:
+        path = os.path.join(src, name)
+        if os.path.exists(path):
+            continue
+        if not download:
+            sys.exit("Missing %s (run with --download or place it in %s)" % (name, src))
+        print("Downloading", url)
+        tmp = path + ".part"
+        urllib.request.urlretrieve(url, tmp)
+        os.replace(tmp, path)
+
+
+def load_countries(src):
+    countries = []
+    index = {}
+    with open(os.path.join(src, "countryInfo.txt"), encoding="utf-8") as f:
+        for line in f:
+            if line.startswith("#") or not line.strip():
+                continue
+            cols = line.rstrip("\n").split("\t")
+            iso, name = cols[0].strip(), cols[4].strip()
+            if iso not in index:
+                index[iso] = len(countries)
+                countries.append(name)
+    if len(countries) > 254:
+        sys.exit("Too many countries for the 1-byte grid cell (%d)" % len(countries))
+    return countries, index
+
+
+def load_regions(src, country_index):
+    regions = []  # (name, countryIndex)
+    region_index = {}
+    with open(os.path.join(src, "admin1CodesASCII.txt"), encoding="utf-8") as f:
+        for line in f:
+            cols = line.rstrip("\n").split("\t")
+            if len(cols) < 2:
+                continue
+            key = cols[0].strip()
+            iso = key.split(".", 1)[0]
+            if iso not in country_index:
+                continue
+            region_index[key] = len(regions)
+            regions.append((cols[1].strip(), country_index[iso]))
+    return regions, region_index
+
+
+def load_cities(src, country_index, region_index):
+    cities = []
+    missing_region = 0
+    missing_country = 0
+    with zipfile.ZipFile(os.path.join(src, "cities500.zip")) as z:
+        with z.open("cities500.txt") as raw:
+            for line in io.TextIOWrapper(raw, encoding="utf-8"):
+                cols = line.rstrip("\n").split("\t")
+                if len(cols) < 15:
+                    continue
+                name = cols[1].strip()
+                try:
+                    lat = float(cols[4])
+                    lon = float(cols[5])
+                except ValueError:
+                    continue
+                if not name or not (-90.0 <= lat <= 90.0) or not (-180.0 <= lon <= 180.0):
+                    continue
+                iso = cols[8].strip()
+                if iso not in country_index:
+                    missing_country += 1
+                    continue
+                key = iso + "." + cols[10].strip()
+                ridx = region_index.get(key)
+                if ridx is None:
+                    missing_region += 1
+                    ridx = 0xFFFF
+                lat_e5 = int(round(lat * 100000.0))
+                lon_e5 = int(round(lon * 100000.0))
+                cities.append((lat_e5, lon_e5, country_index[iso], ridx, name))
+    # The C# lookup binary-searches on latE5.
+    cities.sort(key=lambda c: (c[0], c[1], c[4]))
+    print("cities: %d (missing admin1: %d, unknown country: %d)" % (
+        len(cities), missing_region, missing_country))
+    return cities
+
+
+def rasterize_countries(src, country_index, countries):
+    grid = np.full(GRID_W * GRID_H, NONE, dtype=np.uint8)
+    with open(os.path.join(src, "ne_50m_admin_0_countries.geojson"), encoding="utf-8") as f:
+        geo = json.load(f)
+
+    # A few Natural Earth features have no usable ISO_A2 code; map by ADM0_A3 when GeoNames has
+    # the entity under another code, otherwise skip (they fall back to "no country").
+    a3_map = {
+        "SOL": None,      # Somaliland: no separate GeoNames country
+        "CYN": None,      # Northern Cyprus
+        "KAS": None,      # Siachen Glacier
+        "IOA": "AU",      # Australian Indian Ocean Territories
+        "ATC": "AU",      # Ashmore and Cartier Islands
+    }
+
+    assigned = 0
+    for feature in geo["features"]:
+        props = feature["properties"]
+        iso = (props.get("ISO_A2_EH") or "").strip()
+        if not iso or iso.startswith("-"):
+            iso = (props.get("ISO_A2") or "").strip()
+        if iso in a3_map:
+            iso = a3_map[iso]
+        if not iso or iso.startswith("-") or iso not in country_index:
+            print("  skip country feature:", props.get("NAME"), iso, props.get("ADM0_A3"))
+            continue
+        cidx = country_index[iso]
+        geom = shape(feature["geometry"])
+        minx, miny, maxx, maxy = geom.bounds
+        col0 = max(0, int(np.floor((minx + 180.0) / GRID_STEP)) - 1)
+        col1 = min(GRID_W - 1, int(np.ceil((maxx + 180.0) / GRID_STEP)) + 1)
+        row0 = max(0, int(np.floor((90.0 - maxy) / GRID_STEP)) - 1)
+        row1 = min(GRID_H - 1, int(np.ceil((90.0 - miny) / GRID_STEP)) + 1)
+        if col1 < col0 or row1 < row0:
+            continue
+        cols = np.arange(col0, col1 + 1)
+        rows = np.arange(row0, row1 + 1)
+        lons = -180.0 + (cols + 0.5) * GRID_STEP
+        lats = 90.0 - (rows + 0.5) * GRID_STEP
+        lon_grid, lat_grid = np.meshgrid(lons, lats)
+        mask = shapely.contains_xy(geom, lon_grid, lat_grid)
+        if not mask.any():
+            continue
+        rr, cc = np.nonzero(mask)
+        grid[(rows[rr]) * GRID_W + cols[cc]] = cidx
+        assigned += int(mask.sum())
+    print("country grid: %dx%d, land cells assigned: %d, countries: %d" % (
+        GRID_W, GRID_H, assigned, len(countries)))
+    return grid
+
+
+def write_dataset(out_path, countries, regions, cities, grid):
+    name_pool = bytearray()
+    name_entries = []
+    for lat_e5, lon_e5, cidx, ridx, name in cities:
+        raw = name.encode("utf-8")
+        name_entries.append((lat_e5, lon_e5, cidx, ridx, len(name_pool), len(raw)))
+        name_pool.extend(raw)
+
+    buf = io.BytesIO()
+    buf.write(b"QGEO")
+    buf.write(struct.pack("<BBH", 1, 0, len(countries)))
+    for name in countries:
+        raw = name.encode("utf-8")
+        buf.write(struct.pack("<H", len(raw)))
+        buf.write(raw)
+    buf.write(struct.pack("<H", len(regions)))
+    for name, cidx in regions:
+        raw = name.encode("utf-8")
+        buf.write(struct.pack("<H", len(raw)))
+        buf.write(raw)
+        buf.write(struct.pack("<H", cidx))
+    buf.write(struct.pack("<I", len(cities)))
+    for lat_e5, lon_e5, cidx, ridx, off, nlen in name_entries:
+        buf.write(struct.pack("<iiHHIH", lat_e5, lon_e5, cidx, ridx, off, nlen))
+    buf.write(struct.pack("<I", len(name_pool)))
+    buf.write(name_pool)
+    buf.write(struct.pack("<HH", GRID_W, GRID_H))
+    buf.write(grid.tobytes())
+
+    raw_bytes = buf.getvalue()
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    with gzip.GzipFile(out_path, "wb", compresslevel=9, mtime=0) as gz:
+        # mtime=0 keeps the output reproducible.
+        gz.write(raw_bytes)
+    print("wrote %s: %d bytes raw -> %d bytes gzip" % (
+        out_path, len(raw_bytes), os.path.getsize(out_path)))
+
+
+def main():
+    default_out = os.path.normpath(os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "..", "..",
+        "src", "PhotoExifPreview.Core", "Geo", "geo-data.bin.gz"))
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--src", default="/tmp/geodata",
+                        help="directory containing the GeoNames / Natural Earth downloads")
+    parser.add_argument("--out", default=default_out, help="output .bin.gz path")
+    parser.add_argument("--download", action="store_true",
+                        help="download missing source files into --src")
+    args = parser.parse_args()
+
+    ensure_files(args.src, args.download)
+    countries, country_index = load_countries(args.src)
+    regions, region_index = load_regions(args.src, country_index)
+    cities = load_cities(args.src, country_index, region_index)
+    grid = rasterize_countries(args.src, country_index, countries)
+    write_dataset(args.out, countries, regions, cities, grid)
+
+
+if __name__ == "__main__":
+    main()
