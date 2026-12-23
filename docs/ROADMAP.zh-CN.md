@@ -2,12 +2,12 @@
 
 [English](ROADMAP.md) | **简体中文**
 
-状态：v1.3.1（2026-12-23）。与[支持说明](SUPPORT.zh-CN.md)、[测试计划](TESTING.zh-CN.md)配套阅读。
+状态：v1.3.2（2026-12-23）。与[支持说明](SUPPORT.zh-CN.md)、[测试计划](TESTING.zh-CN.md)配套阅读。
 优先级：**P0** = 阻碍可信发布；**P1** = 下一个功能版本；**P2** = 有空再做。⬜ 未开始，✅ 已完成。
 
 ## P0 — Windows 验证与修复
 
-- ⬜ 在 Windows 10/11 x64 + QuickLook 4.6.0 上安装 v1.3.1 `.qlplugin`，完整跑一遍 T1 冒烟清单（[测试计划 §3](TESTING.zh-CN.md#3-t1--windows-冒烟测试第一优先级必须通过)）。
+- ⬜ 在 Windows 10/11 x64 + QuickLook 4.6.0 上安装 v1.3.2 `.qlplugin`，完整跑一遍 T1 冒烟清单（[测试计划 §3](TESTING.zh-CN.md#3-t1--windows-冒烟测试第一优先级必须通过)）。
 - ⬜ 验证 WPF 面板渲染（字体、深色配色、滚动、切换按钮、`I` 快捷键），修复与设计不符的地方——目前界面只在 macOS 上编译检查过。
 - ⬜ 验证 Windows 原生 DLL 路径：LibRaw 缩略图/半尺寸解码（CR3/ORF/RW2 样片）、libheif 的 HEIC/AVIF 解码与 libde265 的 CR3 HEVC 解码；确认缺少 VC++ 2015–2022 x64 运行库时的提示信息。
 - ⬜ 截取真实 Windows 截图（中文 + 英文界面、Alpha 7 V ARW + EXIF 面板）补充到两个 README。
@@ -39,9 +39,9 @@
 - ✅ **置顶按钮**：右上角信息按钮旁新增 `置顶` / `Pin on top` 按钮，点击切换 QuickLook 预览窗口的 `Topmost` 并写入 QuickLook 自己的 `Topmost` 设置，下次预览和重启后都保持置顶；激活时显示 `已置顶` / `Pinned`。纯 WPF 代码，待在 Windows 界面确认。
 - ✅ **已修复：隐藏 EXIF 面板后窗口宽度仍是显示信息时的宽度。** `Plugin.Prepare` 计算首选窗口大小时总是加上 348 px 的面板宽度，导致按 `I` 隐藏面板后下一次打开预览仍按显示面板的宽度开窗（照片两侧多出空白）。现在只在面板显示时才把面板宽度计入首选宽度。
 
-## P1 — 离线逆地理编码（GPS → 英文地名）— v1.3.1 已实现
+## P1 — 离线逆地理编码（GPS → 英文地名）— v1.3.2 已实现
 
-- ✅ **位置段显示英文国家 / 省州 / 城市 / 区（街道）。** `GeoGeocoder` 内嵌由 `tools/geonames/build_geo_data.py` 生成的紧凑数据集（GeoNames cities500 + admin1CodesASCII + countryInfo，CC BY 4.0；Natural Earth 1:50m Boundaries 栅格化为 0.25° 国家回退图，公有领域）。25 km 内人口最多的居民点为城市（每个地点存人口与 feature code），同一省/州内最近的本地地点为区 / 街道（如 Mishixiang / Tribeca / Eifuku）；范围内没有居民点时只给国家。第一次遇到 GPS 照片时懒加载，不联网。地名目前始终英文（不做中文化），其余标签仍随界面语言本地化。缓存格式版本升到 4（地名数据集格式版本 2）。新增 26 项单元测试（共 256 项）；CLI 用合成 GPS TIFF 验证 zh / zh-TW / en 输出，待 Windows 实机用真实 GPS 照片确认。
+- ✅ **位置段显示英文国家 / 省州 / 城市 / 区（街道）。** `GeoGeocoder` 内嵌由 `tools/geonames/build_geo_data.py` 生成的紧凑数据集（GeoNames cities500 + admin1CodesASCII + countryInfo，CC BY 4.0；Natural Earth 1:50m Boundaries 栅格化为 0.25° 国家回退图，公有领域）。25 km 内人口最多的居民点为城市（每个地点存人口与 feature code），同一省/州内最近的本地地点为区 / 街道（如 Mishixiang / Tribeca / Eifuku）。25 km 内没有任何居民点的偏远地区，会在 150 km 内找最近的有常住人口的居民点，给出省/州与近似城市，并把该省/州内最近的本地地点作为区 / 街道（如云南乡村的 Canon CR3 照片 → Yunnan / Jianshui / Guishan）；再远才只给国家。第一次遇到 GPS 照片时懒加载，不联网。地名目前始终英文（不做中文化），其余标签仍随界面语言本地化。缓存格式版本升到 4（地名数据集格式版本 2）。新增 30 项单元测试（共 260 项）；CLI 用合成 GPS TIFF 验证 zh / zh-TW / en 输出，待 Windows 实机用真实 GPS 照片确认。
 - ⬜ 如果要中文化：从 GeoNames `alternateNamesV2` 筛 `zh-Hans`/`zh-Hant` 映射（数据包 10–30 MB，需权衡体积与冷启动），或按需下载语言包。
 
 ## P1 — 多语言支持与 QuickLook 自身的多语言机制对齐

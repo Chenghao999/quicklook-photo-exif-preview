@@ -2,7 +2,7 @@
 
 [English](SUPPORT.md) | **简体中文**
 
-状态：v1.3.1（2026-12-23）。本文档是插件支持范围的统一说明：支持什么、每种格式怎么处理、不支持什么。另见[测试计划](TESTING.zh-CN.md)与[后续修改计划](ROADMAP.zh-CN.md)。
+状态：v1.3.2（2026-12-23）。本文档是插件支持范围的统一说明：支持什么、每种格式怎么处理、不支持什么。另见[测试计划](TESTING.zh-CN.md)与[后续修改计划](ROADMAP.zh-CN.md)。
 
 ## 1. 定位
 
@@ -84,7 +84,7 @@ RAW 的预览分层管线（所有 RAW 都按这个顺序尝试）：
 - **作者与版权**：作者、版权、图像描述、用户注释。
 - **全部 EXIF 标签（N）**：MetadataExtractor 读到的所有目录与标签（含 Sony 厂商注释、GPS、文件信息）。
 - 枚举标签（曝光程序、测光、闪光灯、白平衡…）随界面语言本地化；解析出的地名目前始终为英文。
-- **逆地理编码**：使用内嵌数据集（不联网）。25 km 内人口最多的居民点（GeoNames `cities500`）为城市，同时给出 admin1 省/州与国家；同一省/州内最近的本地地点为区 / 街道（如杭州 `Mishixiang`、纽约 `Tribeca`、东京 `Eifuku`）；范围内没有居民点时，用 0.25° 的 Natural Earth 国家栅格只给出国家。数据集在第一次遇到 GPS 照片时才解压加载。数据来源：[GeoNames](https://www.geonames.org/)（CC BY 4.0）与 Natural Earth（公有领域）；可用 `tools/geonames/build_geo_data.py` 重新生成（见 `THIRD-PARTY-NOTICES.md`）。
+- **逆地理编码**：使用内嵌数据集（不联网）。25 km 内人口最多的居民点（GeoNames `cities500`）为城市，同时给出 admin1 省/州与国家；同一省/州内最近的本地地点为区 / 街道（如杭州 `Mishixiang`、纽约 `Tribeca`、东京 `Eifuku`）。25 km 内没有任何居民点的偏远地区，会继续在 150 km 内找最近的有常住人口的居民点，给出 admin1 省/州与近似城市，并把该省/州内最近的本地地点作为区 / 街道（如 `Yunnan / Jianshui / Guishan`）；再远则用 0.25° 的 Natural Earth 国家栅格只给出国家。数据集在第一次遇到 GPS 照片时才解压加载。数据来源：[GeoNames](https://www.geonames.org/)（CC BY 4.0）与 Natural Earth（公有领域）；可用 `tools/geonames/build_geo_data.py` 重新生成（见 `THIRD-PARTY-NOTICES.md`）。
 
 ## 6. 不接管的 QuickLook 功能
 

@@ -130,12 +130,12 @@ public class GeoGeocoderTests
     }
 
     [Fact]
-    public void FallsBackToCountryOnlyWhenNoCityIsWithinTwentyFiveKilometres()
+    public void FallsBackToCountryOnlyWhenNoPlaceIsWithinFallbackRadius()
     {
         var geocoder = GeoGeocoder.FromBytes(SimpleDataset());
 
-        // ~33 km north of Testville, still inside the Testland grid cell.
-        var place = geocoder.Lookup(30.3, 120.0);
+        // Far from Testville (>150 km), still inside the Testland grid cell (lat 0..90, lon 90..180).
+        var place = geocoder.Lookup(75.0, 135.0);
 
         Assert.NotNull(place);
         Assert.Equal("Testland", place.Country);
@@ -143,6 +143,21 @@ public class GeoGeocoderTests
         Assert.Null(place.City);
         Assert.Null(place.Suburb);
         Assert.Equal("Testland", place.DisplayName);
+    }
+
+    [Fact]
+    public void FallsBackToRegionAndCityBetweenTwentyFiveAndOneHundredFiftyKilometres()
+    {
+        var geocoder = GeoGeocoder.FromBytes(SimpleDataset());
+
+        // ~33 km north of Testville: beyond the 25 km suburb radius but within the 150 km fallback.
+        var place = geocoder.Lookup(30.3, 120.0);
+
+        Assert.NotNull(place);
+        Assert.Equal("Testland", place.Country);
+        Assert.Equal("Test Region", place.Region);
+        Assert.Equal("Testville", place.City);
+        Assert.Null(place.Suburb);
     }
 
     [Fact]
@@ -266,6 +281,52 @@ public class GeoGeocoderTests
     }
 
     [Fact]
+    public void FallsBackToNearestPopulatedPlaceWithinFallbackRadiusForRemotePoints()
+    {
+        var data = BuildDataset(
+            new[] { "Testland" },
+            new[] { ("Far Region", 0) },
+            new[]
+            {
+                new City(30.0, 120.0, 0, 0, "Small Town", 0, CodePpla4),  // ~28 km, no population
+                new City(30.6, 120.0, 0, 0, "Real City", 5000, CodePpl), // ~39 km, populated
+                new City(31.8, 120.0, 0, 0, "Too Far City", 900000, CodePpl), // ~172 km: outside fallback
+            });
+        var geocoder = GeoGeocoder.FromBytes(data);
+
+        var place = geocoder.Lookup(30.25, 120.0); // 28-39 km from the nearby places (outside 25 km)
+
+        Assert.NotNull(place);
+        Assert.Equal("Testland", place.Country);
+        Assert.Equal("Far Region", place.Region);
+        Assert.Equal("Real City", place.City); // nearest populated place within 150 km
+        Assert.Equal("Small Town", place.Suburb); // nearest local place within 150 km (excluding the city)
+    }
+
+    [Fact]
+    public void FallsBackToCountryOnlyWhenNothingIsWithinFallbackRadius()
+    {
+        // Testville sits in the Testland grid cell (row 0, col 3: lat 0..90, lon 90..180).
+        var grid = new byte[8];
+        Array.Fill(grid, (byte)255);
+        grid[3] = 0;
+        var data = BuildDataset(
+            new[] { "Testland" },
+            Array.Empty<(string, int)>(),
+            new[] { new City(75.0, 135.0, 0, -1, "Far North Town", 1000, CodePpl) },
+            gridWidth: 4, gridHeight: 2, grid: grid);
+        var geocoder = GeoGeocoder.FromBytes(data);
+
+        var place = geocoder.Lookup(20.0, 135.0); // >150 km away from the only town
+
+        Assert.NotNull(place);
+        Assert.Equal("Testland", place.Country);
+        Assert.Null(place.City);
+        Assert.Null(place.Region);
+        Assert.Null(place.Suburb);
+    }
+
+    [Fact]
     public void NormalisesLongitudesOutsideTheStandardRange()
     {
         var geocoder = GeoGeocoder.FromBytes(SimpleDataset());
@@ -328,14 +389,30 @@ public class GeoGeocoderTests
     }
 
     [Fact]
+    public void ResolvesRemotePhotoToNearestPopulatedPlaceWithinFallbackRadius()
+    {
+        // Canon EOS R6 Mark III photo IMG_0817.CR3 (2026-02-21, Yunnan): the nearest populated
+        // place is Jianshui ~44 km away, so region and an approximate city are still shown.
+        var place = GeoGeocoder.Shared.Lookup(24.050127, 101.576843);
+
+        Assert.NotNull(place);
+        Assert.Equal("China", place.Country);
+        Assert.Equal("Yunnan", place.Region);
+        Assert.Equal("Jianshui", place.City);
+        Assert.Equal("Guishan", place.Suburb);
+    }
+
+    [Fact]
     public void FallbackCountryGridWorksForRemoteLandAndOceanReturnsNull()
     {
-        // Yellowstone (no populated place within 25 km) still resolves to its country.
+        // Yellowstone has no populated place within 25 km; the 150 km fallback finds the nearest
+        // town (West Yellowstone) and its state.
         var yellowstone = GeoGeocoder.Shared.Lookup(44.4280, -110.5885);
         Assert.NotNull(yellowstone);
         Assert.Equal("United States", yellowstone.Country);
-        Assert.Null(yellowstone.City);
-        Assert.Null(yellowstone.Suburb);
+        Assert.Equal("Montana", yellowstone.Region);
+        Assert.Equal("West Yellowstone", yellowstone.City);
+        Assert.Equal("Gardiner", yellowstone.Suburb);
 
         // Middle of the Pacific: nothing.
         Assert.Null(GeoGeocoder.Shared.Lookup(0.0, -140.0));

@@ -58,13 +58,16 @@ namespace PhotoExifPreview.Core
     ///
     /// Lookup: within 25 km, the populated place with the largest population is the city (ties break
     /// by distance), and the nearest local place in the same region is the suburb / neighbourhood
-    /// (e.g. Mishixiang, Tribeca, Eifuku). When no place is within 25 km, a coarse rasterized
-    /// country map supplies the country alone. Everything is lazy: the dataset is only decompressed
-    /// on the first lookup.
+    /// (e.g. Mishixiang, Tribeca, Eifuku). When no place is within 25 km (remote areas), the nearest
+    /// populated place within 150 km still supplies the region and city; if there is none, a coarse
+    /// rasterized country map supplies the country alone. Everything is lazy: the dataset is only
+    /// decompressed on the first lookup.
     /// </summary>
     public sealed class GeoGeocoder
     {
         public const double DefaultMaxDistanceKm = 25.0;
+        /// <summary>When nothing is within <see cref="DefaultMaxDistanceKm"/>, the nearest populated place up to this distance supplies region, city and suburb.</summary>
+        public const double FallbackMaxDistanceKm = 150.0;
 
         private const string ResourceName = "PhotoExifPreview.Core.Geo.geo-data.bin.gz";
         private const int NoIndex = 0xFFFF;
@@ -225,6 +228,75 @@ namespace PhotoExifPreview.Core
             if (city < 0)
             {
                 int gridCountry = LookupCountryGrid(latitude, longitude);
+
+                // Remote area: no populated place within 25 km. Look further for the nearest
+                // populated place within FallbackMaxDistanceKm (same country when the grid knows
+                // it) so that region and an approximate city are still shown.
+                double wideDelta = FallbackMaxDistanceKm / 110.0 + 0.0005;
+                int wideStart = LowerBound(_cityLatE5, (int)Math.Floor((latitude - wideDelta) * ScaleE5));
+                int wideEnd = UpperBound(_cityLatE5, (int)Math.Ceiling((latitude + wideDelta) * ScaleE5));
+                bool constrainCountry = gridCountry >= 0 && gridCountry < _countries.Length;
+                int nearestPopulated = -1;
+                double nearestPopulatedKm = double.MaxValue;
+                int nearestAny = -1;
+                double nearestAnyKm = double.MaxValue;
+                for (int i = wideStart; i < wideEnd; i++)
+                {
+                    if (constrainCountry && _cityCountries[i] != gridCountry)
+                        continue;
+                    double d = HaversineKm(latitude, longitude, _cityLatE5[i] / ScaleE5, _cityLonE5[i] / ScaleE5);
+                    if (d > FallbackMaxDistanceKm)
+                        continue;
+                    if (d < nearestAnyKm)
+                    {
+                        nearestAnyKm = d;
+                        nearestAny = i;
+                    }
+                    if (_cityPopulations[i] > 0 && d < nearestPopulatedKm)
+                    {
+                        nearestPopulatedKm = d;
+                        nearestPopulated = i;
+                    }
+                }
+                int wideCity = nearestPopulated >= 0 ? nearestPopulated : nearestAny;
+                if (wideCity >= 0)
+                {
+                    int wideCountry = _cityCountries[wideCity];
+                    if (wideCountry < _countries.Length)
+                    {
+                        int wideRegion = _cityRegions[wideCity];
+                        string wideRegionName = wideRegion != NoIndex && wideRegion < _regions.Length
+                            ? _regions[wideRegion]
+                            : null;
+
+                        // Nearest local place in the same region as the fallback city (up to the
+                        // fallback radius) so the suburb row is populated for remote photos too.
+                        int wideSuburb = -1;
+                        double bestWideSuburbKm = double.MaxValue;
+                        for (int i = wideStart; i < wideEnd; i++)
+                        {
+                            if (i == wideCity)
+                                continue;
+                            if (_cityCountries[i] != wideCountry)
+                                continue;
+                            if (wideRegion != NoIndex && _cityRegions[i] != wideRegion)
+                                continue;
+                            byte code = _cityCodes[i];
+                            if (code < SuburbExcludedCodes.Length && SuburbExcludedCodes[code])
+                                continue;
+                            double d = HaversineKm(latitude, longitude, _cityLatE5[i] / ScaleE5, _cityLonE5[i] / ScaleE5);
+                            if (d <= FallbackMaxDistanceKm && d < bestWideSuburbKm)
+                            {
+                                bestWideSuburbKm = d;
+                                wideSuburb = i;
+                            }
+                        }
+
+                        return new GeoPlace(_countries[wideCountry], wideRegionName, ReadCityName(wideCity),
+                            wideSuburb >= 0 ? ReadCityName(wideSuburb) : null);
+                    }
+                }
+
                 if (gridCountry >= 0 && gridCountry < _countries.Length)
                     return new GeoPlace(_countries[gridCountry], null, null);
                 return null;
