@@ -2,11 +2,12 @@
 
 [English](ROADMAP.md) | **简体中文**
 
-状态：v1.3.2（2026-12-23）。与[支持说明](SUPPORT.zh-CN.md)、[测试计划](TESTING.zh-CN.md)配套阅读。
+状态：v1.3.2（2026-12-24）。与[支持说明](SUPPORT.zh-CN.md)、[测试计划](TESTING.zh-CN.md)配套阅读。
 优先级：**P0** = 阻碍可信发布；**P1** = 下一个功能版本；**P2** = 有空再做。⬜ 未开始，✅ 已完成。
 
 ## P0 — Windows 验证与修复
 
+- ✅ **v1.3.2 真实 Windows 回归已确认（2026-12-24）：** 用户已在 Windows 实机确认 GPS 地名行（国家 / 省州 / 城市 / 区街道）与 EXIF 面板显示正常。
 - ⬜ 在 Windows 10/11 x64 + QuickLook 4.6.0 上安装 v1.3.2 `.qlplugin`，完整跑一遍 T1 冒烟清单（[测试计划 §3](TESTING.zh-CN.md#3-t1--windows-冒烟测试第一优先级必须通过)）。
 - ⬜ 验证 WPF 面板渲染（字体、深色配色、滚动、切换按钮、`I` 快捷键），修复与设计不符的地方——目前界面只在 macOS 上编译检查过。
 - ⬜ 验证 Windows 原生 DLL 路径：LibRaw 缩略图/半尺寸解码（CR3/ORF/RW2 样片）、libheif 的 HEIC/AVIF 解码与 libde265 的 CR3 HEVC 解码；确认缺少 VC++ 2015–2022 x64 运行库时的提示信息。
@@ -38,6 +39,24 @@
 - ✅ 按 `I`（或右上角按钮）隐藏 EXIF 面板的状态现在会被记住：通过 QuickLook 的 `SettingHelper` 保存（域 `QuickLook.Plugin.PhotoExifPreview`，文件 `%AppData%\pooi.moe\QuickLook\QuickLook.Plugin.PhotoExifPreview.config`），下一次预览以及重启 QuickLook 后都保持隐藏/显示。这部分是纯 WPF 代码、没有单元测试，待在 Windows 界面确认。
 - ✅ **置顶按钮**：右上角信息按钮旁新增 `置顶` / `Pin on top` 按钮，点击切换 QuickLook 预览窗口的 `Topmost` 并写入 QuickLook 自己的 `Topmost` 设置，下次预览和重启后都保持置顶；激活时显示 `已置顶` / `Pinned`。纯 WPF 代码，待在 Windows 界面确认。
 - ✅ **已修复：隐藏 EXIF 面板后窗口宽度仍是显示信息时的宽度。** `Plugin.Prepare` 计算首选窗口大小时总是加上 348 px 的面板宽度，导致按 `I` 隐藏面板后下一次打开预览仍按显示面板的宽度开窗（照片两侧多出空白）。现在只在面板显示时才把面板宽度计入首选宽度。
+
+## P1 / P2 — 下一阶段计划（2026-12-24 排序）
+
+按优先级从高到低排列；✅ 已完成，⬜ 未开始。
+
+| 顺序 | 优先级 | 项目 | 内容与验收要点 |
+| --- | --- | --- | --- |
+| 1 | ✅ 已完成 | 真实 Windows 回归（v1.3.2） | 用户已在 Windows 实机确认 v1.3.2 的 GPS 地名行（国家 / 省州 / 城市 / 区街道）与 EXIF 面板显示正常（2026-12-24）。 |
+| 2 | P1 | Windows CI | `.github/workflows/build.yml` 增加 `windows-latest` 任务，与 ubuntu 并行跑 `dotnet test` + `pack.sh`，提前发现 Windows 专有问题（路径分隔符、原生 DLL、net462/WPF 编译）。 |
+| 3 | P1 | 图片旋转 | 预览中支持手动旋转：`R` / `Shift+R` 或右上角按钮，顺时针 / 逆时针旋转 90°，可重置回 EXIF 方向；只影响当前预览、不写回照片，切换照片后恢复默认；缩放与拖动平移坐标同步处理，状态徽标显示旋转角度。 |
+| 4 | P1 | 中国大陆地区地名汉化 | 坐标解析到中国大陆（CN）时，国家 / 省 / 市 / 区街道显示中文（如 `中国 / 云南 / 建水 / 官厅`）；简体界面用简体、繁体界面用繁体、英文界面保持英文。评估数据源（GeoNames `alternateNamesV2` 的 zh-Hans、中文行政区划 / 街道数据），同时改善 `cities500` 对乡镇街道收录不足的问题；控制数据体积与首次加载耗时。 |
+| 5 | P1 | Issue 模板 | 新增 `.github/ISSUE_TEMPLATE`：问题反馈（bug report）与样片提交（sample submission）模板，字段取自测试计划 §8，方便社区提交样片与复现信息。 |
+| 6 | P1 | README 截图与 GIF | 在 Windows 实机截取简体中文 / 繁體中文 / English 界面、完整 EXIF 面板（含 GPS 地名行）的 Alpha 7 V ARW 样张图，补充到两个 README，并录一段简短演示 GIF。 |
+| 7 | P2 | 其他国家 / 地区只汉化国家与省州 | 非中国大陆地点在中文界面下只把国家与 admin1 省/州名显示为中文（如 `日本 / 东京都`），城市与区街道暂时保留英文；维护约 250 个国家 + 数千个省州的小映射表，数据体积控制在 200 KB 以内。 |
+| 8 | P2 | 自动化发布 | 用一条脚本 / 流程完成发布：同步 `QuickLook.Plugin.Metadata.config` 与两个 `.csproj` 版本号 → 更新 README 资产名 → 跑测试 + `pack.sh` → 创建 draft Release → 触发 CI 上传资产 → 回填 `SHA256SUMS.txt` → 设为 latest。 |
+| 9 | P2 | 直方图 | 可选的亮度 / RGB 直方图叠加，辅助判断曝光；从预览位图采样统计，会增加少量解码 / 渲染开销，默认关闭或可切换。 |
+
+排序说明：先完成实机回归并补齐工程护栏（Windows CI、Issue 模板），再做直接可见的预览功能（图片旋转），之后做工作量最大的中国地名汉化及其国际扩展；README 截图/GIF、自动化发布与直方图排在后面。
 
 ## P1 — 离线逆地理编码（GPS → 英文地名）— v1.3.2 已实现
 
@@ -117,13 +136,9 @@ lumen-raw 对 HDR PQ 拍摄的 CR3（如 EOS R5 Mark II）用 FFmpeg 解码内�
 ## P2 — 工程与社区
 
 - ✅ 每个 Release 增加 `SHA256SUMS.txt` 资产（并在说明里列校验和），与 lumen-raw 一致（自 v1.2.11 起）。
-- ⬜ 自动化发布步骤（同步 `QuickLook.Plugin.Metadata.config` 与两个 `.csproj` 版本号、README 资产名、`pack.sh`、`gh release create`、上传资产）。
-- ⬜ CI 增加 Windows 任务（`windows-latest`：测试 + `pack.sh`），与 ubuntu 并行。
-- ⬜ 增加 `.github/ISSUE_TEMPLATE`：问题反馈与样片提交模板（字段取自测试计划 §8）。
 - ⬜ 精简安装包：审查复制进包的约 80 个 `netstandard` facade DLL，只保留 .NET Framework 4.6.2 真正需要的。
 - ⬜ 展开「全部 EXIF 标签」时再懒加载列表（目前构建面板时就提前创建）。
 - ✅ 上游列表：README 插件目录链接 PR [QL-Win/QuickLook#2120](https://github.com/QL-Win/QuickLook/pull/2120) 已合并（2026-12-20）；PhotoExifPreview 已加入 wiki [Available Plugins](https://github.com/QL-Win/QuickLook/wiki/Available-Plugins)（2026-12-21，wiki 提交 `7072c4f`）；PR [#2122](https://github.com/QL-Win/QuickLook/pull/2122) 与 Issue [#2123](https://github.com/QL-Win/QuickLook/issues/2123) 因插件列表不在主仓库维护已被维护者关闭。
-- ⬜ Windows 测试完成后给两个 README 加截图和简短演示 GIF。
 
 ## 非目标
 

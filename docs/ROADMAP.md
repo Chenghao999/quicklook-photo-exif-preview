@@ -2,12 +2,13 @@
 
 **English** | [简体中文](ROADMAP.zh-CN.md)
 
-Status: v1.3.2 (2026-12-23). Companion to [Support matrix](SUPPORT.md) and [Testing plan](TESTING.md).
+Status: v1.3.2 (2026-12-24). Companion to [Support matrix](SUPPORT.md) and [Testing plan](TESTING.md).
 Priorities: **P0** = blocks a trustworthy release, **P1** = next feature release, **P2** = nice to have.
 Items marked ⬜ are not started; ✅ done.
 
 ## P0 — Windows verification and fixes
 
+- ✅ **v1.3.2 real Windows regression confirmed (2026-12-24):** the user verified on a real Windows machine that the GPS place-name rows (country / region / city / suburb) and the EXIF panel render correctly.
 - ⬜ Install the v1.3.2 `.qlplugin` on Windows 10/11 x64 with QuickLook 4.6.0 and run the full T1 checklist
   ([Testing plan §3](TESTING.md#3-t1--windows-smoke-test-must-pass-first-priority)).
 - ⬜ Verify the WPF panel rendering (fonts, dark palette, scroll, toggle button, `I` shortcut) and fix anything that
@@ -98,6 +99,24 @@ Items marked ⬜ are not started; ✅ done.
   the preferred window size, so after hiding the panel with `I` the next preview still opened at the show-panel
   width (black space beside the photo). The preferred width now only includes the panel when it is visible.
   way to pan the zoomed image; reset to fit when switching files.
+
+## P1 / P2 — Next-stage plan (ordered 2026-12-24)
+
+Ordered from highest to lowest priority; ✅ done, ⬜ not started.
+
+| Order | Priority | Item | Scope and acceptance criteria |
+| --- | --- | --- | --- |
+| 1 | ✅ Done | Real Windows regression (v1.3.2) | The user confirmed on a real Windows machine that the v1.3.2 GPS place-name rows (country / region / city / suburb) and the EXIF panel render correctly (2026-12-24). |
+| 2 | P1 | Windows CI | Add a `windows-latest` job to `.github/workflows/build.yml` running `dotnet test` + `pack.sh` alongside ubuntu, catching Windows-specific issues early (path separators, native DLLs, net462/WPF build). |
+| 3 | P1 | Image rotation | Manual rotation in the preview: `R` / `Shift+R` or a top-right button rotates 90° clockwise / counter-clockwise, with a reset back to the EXIF orientation; affects the current preview only, never writes to the file, resets on the next photo; zoom / pan coordinates follow the rotation and the status badge shows the angle. |
+| 4 | P1 | Mainland China place-name localisation | When the coordinates resolve to mainland China (CN), show country / region / city / suburb in Chinese (e.g. `中国 / 云南 / 建水 / 官厅`); Simplified UI uses Simplified, Traditional UI uses Traditional, English UI stays English. Evaluate data sources (GeoNames `alternateNamesV2` zh-Hans, Chinese administrative / street-level data), improve `cities500` coverage of townships and streets, and keep dataset size and first-load time in check. |
+| 5 | P1 | Issue templates | Add `.github/ISSUE_TEMPLATE`: bug report and photo-sample submission templates using the fields from the testing plan §8, making it easy for the community to provide samples and repro details. |
+| 6 | P1 | README screenshots and GIF | Take real Windows screenshots in Simplified Chinese / Traditional Chinese / English with the full EXIF panel (including the GPS place-name rows) on an Alpha 7 V ARW sample, add them to both READMEs, and record a short demo GIF. |
+| 7 | P2 | Other regions: localise country and region only | For places outside mainland China, in Chinese UI show Chinese names only for the country and admin1 region (e.g. `日本 / 东京都`) while keeping city and suburb in English for now; maintain a small mapping table (~250 countries + a few thousand regions, under 200 KB). |
+| 8 | P2 | Automated release | One script / flow for a release: sync versions in `QuickLook.Plugin.Metadata.config` and both `.csproj` files → update README asset names → run tests + `pack.sh` → create the draft Release → trigger CI asset upload → fill in `SHA256SUMS.txt` → mark as latest. |
+| 9 | P2 | Histogram | Optional luminance / RGB histogram overlay to help judge exposure; sampled from the preview bitmap with a small decoding / rendering cost, off by default or toggleable. |
+
+Why this order: finish real-machine regression and engineering guardrails (Windows CI, issue templates) first, then the directly visible preview feature (image rotation), then the larger Chinese localisation work and its international extension; README screenshots/GIF, automated release and the histogram come later.
 
 ## P1 — Offline reverse geocoding (GPS → English place names) — implemented in v1.3.2
 
@@ -235,11 +254,6 @@ monopolise the CPU.
 ## P2 — Engineering and community
 
 - ✅ Add a `SHA256SUMS.txt` asset (and checksums in release notes) to every release, like lumen-raw does (started with v1.2.11).
-- ⬜ Automate the release step (version bump in `QuickLook.Plugin.Metadata.config` + both `.csproj` files, README
-  asset names, `pack.sh`, `gh release create`, asset upload).
-- ⬜ Add a Windows job to CI (`windows-latest`: tests + `pack.sh` in PowerShell/bash) alongside ubuntu.
-- ⬜ Add `.github/ISSUE_TEMPLATE` for bug reports and photo-sample contributions (fields from the testing-plan
-  template).
 - ⬜ Trim the package: review the ~80 `netstandard` facade DLLs copied into the package and keep only what
   .NET Framework 4.6.2 actually needs.
 - ⬜ Build the "All EXIF tags" rows lazily when the section is expanded (currently created up front at panel build time).
@@ -248,7 +262,6 @@ monopolise the CPU.
   [Available Plugins](https://github.com/QL-Win/QuickLook/wiki/Available-Plugins) (2026-12-21, wiki commit `7072c4f`);
   PR [#2122](https://github.com/QL-Win/QuickLook/pull/2122) and Issue [#2123](https://github.com/QL-Win/QuickLook/issues/2123)
   were closed by the maintainers because the plugin list is not maintained in the main repo.
-- ⬜ Add screenshots and a short demo GIF to the READMEs once Windows testing is done.
 
 ## Non-goals
 
