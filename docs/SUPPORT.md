@@ -122,6 +122,7 @@ Extension set is identical to lumen-raw's RAW list (`arw sr2 srf crw cr2 cr3 nef
 | WebP | Needs the Windows WIC WebP codec |
 | Preview resolution | Display decode is capped at a 3840 px long edge (preview only; EXIF is unaffected) |
 | Missing VC++ 2015–2022 x64 runtime | LibRaw / libheif / libde265 paths fail with a message in the panel; embedded-JPEG paths still work |
+| Reverse-geocoding country accuracy | Country and region come from the nearest populated place / population rule within 25 km, not from real borders: enclaves and tiny countries (Vatican, San Marino, Monaco) and border areas can be attributed to the wrong country (e.g. the Vatican City point turns some Rome photos into Vatican); see the roadmap notes and Immich upstream issue #34509 |
 | UI languages | English, Simplified Chinese and Traditional Chinese (follows the Windows display language); other QuickLook UI languages fall back to English until the planned `Translations.config` alignment |
 | Export / image editing | Out of scope — preview only; the only thing written is the star rating, saved to an `.xmp` sidecar next to the photo |
 

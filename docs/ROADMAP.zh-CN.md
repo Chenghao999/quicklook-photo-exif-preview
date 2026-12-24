@@ -63,6 +63,11 @@
 - ✅ **位置段显示英文国家 / 省州 / 城市 / 区（街道）。** `GeoGeocoder` 内嵌由 `tools/geonames/build_geo_data.py` 生成的紧凑数据集（GeoNames cities500 + admin1CodesASCII + countryInfo，CC BY 4.0；Natural Earth 1:50m Boundaries 栅格化为 0.25° 国家回退图，公有领域）。25 km 内人口最多的居民点为城市（每个地点存人口与 feature code），同一省/州内最近的本地地点为区 / 街道（如 Mishixiang / Tribeca / Eifuku）。25 km 内没有任何居民点的偏远地区，会在 150 km 内找最近的有常住人口的居民点，给出省/州与近似城市，并把该省/州内最近的本地地点作为区 / 街道（如云南乡村的 Canon CR3 照片 → Yunnan / Jianshui / Guishan）；再远才只给国家。第一次遇到 GPS 照片时懒加载，不联网。地名目前始终英文（不做中文化），其余标签仍随界面语言本地化。缓存格式版本升到 4（地名数据集格式版本 2）。新增 30 项单元测试（共 260 项）；CLI 用合成 GPS TIFF 验证 zh / zh-TW / en 输出，待 Windows 实机用真实 GPS 照片确认。
 - ⬜ 如果要中文化：从 GeoNames `alternateNamesV2` 筛 `zh-Hans`/`zh-Hant` 映射（数据包 10–30 MB，需权衡体积与冷启动），或按需下载语言包。
 
+### 注意事项：最近点逆地理编码的国界精度问题（2026-12-24）
+
+- **Immich 的规则与已知问题**：Immich 的 `reverseGeocode()` 在 25 km 内按 `earth_distance` 取最近 1 个 `geodata_places` 点，国家 / 州 / 城市都取自这个点；只有 25 km 内没有任何点时才用 Natural Earth 国界多边形兜底。`loadCities500()` 会过滤 PPLX（澳大利亚除外）和 PPLH。因此 25 km 内的国家归属实际是点的 Voronoi 区域而不是真实国界——梵蒂冈城点 `(41.9027, 12.4541)` 位于罗马市内，会让罗马 Prati / Pantheon / Trastevere 等地的照片被识别为 Vatican（截至 latest v4.0.1 仍存在；上游 #16771 / #22325 / #26850 均按设计或重复关闭；已在 [immich-app/immich#34509](https://github.com/immich-app/immich/issues/34509) 提交复现与修复建议）。
+- **对我们的启示**：当前「25 km 内人口最多选 City」避免了罗马照片被梵蒂冈捕获（Rome 231 万 > Vatican 829），但真正在梵蒂冈 / 圣马力诺 / 摩纳哥境内拍的照片以及边境地区仍可能归错；将来做中国 / 海外地名汉化或提升准确度时，需要加入国界多边形（Natural Earth 10m）校验 / 飞地判断，而不是只靠最近点；任何点集过滤或增补都必须重新评估边界影响。
+
 ## P1 — 多语言支持与 QuickLook 自身的多语言机制对齐
 
 **现状（v1.2.0 + 下一个版本）**：插件用 `UiLanguageDetector` 检测语言（`CurrentUICulture` → `InstalledUICulture` → Win32 `GetUserDefaultUILanguage()`），用 `Localized.Pick(language, zh, en)` 在两套硬编码字符串间切换：`简体中文`（源文案）、`繁體中文`（由 `ChineseTraditional.cs` 转换）与 `English`；标签与 EXIF 枚举文本分散在 `ExifReader.cs`、`PreviewPipeline.cs`、`LibRawDecoder.cs`、`HeifDecoder.cs`、`Cr3HevcPreview.cs`、`PhotoPreviewPanel.cs`、`UiText.cs`。
