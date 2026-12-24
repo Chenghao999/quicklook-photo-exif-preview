@@ -70,6 +70,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
             {
                 PreviewResult result = null;
                 BitmapSource bitmap = null;
+                HistogramData histogram = null;
                 string decodeError = null;
 
                 try
@@ -96,6 +97,18 @@ namespace QuickLook.Plugin.PhotoExifPreview
                         catch (Exception ex)
                         {
                             decodeError = PhotoPreviewPanel.DescribeDecodeError(result, ex, language);
+                        }
+
+                        if (decodeError == null && bitmap != null && !cancellation.IsCancellationRequested)
+                        {
+                            try
+                            {
+                                histogram = PhotoPreviewPanel.ComputeHistogram(bitmap);
+                            }
+                            catch
+                            {
+                                // Histogram is an optional overlay; never block the preview on it.
+                            }
                         }
                     }
 
@@ -126,7 +139,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
                             return;
                         try
                         {
-                            panel.ShowResult(result, bitmap, decodeError);
+                            panel.ShowResult(result, bitmap, decodeError, histogram);
                         }
                         catch (Exception ex)
                         {

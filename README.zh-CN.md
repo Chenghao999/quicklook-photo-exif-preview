@@ -56,7 +56,7 @@ Sony ARW 和其他品牌的 RAW 走同一套预览管线（见[支持的格式](
 - **广泛的 RAW 支持**：其他机型走同一套分层管线——先取内嵌 JPEG，再回退 LibRaw，最后 Windows WIC——包括 Canon CR3 的 JPEG / HEVC（HDR PQ）预览与 16-bit 线性 DNG 导出文件。
 - **方向正确、不装额外解码器**：完整应用 EXIF Orientation 1–8（含旋转与镜像）；HEIC/HEIF/AVIF 由随包的 libheif 解码，不可用时回退 Windows 解码器。
 - **翻看飞快**：最近看过的照片、解码位图和磁盘缓存都会保留，同文件夹的前后各两张会在后台预取，方向键连续翻看几乎无等待。
-- **顺手的小操作**：按 `I` 隐藏 / 显示面板，按 `1` 或 Ctrl + 滚轮缩放，放大后可拖动平移，还可以把窗口置顶，方便边看边操作。
+- **顺手的小操作**：按 `I` 隐藏 / 显示面板，按 `H` 切换 RGB / 亮度直方图叠加，按 `1` 或 Ctrl + 滚轮缩放，放大后可拖动平移，还可以把窗口置顶，方便边看边操作。
 - **三语界面**：跟随 Windows 显示语言，支持 English、简体中文、繁體中文。
 
 ## 支持的格式
@@ -199,7 +199,7 @@ quicklook-photo-exif-preview/
 │   └── PhotoExifPreview.Cli/               # 控制台验证工具（photoexif）
 ├── tools/geonames/build_geo_data.py       # 重新生成内嵌逆地理编码数据集
 ├── tools/geonames/build_immich_geodata.py # 生成中文 Immich /build/geodata 数据包
-├── tests/PhotoExifPreview.Tests/           # xUnit 测试（268 项）
+├── tests/PhotoExifPreview.Tests/           # xUnit 测试（272 项）
 │   └── fixtures/                           # 合成的小 JPEG（无个人数据）
 ├── packaging/
 │   ├── QuickLook.Plugin.Metadata.config    # .qlplugin 元数据
@@ -256,7 +256,7 @@ dotnet run --project src/PhotoExifPreview.Cli -- /path/to/photo.ARW --out-dir ou
    - 右侧面板出现快门 / 光圈 / ISO / 焦距 / 曝光补偿卡片，相机 `Sony ILCE-7M5`、镜头、拍摄时间；点击「全部 EXIF 标签」可展开完整列表。
 3. 竖拍 ARW（如果相机方向传感器生效）：照片应竖直显示，不被二次旋转。
 4. 机内设为「压缩 RAW」（有损，ARW 6.0）的 ARW：同样应显示全尺寸内嵌 JPEG 预览。
-5. 按 `I` 键 / 点击右上角按钮切换信息面板；拖动窗口大小，图片应保持比例。
+5. 按 `I` 键 / 点击右上角按钮切换信息面板；按 `H` 键 / 点击右上角「直方图 (H)」可显示 RGB + 亮度直方图叠加（默认关闭，状态会记住）；拖动窗口大小，图片应保持比例。
 6. 预览 JPEG / HEIC / PNG / TIFF：图像正常、EXIF 面板正常；HEIC 即使没装商店扩展也应能显示（由内置 libheif 解码）。
 7. 异常时请查看 QuickLook 日志 `%AppData%\pooi.moe\QuickLook\QuickLook.Exception.log`，或把界面上的错误文字截图反馈。
 

@@ -26,6 +26,8 @@ namespace QuickLook.Plugin.PhotoExifPreview
         private const double MinZoom = 0.05;
         private const double MaxZoom = 8.0;
         private const double ZoomStep = 1.25;
+        private const double HistogramWidth = 220;
+        private const double HistogramHeight = 110;
 
         // Palette (dark, photo-viewer style)
         private static readonly SolidColorBrush BackgroundBrush = Brush(0xFF, 0x12, 0x13, 0x16);
@@ -59,6 +61,11 @@ namespace QuickLook.Plugin.PhotoExifPreview
         private readonly TextBlock _sourceBadgeText;
         private readonly Border _ratingOverlay;
         private readonly TextBlock _ratingOverlayText;
+        private readonly Border _histogramBorder;
+        private readonly HistogramView _histogramView;
+        private readonly TextBlock _histogramLabel;
+        private HistogramData _histogramData;
+        private bool _showHistogram;
         private readonly List<TextBlock> _panelStars = new List<TextBlock>();
         private TextBlock _panelRatingNumeric;
         private TextBlock _panelRatingHint;
@@ -196,8 +203,30 @@ namespace QuickLook.Plugin.PhotoExifPreview
             };
             _imageHost.Children.Add(_ratingOverlay);
 
+            // Optional RGB + luminance histogram overlay (H key / top-right button). Hidden by
+            // default; its state is remembered through QuickLook's SettingHelper.
+            _histogramView = new HistogramView
+            {
+                Width = HistogramWidth,
+                Height = HistogramHeight,
+            };
+            _histogramBorder = new Border
+            {
+                Background = BadgeBrush,
+                CornerRadius = new CornerRadius(6),
+                Padding = new Thickness(8, 6, 8, 6),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Bottom,
+                Margin = new Thickness(16, 0, 0, 50),
+                Visibility = Visibility.Collapsed,
+                IsHitTestVisible = false,
+                Child = _histogramView,
+            };
+            _imageHost.Children.Add(_histogramBorder);
+
             // The I-key state is remembered between previews and QuickLook sessions.
             _panelVisible = PluginSettings.ShowInfoPanel;
+            _showHistogram = PluginSettings.ShowHistogram;
             _toggleLabel = Text(UiText.Pick(_language, "隐藏信息 (I)", "Hide info (I)"), 11.5, SecondaryBrush);
             var toggle = new Border
             {
@@ -211,6 +240,22 @@ namespace QuickLook.Plugin.PhotoExifPreview
             toggle.MouseLeftButtonUp += (sender, args) =>
             {
                 TogglePanel();
+                args.Handled = true;
+            };
+
+            _histogramLabel = Text(UiText.Pick(_language, "直方图 (H)", "Histogram (H)"), 11.5, SecondaryBrush);
+            var histogramButton = new Border
+            {
+                Background = BadgeBrush,
+                CornerRadius = new CornerRadius(6),
+                Padding = new Thickness(10, 5, 10, 5),
+                Margin = new Thickness(6, 0, 0, 0),
+                Cursor = Cursors.Hand,
+                Child = _histogramLabel,
+            };
+            histogramButton.MouseLeftButtonUp += (sender, args) =>
+            {
+                ToggleHistogram();
                 args.Handled = true;
             };
 
@@ -238,6 +283,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
                 VerticalAlignment = VerticalAlignment.Top,
                 Margin = new Thickness(0, 12, 12, 0),
             };
+            topRightBar.Children.Add(histogramButton);
             topRightBar.Children.Add(pinButton);
             topRightBar.Children.Add(toggle);
             _imageHost.Children.Add(topRightBar);
@@ -291,6 +337,13 @@ namespace QuickLook.Plugin.PhotoExifPreview
             if (e.Key == Key.I && modifiers == ModifierKeys.None)
             {
                 TogglePanel();
+                e.Handled = true;
+                return;
+            }
+
+            if (e.Key == Key.H && modifiers == ModifierKeys.None)
+            {
+                ToggleHistogram();
                 e.Handled = true;
                 return;
             }
@@ -491,6 +544,68 @@ namespace QuickLook.Plugin.PhotoExifPreview
             _panelVisible = !_panelVisible;
             ApplyPanelVisibility();
             PluginSettings.SetShowInfoPanel(_panelVisible);
+        }
+
+        private void ToggleHistogram()
+        {
+            _showHistogram = !_showHistogram;
+            PluginSettings.SetShowHistogram(_showHistogram);
+            ApplyHistogramVisibility();
+            Focus();
+        }
+
+        private void ApplyHistogramVisibility()
+        {
+            if (_histogramBorder == null)
+                return;
+            if (_histogramView != null)
+                _histogramView.Data = _histogramData;
+            bool visible = _showHistogram && _histogramData != null &&
+                           _image.Source != null && _image.Visibility == Visibility.Visible;
+            _histogramBorder.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+            if (_histogramLabel != null)
+                _histogramLabel.Foreground = _showHistogram ? PrimaryBrush : SecondaryBrush;
+        }
+
+        /// <summary>
+        /// Samples a frozen preview bitmap into a 256-bin RGB / luminance histogram. Safe to call
+        /// on the background thread (the preview bitmap is already frozen). Large bitmaps are
+        /// downscaled first so only a few megabytes are copied.
+        /// </summary>
+        internal static HistogramData ComputeHistogram(BitmapSource bitmap)
+        {
+            if (bitmap == null)
+                return null;
+            try
+            {
+                BitmapSource source = bitmap;
+                int maxEdge = Math.Max(source.PixelWidth, source.PixelHeight);
+                if (maxEdge > 1024)
+                {
+                    double scale = 1024.0 / maxEdge;
+                    var transformed = new TransformedBitmap(source, new ScaleTransform(scale, scale));
+                    transformed.Freeze();
+                    source = transformed;
+                }
+                if (source.Format != PixelFormats.Bgra32)
+                {
+                    var converted = new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
+                    converted.Freeze();
+                    source = converted;
+                }
+                int width = source.PixelWidth;
+                int height = source.PixelHeight;
+                if (width <= 0 || height <= 0)
+                    return null;
+                int stride = width * 4;
+                var pixels = new byte[stride * height];
+                source.CopyPixels(pixels, stride, 0);
+                return HistogramData.FromBgra(pixels, width, height, stride);
+            }
+            catch
+            {
+                return null;
+            }
         }
 
         private void ApplyPanelVisibility()
@@ -760,7 +875,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
         /// possible) the frozen bitmap. Only property assignments happen here, so large decodes
         /// never block the window.
         /// </summary>
-        public void ShowResult(PreviewResult result, BitmapSource bitmap, string decodeError)
+        public void ShowResult(PreviewResult result, BitmapSource bitmap, string decodeError, HistogramData histogram = null)
         {
             if (_disposed || result == null)
                 return;
@@ -768,6 +883,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
             _loadingText.Visibility = Visibility.Collapsed;
             _currentResult = result;
             _ratingError = null;
+            _histogramData = histogram;
             UpdateBadge(result);
             BuildPanel(result);
 
@@ -797,6 +913,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
             _imageCanvas.Visibility = Visibility.Visible;
             _errorPanel.Visibility = Visibility.Collapsed;
             UpdateRatingOverlay(CurrentRating);
+            ApplyHistogramVisibility();
 
             // Every new photo starts fit-to-window, centred.
             _fitToWindow = true;
@@ -823,6 +940,8 @@ namespace QuickLook.Plugin.PhotoExifPreview
                 _zoomBadge.Visibility = Visibility.Collapsed;
             if (_ratingOverlay != null)
                 _ratingOverlay.Visibility = Visibility.Collapsed;
+            if (_histogramBorder != null)
+                _histogramBorder.Visibility = Visibility.Collapsed;
             _errorTitle.Text = title;
             _errorDetail.Text = detail ?? string.Empty;
             _errorPanel.Visibility = Visibility.Visible;
@@ -1282,6 +1401,9 @@ namespace QuickLook.Plugin.PhotoExifPreview
                 return;
             _disposed = true;
             _currentResult = null;
+            _histogramData = null;
+            if (_histogramView != null)
+                _histogramView.Data = null;
 
             try
             {

@@ -54,7 +54,7 @@
 | 6 | P1 | README 截图与 GIF | 在 Windows 实机截取简体中文 / 繁體中文 / English 界面、完整 EXIF 面板（含 GPS 地名行）的 Alpha 7 V ARW 样张图，补充到两个 README，并录一段简短演示 GIF。 |
 | 7 | P2 | 其他国家 / 地区只汉化国家与省州 | 非中国大陆地点（港澳台已完成）在中文界面下仍显示英文；后续只把国家与 admin1 省/州名显示为中文（如 `日本 / 东京都`），城市与区街道暂时保留英文；只从原始数据源自行生成：国家与省州中文名取自 GeoNames `alternateNamesV2`（按 `admin1CodesASCII` / `countryInfo` 的 geonameid 匹配），缺失时回退英文；维护约 250 个国家 + 数千个省州的小映射表，数据体积控制在 200 KB 以内。 |
 | 8 | P2 | 自动化发布 | 用一条脚本 / 流程完成发布：同步 `QuickLook.Plugin.Metadata.config` 与两个 `.csproj` 版本号 → 更新 README 资产名 → 跑测试 + `pack.sh` → 创建 draft Release → 触发 CI 上传资产 → 回填 `SHA256SUMS.txt` → 设为 latest。 |
-| 9 | P2 | 直方图 | 可选的亮度 / RGB 直方图叠加，辅助判断曝光；从预览位图采样统计，会增加少量解码 / 渲染开销，默认关闭或可切换。 |
+| 9 | ✅ 已完成（2026-12-24） | 直方图 | 已实现：`H` 键或右上角「直方图 (H)」切换左下角 RGB + 亮度直方图叠加，默认关闭，状态经 `SettingHelper` 记住；后台从预览位图（超过 1024 px 先缩放）采样至多约 20 万像素到 256 箱的 `HistogramData`（Rec.709 亮度），WPF `HistogramView` 用矢量绘制；新增 4 项单元测试（共 272 项）；WPF 交互待在 Windows 界面确认。 |
 
 数据来源原则：所有中文地名只从原始数据源自行生成（GeoNames cities500 / alternateNamesV2 / admin1CodesASCII / admin2Codes / countryInfo，可选 GeoNames CN 全量数据；Natural Earth 国界），不复制第三方生成的地理数据；GeoNames 署名保留在 `THIRD-PARTY-NOTICES.md`。中文界面下港澳台统归中国：台湾写作「台湾省」（繁体「台灣省」），香港写作「香港特别行政区」（繁体「香港特別行政區」），澳门写作「澳门特别行政区」（繁体「澳門特別行政區」），不得出现政治性错误写法；繁简转换表需覆盖「台湾省→台灣省、香港特别行政区→香港特別行政區、澳门特别行政区→澳門特別行政區」。
 

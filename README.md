@@ -56,7 +56,7 @@ Sony ARW and RAW files from other brands all go through the same preview pipelin
 - **Broad RAW support**: Other cameras go through the same layered pipeline — embedded JPEG first, then LibRaw, then Windows WIC — including Canon CR3 JPEG/HEVC (HDR PQ) previews and 16-bit linear DNG exports.
 - **Correct orientation and no extra codecs**: Applies full EXIF Orientation 1–8 (rotations and mirrors), and decodes HEIC/HEIF/AVIF with a bundled libheif, falling back to Windows codecs.
 - **Fast flipping**: Recently viewed photos, decoded bitmaps and a disk cache are kept, and the two previous / two next photos in the folder are prefetched in the background, so arrow-key browsing feels instant.
-- **Handy controls**: Press `I` to hide or show the panel, `1` or Ctrl + mouse wheel to zoom, drag to pan when zoomed, and pin the window on top so it stays in front while you work.
+- **Handy controls**: Press `I` to hide or show the panel, `H` to toggle the RGB / luminance histogram overlay, `1` or Ctrl + mouse wheel to zoom, drag to pan when zoomed, and pin the window on top so it stays in front while you work.
 - **Three languages**: The interface follows the Windows display language in English, 简体中文 and 繁體中文.
 
 ## Supported formats
@@ -199,7 +199,7 @@ quicklook-photo-exif-preview/
 │   └── PhotoExifPreview.Cli/               # console verifier (photoexif)
 ├── tools/geonames/build_geo_data.py       # rebuilds the embedded reverse-geocoding dataset
 ├── tools/geonames/build_immich_geodata.py # builds a Chinese-localised Immich /build/geodata pack
-├── tests/PhotoExifPreview.Tests/           # xUnit tests (268)
+├── tests/PhotoExifPreview.Tests/           # xUnit tests (272)
 │   └── fixtures/                           # synthetic JPEGs (no personal data)
 ├── packaging/
 │   ├── QuickLook.Plugin.Metadata.config    # .qlplugin metadata
@@ -239,7 +239,7 @@ libheif paths: `PHOTOEXIF_LIBRAW_DIR=...\libraw`, `PHOTOEXIF_LIBHEIF_DIR=...\lib
 
 ### Verification done locally (cross-built on macOS)
 
-- `dotnet test`: **268 / 268 pass** (format routing & magic numbers, synthetic ARW/CR2/NEF/RAF TIFF and CRX structures,
+- `dotnet test`: **272 / 272 pass** (format routing & magic numbers, synthetic ARW/CR2/NEF/RAF TIFF and CRX structures,
   embedded JPEG extraction, EXIF parsing, orientation rules, 16-bit linear DNG decoding with strips / predictor /
   downscaling / ColorMatrix1 and parallel rows, CR3 HEVC box parsing, HEVC Y'CbCr → sRGB and PQ → SDR colour
   conversion, caching / prefetching, XMP rating reading and sidecar writing, offline reverse geocoding (synthetic and
@@ -261,7 +261,7 @@ libheif paths: `PHOTOEXIF_LIBRAW_DIR=...\libraw`, `PHOTOEXIF_LIBHEIF_DIR=...\lib
    - press `Ctrl` + `3` (or click the third star): the rating row and the top-left ★ badge update, and `A7V06409.xmp` appears next to the ARW.
 3. A portrait ARW (if the camera orientation sensor applies): upright, not rotated twice.
 4. An ARW shot in lossy **Compressed RAW** (ARW 6.0): still shows the full-size embedded JPEG preview.
-5. Press `I` / click the top-right button to toggle the panel; resize the window — the image keeps its aspect ratio.
+5. Press `I` / click the top-right button to toggle the panel; press `H` / click `Histogram (H)` to show the RGB + luminance histogram overlay (hidden by default, state remembered); resize the window — the image keeps its aspect ratio.
 6. Preview a JPEG / HEIC / PNG / TIFF: image and EXIF panel work; HEIC should decode through the bundled libheif even without Store extensions.
 7. On problems, check `%AppData%\pooi.moe\QuickLook\QuickLook.Exception.log` or send a screenshot of the on-screen message.
 
