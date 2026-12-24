@@ -291,7 +291,7 @@ namespace PhotoExifPreview.Core
                 try
                 {
                     var geocoder = GeoGeocoder.Shared;
-                    var place = geocoder != null ? geocoder.Lookup(meta.Latitude.Value, meta.Longitude.Value) : null;
+                    var place = geocoder != null ? geocoder.Lookup(meta.Latitude.Value, meta.Longitude.Value, lang) : null;
                     if (place != null)
                     {
                         meta.Country = place.Country;

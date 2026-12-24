@@ -2,13 +2,13 @@
 
 [English](TESTING.md) | **简体中文**
 
-状态：v1.3.2（2026-12-23）。与[支持说明](SUPPORT.zh-CN.md)和[后续修改计划](ROADMAP.zh-CN.md)配套阅读。
+状态：v1.4.0（2026-12-23）。与[支持说明](SUPPORT.zh-CN.md)和[后续修改计划](ROADMAP.zh-CN.md)配套阅读。
 
 ## 1. 已经验证过的内容
 
 | 方面 | 方式 | 结果 |
 | --- | --- | --- |
-| 核心逻辑 | `dotnet test`（xUnit，net8.0，可在 macOS/Linux/Windows 运行）共 260 项：格式路由与魔数识别、JPEG 头/方向探测、合成 ARW/CR2/NEF/RAF TIFF 与 CRX（CR3）结构、内嵌 JPEG 提取（含 Strip 偏移、大端、越界、IFD 环、CR3 PRVW 的 JPEG/HEVC/截断/多盒）、EXIF 解析（中英文标签/枚举、IFD0 中存储的镜头/序列号/枚举回退、镜头规格格式化、SubIFD RAW 位深）、方向合并规则、16-bit 线性 DNG（Strip、Predictor、缩放、ColorMatrix1、并行行解码）、CR3 HEVC 盒解析（PRVW/THMB、hvcC 数组、IMGD NAL 长度、colr nclx）、HEVC Y'CbCr → sRGB 与 PQ → SDR 转换（对照 lumen-raw 参考值）、界面语言检测（CurrentUICulture → InstalledUICulture → GetUserDefaultUILanguage，简体 / 繁体 / English）与简繁转换、预览缓存（内存 LRU、磁盘缓存往返/淘汰/损坏、BuildCached）、XMP 星级评分（附件、内嵌、优先级）、离线逆地理编码（合成数据集：25 km 规则、人口最多城市选择、同省/州最近本地地点作为区/街道、150 km 偏远地区回退、国家回退、海岸邻格、非法坐标、损坏数据；真实 GeoNames 查询：杭州 / 东京 / 旧金山 / 悉尼 / 纽约 / 黄石 / 海洋；GPS TIFF 样例经 ExifReader 在 zh / zh-TW / en 下的输出）、预览缓存 / 预取、任务取消、RAW 回退到 WIC、libheif 不可用回退 | ✅ 260 / 260 通过 |
+| 核心逻辑 | `dotnet test`（xUnit，net8.0，可在 macOS/Linux/Windows 运行）共 268 项：格式路由与魔数识别、JPEG 头/方向探测、合成 ARW/CR2/NEF/RAF TIFF 与 CRX（CR3）结构、内嵌 JPEG 提取（含 Strip 偏移、大端、越界、IFD 环、CR3 PRVW 的 JPEG/HEVC/截断/多盒）、EXIF 解析（中英文标签/枚举、IFD0 中存储的镜头/序列号/枚举回退、镜头规格格式化、SubIFD RAW 位深）、方向合并规则、16-bit 线性 DNG（Strip、Predictor、缩放、ColorMatrix1、并行行解码）、CR3 HEVC 盒解析（PRVW/THMB、hvcC 数组、IMGD NAL 长度、colr nclx）、HEVC Y'CbCr → sRGB 与 PQ → SDR 转换（对照 lumen-raw 参考值）、界面语言检测（CurrentUICulture → InstalledUICulture → GetUserDefaultUILanguage，简体 / 繁体 / English）与简繁转换、预览缓存（内存 LRU、磁盘缓存往返/淘汰/损坏、BuildCached）、XMP 星级评分（附件、内嵌、优先级）、离线逆地理编码（合成数据集：25 km 规则、人口最多城市选择、同省/州最近本地地点作为区/街道、150 km 偏远地区回退、国家回退、海岸邻格、非法坐标、损坏数据；真实 GeoNames 查询：杭州 / 东京 / 旧金山 / 悉尼 / 纽约 / 黄石 / 海洋；中国大陆与港澳台中文地名及大陆官方命名；GPS TIFF 样例经 ExifReader 在 zh / zh-TW / en 下的输出）、预览缓存 / 预取、任务取消、RAW 回退到 WIC、libheif 不可用回退 | ✅ 268 / 268 通过 |
 | CI | GitHub Actions `.github/workflows/build.yml`（ubuntu-latest）：每次推送自动跑 `dotnet test` + `packaging/pack.sh` + 上传 `.qlplugin` 构建产物 | ✅ 通过（约 40 秒） |
 | 真实样片 CLI（macOS 交叉构建的 net462 插件） | `PhotoExifPreview.Cli` 实测：Sony Alpha 7 V `A7V06409.ARW`（41 MB、14-bit、Lossless Compressed RAW 2 → JpgFromRaw 7008 × 4672 + 完整 EXIF）、多张 Alpha 7 V ARW、Canon `CR2`（5184 × 3456、应用方向 6）、iPhone DNG（4032 × 3024、应用方向 6）、机内 Alpha 7 V JPEG、HEIC（EXIF） | ✅ |
 | 插件构建 | macOS 上 `dotnet build` 编译 net462 WPF 插件（`EnableWindowsTargeting`）；`pack.sh` 检查包结构（必要 DLL 齐全、不包含 `QuickLook.Common.dll`） | ✅ |
@@ -31,14 +31,14 @@
 
 环境：Windows 10/11 x64，已安装 QuickLook 4.6.0。准备一张 Sony Alpha 7 V 的无损压缩 ARW（可选：一张竖拍 ARW、一张有损压缩 RAW，再加一张 JPEG）。
 
-1. **安装**：双击 `QuickLook.Plugin.PhotoExifPreview-1.3.2.qlplugin` → QuickLook 安装面板 → 安装 → 托盘图标右键 Quit → 重新启动 QuickLook。预期：没有「插件加载失败」弹窗。
+1. **安装**：双击 `QuickLook.Plugin.PhotoExifPreview-1.4.0.qlplugin` → QuickLook 安装面板 → 安装 → 托盘图标右键 Quit → 重新启动 QuickLook。预期：没有「插件加载失败」弹窗。
 2. **Alpha 7 V ARW**：资源管理器选中后按空格。预期：
    - 满幅 3:2、方向正确、无黑边、无裁切错位；
    - 左下角徽标：`相机内嵌 JPEG · JpgFromRaw · 7008 × 4672 · 全尺寸 · 14-bit · Sony Lossless Compressed RAW 2`（英文界面：`Camera embedded JPEG · JpgFromRaw · 7008 × 4672 · full size · 14-bit · Sony Lossless Compressed RAW 2`）；
    - 右侧面板卡片：`快门 1/250 s`、`光圈 f/4`、`ISO 100`、`焦距 200 mm`、`曝光补偿 0 EV`；
    - 相机 `Sony ILCE-7M5`、镜头 `FE 70-200mm F4 Macro G OSS II`、时间 `2026-11-29 16:48:57.865 (UTC+08:00)`；
    - **全部 EXIF 标签 (N)** 能展开完整列表，不卡顿。
-   - **位置**（带 GPS 的照片）：在经纬度、海拔上方显示英文的 `国家 / 省/州 / 城市 / 区 / 街道`（如 `China / Zhejiang / Hangzhou / Mishixiang`）；QuickLook 本次启动后第一张 GPS 照片会稍慢一点（加载内嵌数据集）。
+   - **位置**（带 GPS 的照片）：在经纬度、海拔上方显示英文的 `国家 / 省/州 / 城市 / 区 / 街道`（如 `China / Zhejiang / Hangzhou / Mishixiang`）；中文界面下中国大陆显示中文（`中国 / 浙江省 / 杭州 / 米市巷`），港澳台显示 `中国 / 香港特别行政区 / 香港 / 旺角`、`中国 / 澳门特别行政区 / 澳门 / 大堂区`、`中国 / 台湾省 / 台北 / 内湖`；QuickLook 本次启动后第一张 GPS 照片会稍慢一点（加载内嵌数据集）。
 3. **竖拍 ARW**：方向正确、不被二次旋转；窗口高于宽。
 4. **有损压缩 RAW 的 ARW**：仍显示全尺寸内嵌 JPEG（徽标文案相同）。
 5. **面板开关**：点击右上角按钮；在窗口内点一下后按 `I`；两者都能切换面板。

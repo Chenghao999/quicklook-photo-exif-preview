@@ -108,7 +108,7 @@ public class ExifReaderTests
         File.WriteAllBytes(path, file);
         try
         {
-            var meta = ExifReader.Read(path);
+            var meta = ExifReader.Read(path, UiLanguage.English);
 
             Assert.Null(meta.Error);
             Assert.True(meta.HasGps);
@@ -120,17 +120,61 @@ public class ExifReaderTests
             Assert.Equal("Mishixiang", meta.Suburb);
             Assert.True(meta.HasPlace);
 
-            var location = Assert.Single(meta.Sections, s => s.Title == "位置");
-            Assert.Contains(location.Items, i => i.Label == "国家" && i.Value == "China");
-            Assert.Contains(location.Items, i => i.Label == "省/州" && i.Value == "Zhejiang");
-            Assert.Contains(location.Items, i => i.Label == "城市" && i.Value == "Hangzhou");
-            Assert.Contains(location.Items, i => i.Label == "区 / 街道" && i.Value == "Mishixiang");
-            Assert.Contains(location.Items, i => i.Label == "纬度");
-            Assert.Contains(location.Items, i => i.Label == "经度");
+            var location = Assert.Single(meta.Sections, s => s.Title == "Location");
+            Assert.Contains(location.Items, i => i.Label == "Country" && i.Value == "China");
+            Assert.Contains(location.Items, i => i.Label == "Region" && i.Value == "Zhejiang");
+            Assert.Contains(location.Items, i => i.Label == "City" && i.Value == "Hangzhou");
+            Assert.Contains(location.Items, i => i.Label == "Suburb" && i.Value == "Mishixiang");
+            Assert.Contains(location.Items, i => i.Label == "Latitude");
+            Assert.Contains(location.Items, i => i.Label == "Longitude");
         }
         finally
         {
             File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void ResolvesGpsCoordinatesToChinesePlaceNamesInChineseUi()
+    {
+        byte[] file = TestFixtures.BuildTiffWithGps(30.2741, 120.1551); // Hangzhou
+        string path = Path.Combine(Path.GetTempPath(), "photoexif-gps-zh-" + Guid.NewGuid() + ".tif");
+        File.WriteAllBytes(path, file);
+        try
+        {
+            var meta = ExifReader.Read(path); // default UI language is Simplified Chinese
+            Assert.Null(meta.Error);
+            Assert.Equal("中国", meta.Country);
+            Assert.Equal("浙江省", meta.Region);
+            Assert.Equal("杭州", meta.City);
+            Assert.Equal("米市巷", meta.Suburb);
+
+            var location = Assert.Single(meta.Sections, s => s.Title == "位置");
+            Assert.Contains(location.Items, i => i.Label == "国家" && i.Value == "中国");
+            Assert.Contains(location.Items, i => i.Label == "省/州" && i.Value == "浙江省");
+            Assert.Contains(location.Items, i => i.Label == "城市" && i.Value == "杭州");
+            Assert.Contains(location.Items, i => i.Label == "区 / 街道" && i.Value == "米市巷");
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+
+        byte[] taipei = TestFixtures.BuildTiffWithGps(25.0330, 121.5654);
+        string taipeiPath = Path.Combine(Path.GetTempPath(), "photoexif-gps-tw-" + Guid.NewGuid() + ".tif");
+        File.WriteAllBytes(taipeiPath, taipei);
+        try
+        {
+            var zhTw = ExifReader.Read(taipeiPath, UiLanguage.ChineseTraditional);
+            Assert.Equal("中國", zhTw.Country);
+            Assert.Equal("台灣省", zhTw.Region);
+            var location = Assert.Single(zhTw.Sections, s => s.Title == "位置");
+            Assert.Contains(location.Items, i => i.Label == "國家" && i.Value == "中國");
+            Assert.Contains(location.Items, i => i.Label == "省/州" && i.Value == "台灣省");
+        }
+        finally
+        {
+            File.Delete(taipeiPath);
         }
     }
 

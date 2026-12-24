@@ -7,8 +7,10 @@ using System.Text;
 namespace PhotoExifPreview.Core
 {
     /// <summary>
-    /// Place resolved from GPS coordinates. Names are English (GeoNames / Natural Earth data);
-    /// <see cref="Region"/> and <see cref="City"/> may be null when only the country is known.
+    /// Place resolved from GPS coordinates. Names are English by default, or Simplified / Traditional
+    /// Chinese for China and the Chinese-named regions Hong Kong, Macao and Taiwan when a Chinese UI
+    /// language is requested. <see cref="Region"/>, <see cref="City"/> and <see cref="Suburb"/> may
+    /// be null when only the country is known.
     /// </summary>
     public sealed class GeoPlace
     {
@@ -52,16 +54,22 @@ namespace PhotoExifPreview.Core
     }
 
     /// <summary>
-    /// Offline reverse geocoder (GPS coordinates -> English place names). The dataset is
-    /// built by tools/geonames/build_geo_data.py from GeoNames (cities500 + admin1 / country info,
-    /// CC BY 4.0) and Natural Earth country boundaries (public domain) and embedded in this assembly.
+    /// Offline reverse geocoder (GPS coordinates -> place names). The dataset is built by
+    /// tools/geonames/build_geo_data.py from GeoNames (cities500 + admin1 / country info, CC BY 4.0)
+    /// and Natural Earth country boundaries (public domain) and embedded in this assembly.
     ///
     /// Lookup: within 25 km, the populated place with the largest population is the city (ties break
     /// by distance), and the nearest local place in the same region is the suburb / neighbourhood
     /// (e.g. Mishixiang, Tribeca, Eifuku). When no place is within 25 km (remote areas), the nearest
-    /// populated place within 150 km still supplies the region and city; if there is none, a coarse
-    /// rasterized country map supplies the country alone. Everything is lazy: the dataset is only
-    /// decompressed on the first lookup.
+    /// populated place within 150 km still supplies the region, city and suburb; if there is none, a
+    /// coarse rasterized country map supplies the country alone. Everything is lazy: the dataset is
+    /// only decompressed on the first lookup.
+    ///
+    /// Localisation: the dataset carries Simplified and Traditional Chinese names for China and the
+    /// Chinese-named regions Hong Kong, Macao and Taiwan (Taiwan 台湾省 / 台灣省, Hong Kong
+    /// 香港特别行政区 / 香港特別行政區, Macao 澳门特别行政区 / 澳門特別行政區, all under 中国).
+    /// Passing <see cref="UiLanguage.Chinese"/> or <see cref="UiLanguage.ChineseTraditional"/> uses
+    /// them; other places fall back to their English names for now.
     /// </summary>
     public sealed class GeoGeocoder
     {
@@ -88,6 +96,7 @@ namespace PhotoExifPreview.Core
             excluded[17] = true; // PPLCH
             return excluded;
         }
+
         private const int MaxCities = 2000000;
         private const int MaxRegions = 60000;
         private const int MaxNamePoolBytes = 64 * 1024 * 1024;
@@ -106,7 +115,11 @@ namespace PhotoExifPreview.Core
 
         private readonly double _maxDistanceKm;
         private readonly string[] _countries;
+        private readonly string[] _countriesZhHans;
+        private readonly string[] _countriesZhHant;
         private readonly string[] _regions;
+        private readonly string[] _regionsZhHans;
+        private readonly string[] _regionsZhHant;
         private readonly int[] _cityLatE5;
         private readonly int[] _cityLonE5;
         private readonly ushort[] _cityCountries;
@@ -115,16 +128,27 @@ namespace PhotoExifPreview.Core
         private readonly byte[] _cityCodes;
         private readonly int[] _cityNameOffsets;
         private readonly ushort[] _cityNameLengths;
+        private readonly int[] _cityZhHansOffsets;
+        private readonly ushort[] _cityZhHansLengths;
+        private readonly int[] _cityZhHantOffsets;
+        private readonly ushort[] _cityZhHantLengths;
         private readonly byte[] _namePool;
         private readonly byte[] _grid;
         private readonly int _gridWidth;
         private readonly int _gridHeight;
+        // Hong Kong / Macao / Taiwan: keep their points assigned to their own territory even
+        // when a larger mainland city is within 25 km (e.g. Macao vs Zhuhai).
+        private readonly bool[] _isSpecialTerritory;
 
         private GeoGeocoder(DataSet data, double maxDistanceKm)
         {
             _maxDistanceKm = maxDistanceKm;
             _countries = data.Countries;
+            _countriesZhHans = data.CountriesZhHans;
+            _countriesZhHant = data.CountriesZhHant;
             _regions = data.Regions;
+            _regionsZhHans = data.RegionsZhHans;
+            _regionsZhHant = data.RegionsZhHant;
             _cityLatE5 = data.CityLatE5;
             _cityLonE5 = data.CityLonE5;
             _cityCountries = data.CityCountries;
@@ -133,10 +157,20 @@ namespace PhotoExifPreview.Core
             _cityCodes = data.CityCodes;
             _cityNameOffsets = data.CityNameOffsets;
             _cityNameLengths = data.CityNameLengths;
+            _cityZhHansOffsets = data.CityZhHansOffsets;
+            _cityZhHansLengths = data.CityZhHansLengths;
+            _cityZhHantOffsets = data.CityZhHantOffsets;
+            _cityZhHantLengths = data.CityZhHantLengths;
             _namePool = data.NamePool;
             _grid = data.Grid;
             _gridWidth = data.GridWidth;
             _gridHeight = data.GridHeight;
+            _isSpecialTerritory = new bool[_countries.Length];
+            for (int i = 0; i < _countries.Length; i++)
+            {
+                string c = _countries[i];
+                _isSpecialTerritory[i] = c == "Hong Kong" || c == "Macao" || c == "Taiwan";
+            }
         }
 
         private static GeoGeocoder TryLoadEmbedded()
@@ -181,11 +215,21 @@ namespace PhotoExifPreview.Core
         }
 
         /// <summary>
-        /// Reverse geocodes a WGS-84 coordinate. Returns null for invalid coordinates, for points
-        /// with no place within <see cref="DefaultMaxDistanceKm"/> and no country in the fallback grid
-        /// (e.g. open ocean).
+        /// Reverse geocodes a WGS-84 coordinate into English place names. Returns null for invalid
+        /// coordinates, for points with no place within <see cref="DefaultMaxDistanceKm"/> and no
+        /// country in the fallback grid (e.g. open ocean).
         /// </summary>
         public GeoPlace Lookup(double latitude, double longitude)
+        {
+            return Lookup(latitude, longitude, UiLanguage.English);
+        }
+
+        /// <summary>
+        /// Reverse geocodes a WGS-84 coordinate. Chinese UI languages use the embedded Simplified /
+        /// Traditional Chinese names for China and Hong Kong / Macao / Taiwan; English (and missing
+        /// translations) fall back to the English names.
+        /// </summary>
+        public GeoPlace Lookup(double latitude, double longitude, UiLanguage language)
         {
             if (double.IsNaN(latitude) || double.IsNaN(longitude) ||
                 double.IsInfinity(latitude) || double.IsInfinity(longitude))
@@ -196,6 +240,9 @@ namespace PhotoExifPreview.Core
             {
                 longitude = ((longitude + 180.0) % 360.0 + 360.0) % 360.0 - 180.0;
             }
+
+            bool chinese = language == UiLanguage.Chinese || language == UiLanguage.ChineseTraditional;
+            bool traditional = language == UiLanguage.ChineseTraditional;
 
             // Latitude half-window that is guaranteed to cover maxDistanceKm (1 degree of latitude
             // is never shorter than ~110.57 km). Only cities in this band can be within range.
@@ -210,11 +257,18 @@ namespace PhotoExifPreview.Core
             int city = -1;
             uint bestPopulation = 0;
             double bestCityKm = double.MaxValue;
+            int nearest = -1;
+            double nearestKm = double.MaxValue;
             for (int i = start; i < end; i++)
             {
                 double d = HaversineKm(latitude, longitude, _cityLatE5[i] / ScaleE5, _cityLonE5[i] / ScaleE5);
                 if (d > _maxDistanceKm)
                     continue;
+                if (d < nearestKm)
+                {
+                    nearestKm = d;
+                    nearest = i;
+                }
                 uint population = _cityPopulations[i];
                 if (city < 0 || population > bestPopulation ||
                     (population == bestPopulation && d < bestCityKm))
@@ -222,6 +276,35 @@ namespace PhotoExifPreview.Core
                     city = i;
                     bestPopulation = population;
                     bestCityKm = d;
+                }
+            }
+
+            // If the nearest place is in Hong Kong / Macao / Taiwan, choose the city from that
+            // territory instead of letting a populous mainland city across the border win.
+            if (nearest >= 0)
+            {
+                ushort nearestCountry = _cityCountries[nearest];
+                if (nearestCountry < _isSpecialTerritory.Length && _isSpecialTerritory[nearestCountry])
+                {
+                    city = -1;
+                    bestPopulation = 0;
+                    bestCityKm = double.MaxValue;
+                    for (int i = start; i < end; i++)
+                    {
+                        if (_cityCountries[i] != nearestCountry)
+                            continue;
+                        double d = HaversineKm(latitude, longitude, _cityLatE5[i] / ScaleE5, _cityLonE5[i] / ScaleE5);
+                        if (d > _maxDistanceKm)
+                            continue;
+                        uint population = _cityPopulations[i];
+                        if (city < 0 || population > bestPopulation ||
+                            (population == bestPopulation && d < bestCityKm))
+                        {
+                            city = i;
+                            bestPopulation = population;
+                            bestCityKm = d;
+                        }
+                    }
                 }
             }
 
@@ -265,9 +348,7 @@ namespace PhotoExifPreview.Core
                     if (wideCountry < _countries.Length)
                     {
                         int wideRegion = _cityRegions[wideCity];
-                        string wideRegionName = wideRegion != NoIndex && wideRegion < _regions.Length
-                            ? _regions[wideRegion]
-                            : null;
+                        string wideRegionName = GetRegion(wideRegion, wideCountry, chinese, traditional);
 
                         // Nearest local place in the same region as the fallback city (up to the
                         // fallback radius) so the suburb row is populated for remote photos too.
@@ -292,13 +373,14 @@ namespace PhotoExifPreview.Core
                             }
                         }
 
-                        return new GeoPlace(_countries[wideCountry], wideRegionName, ReadCityName(wideCity),
-                            wideSuburb >= 0 ? ReadCityName(wideSuburb) : null);
+                        return new GeoPlace(GetCountry(wideCountry, chinese, traditional), wideRegionName,
+                            GetCity(wideCity, chinese, traditional),
+                            wideSuburb >= 0 ? GetCity(wideSuburb, chinese, traditional) : null);
                     }
                 }
 
                 if (gridCountry >= 0 && gridCountry < _countries.Length)
-                    return new GeoPlace(_countries[gridCountry], null, null);
+                    return new GeoPlace(GetCountry(gridCountry, chinese, traditional), null, null);
                 return null;
             }
 
@@ -328,16 +410,67 @@ namespace PhotoExifPreview.Core
 
             if (cityCountry >= _countries.Length)
                 return null;
-            string region = cityRegion != NoIndex && cityRegion < _regions.Length ? _regions[cityRegion] : null;
-            string suburbName = suburb >= 0 ? ReadCityName(suburb) : null;
-            return new GeoPlace(_countries[cityCountry], region, ReadCityName(city), suburbName);
+            return new GeoPlace(GetCountry(cityCountry, chinese, traditional),
+                GetRegion(cityRegion, cityCountry, chinese, traditional),
+                GetCity(city, chinese, traditional),
+                suburb >= 0 ? GetCity(suburb, chinese, traditional) : null);
         }
 
-        private string ReadCityName(int index)
+        private string GetCountry(int index, bool chinese, bool traditional)
         {
-            int offset = _cityNameOffsets[index];
-            int length = _cityNameLengths[index];
-            if (_namePool == null || offset < 0 || length < 0 || offset + length > _namePool.Length)
+            if (index < 0 || index >= _countries.Length)
+                return null;
+            if (chinese)
+            {
+                string zh = traditional ? _countriesZhHant[index] : _countriesZhHans[index];
+                if (!string.IsNullOrEmpty(zh))
+                    return zh;
+            }
+            return _countries[index];
+        }
+
+        private string GetRegion(int index, int countryIndex, bool chinese, bool traditional)
+        {
+            // Hong Kong / Macao / Taiwan always use the mainland official Chinese region name in
+            // Chinese UI, regardless of the GeoNames district code of the chosen place.
+            if (chinese && countryIndex >= 0 && countryIndex < _countries.Length &&
+                _isSpecialTerritory[countryIndex])
+            {
+                string c = _countries[countryIndex];
+                if (c == "Hong Kong")
+                    return traditional ? "香港特別行政區" : "香港特别行政区";
+                if (c == "Macao")
+                    return traditional ? "澳門特別行政區" : "澳门特别行政区";
+                if (c == "Taiwan")
+                    return traditional ? "台灣省" : "台湾省";
+            }
+            if (index == NoIndex || index < 0 || index >= _regions.Length)
+                return null;
+            if (chinese)
+            {
+                string zh = traditional ? _regionsZhHant[index] : _regionsZhHans[index];
+                if (!string.IsNullOrEmpty(zh))
+                    return zh;
+            }
+            return _regions[index];
+        }
+
+        private string GetCity(int index, bool chinese, bool traditional)
+        {
+            if (chinese)
+            {
+                string zh = traditional
+                    ? ReadPoolString(_cityZhHantOffsets[index], _cityZhHantLengths[index])
+                    : ReadPoolString(_cityZhHansOffsets[index], _cityZhHansLengths[index]);
+                if (!string.IsNullOrEmpty(zh))
+                    return zh;
+            }
+            return ReadPoolString(_cityNameOffsets[index], _cityNameLengths[index]);
+        }
+
+        private string ReadPoolString(int offset, int length)
+        {
+            if (length <= 0 || _namePool == null || offset < 0 || offset + length > _namePool.Length)
                 return null;
             return Encoding.UTF8.GetString(_namePool, offset, length);
         }
@@ -439,7 +572,11 @@ namespace PhotoExifPreview.Core
         private sealed class DataSet
         {
             public string[] Countries;
+            public string[] CountriesZhHans;
+            public string[] CountriesZhHant;
             public string[] Regions;
+            public string[] RegionsZhHans;
+            public string[] RegionsZhHant;
             public ushort[] RegionCountries;
             public int[] CityLatE5;
             public int[] CityLonE5;
@@ -449,6 +586,10 @@ namespace PhotoExifPreview.Core
             public byte[] CityCodes;
             public int[] CityNameOffsets;
             public ushort[] CityNameLengths;
+            public int[] CityZhHansOffsets;
+            public ushort[] CityZhHansLengths;
+            public int[] CityZhHantOffsets;
+            public ushort[] CityZhHantLengths;
             public byte[] NamePool;
             public byte[] Grid;
             public int GridWidth;
@@ -462,23 +603,33 @@ namespace PhotoExifPreview.Core
                 throw new InvalidDataException("Not a QGEO geocoding dataset.");
             byte version = reader.ReadByte();
             reader.ReadByte(); // reserved
-            if (version != 2)
+            if (version != 3)
                 throw new InvalidDataException("Unsupported geocoding dataset version " + version + ".");
 
             var data = new DataSet();
             int countryCount = reader.ReadUInt16();
             data.Countries = new string[countryCount];
+            data.CountriesZhHans = new string[countryCount];
+            data.CountriesZhHant = new string[countryCount];
             for (int i = 0; i < countryCount; i++)
+            {
                 data.Countries[i] = ReadShortString(reader);
+                data.CountriesZhHans[i] = ReadShortString(reader);
+                data.CountriesZhHant[i] = ReadShortString(reader);
+            }
 
             int regionCount = reader.ReadUInt16();
             if (regionCount > MaxRegions)
                 throw new InvalidDataException("Region count out of range.");
             data.Regions = new string[regionCount];
+            data.RegionsZhHans = new string[regionCount];
+            data.RegionsZhHant = new string[regionCount];
             data.RegionCountries = new ushort[regionCount];
             for (int i = 0; i < regionCount; i++)
             {
                 data.Regions[i] = ReadShortString(reader);
+                data.RegionsZhHans[i] = ReadShortString(reader);
+                data.RegionsZhHant[i] = ReadShortString(reader);
                 data.RegionCountries[i] = reader.ReadUInt16();
             }
 
@@ -494,6 +645,10 @@ namespace PhotoExifPreview.Core
             data.CityCodes = new byte[n];
             data.CityNameOffsets = new int[n];
             data.CityNameLengths = new ushort[n];
+            data.CityZhHansOffsets = new int[n];
+            data.CityZhHansLengths = new ushort[n];
+            data.CityZhHantOffsets = new int[n];
+            data.CityZhHantLengths = new ushort[n];
             int previousLat = int.MinValue;
             for (int i = 0; i < n; i++)
             {
@@ -505,12 +660,16 @@ namespace PhotoExifPreview.Core
                 byte featureCode = reader.ReadByte();
                 int offset = checked((int)reader.ReadUInt32());
                 ushort length = reader.ReadUInt16();
+                int zhHansOffset = checked((int)reader.ReadUInt32());
+                ushort zhHansLength = reader.ReadUInt16();
+                int zhHantOffset = checked((int)reader.ReadUInt32());
+                ushort zhHantLength = reader.ReadUInt16();
                 if (lat < previousLat)
                     throw new InvalidDataException("City table is not sorted by latitude.");
                 previousLat = lat;
                 if (country >= countryCount || (region != NoIndex && region >= regionCount))
                     throw new InvalidDataException("City references an unknown country or region.");
-                if (offset < 0 || length < 0)
+                if (offset < 0 || zhHansOffset < 0 || zhHantOffset < 0)
                     throw new InvalidDataException("Invalid city name reference.");
                 data.CityLatE5[i] = lat;
                 data.CityLonE5[i] = lon;
@@ -520,6 +679,10 @@ namespace PhotoExifPreview.Core
                 data.CityCodes[i] = featureCode;
                 data.CityNameOffsets[i] = offset;
                 data.CityNameLengths[i] = length;
+                data.CityZhHansOffsets[i] = zhHansOffset;
+                data.CityZhHansLengths[i] = zhHansLength;
+                data.CityZhHantOffsets[i] = zhHantOffset;
+                data.CityZhHantLengths[i] = zhHantLength;
             }
 
             uint poolLength = reader.ReadUInt32();
@@ -530,7 +693,9 @@ namespace PhotoExifPreview.Core
                 throw new InvalidDataException("Truncated geocoding dataset.");
             for (int i = 0; i < n; i++)
             {
-                if (data.CityNameOffsets[i] + data.CityNameLengths[i] > data.NamePool.Length)
+                if (!PoolRangeValid(data.CityNameOffsets[i], data.CityNameLengths[i], data.NamePool.Length) ||
+                    !PoolRangeValid(data.CityZhHansOffsets[i], data.CityZhHansLengths[i], data.NamePool.Length) ||
+                    !PoolRangeValid(data.CityZhHantOffsets[i], data.CityZhHantLengths[i], data.NamePool.Length))
                     throw new InvalidDataException("City name reference out of range.");
             }
 
@@ -550,9 +715,16 @@ namespace PhotoExifPreview.Core
             return data;
         }
 
+        private static bool PoolRangeValid(int offset, int length, int poolLength)
+        {
+            return offset >= 0 && length >= 0 && offset + length <= poolLength;
+        }
+
         private static string ReadShortString(BinaryReader reader)
         {
             int length = reader.ReadUInt16();
+            if (length == 0)
+                return null;
             byte[] bytes = reader.ReadBytes(length);
             if (bytes.Length != length)
                 throw new InvalidDataException("Truncated geocoding dataset.");

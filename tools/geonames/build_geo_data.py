@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Builds the offline reverse-geocoding dataset embedded in PhotoExifPreview.Core.
 
-Data sources (English names only):
+Data sources (English names, plus Simplified / Traditional Chinese names for China and the
+Chinese-named regions Hong Kong, Macao and Taiwan):
   * GeoNames dump files (https://download.geonames.org/export/dump/), CC BY 4.0:
-      - cities500.zip          populated places with population > 500 (cities500.txt)
+      - cities500.zip          populated places with population > 500 (cities500.txt); the
+                               embedded alternate-name column supplies Chinese city / suburb names
       - admin1CodesASCII.txt   admin1 (state / province / region) names
       - countryInfo.txt        ISO country code -> English country name
   * Natural Earth 1:50m Admin 0 countries GeoJSON (public domain), used only for the
@@ -14,21 +16,24 @@ Output: src/PhotoExifPreview.Core/Geo/geo-data.bin.gz (gzip-compressed binary, l
 read by PhotoExifPreview.Core/GeoGeocoder.cs.
 
 Binary layout (before gzip):
-  magic "QGEO", u8 version (2), u8 reserved, u16 countryCount
-    countries: u16 nameLen, utf8 bytes
+  magic "QGEO", u8 version (3), u8 reserved, u16 countryCount
+    countries: u16 nameLen, utf8 bytes, u16 zhHansLen, utf8 bytes, u16 zhHantLen, utf8 bytes
   u16 regionCount
-    regions: u16 nameLen, utf8 bytes, u16 countryIndex
+    regions: u16 nameLen, utf8 bytes, u16 zhHansLen, utf8 bytes, u16 zhHantLen, utf8 bytes,
+    u16 countryIndex
   u32 cityCount
     cities sorted by latE5 ascending: i32 latE5, i32 lonE5, u16 countryIndex,
     u16 regionIndex (0xFFFF = none), u32 population, u8 featureCode,
-    u32 nameOffset, u16 nameLen
+    u32 nameOffset, u16 nameLen, u32 zhHansOffset, u16 zhHansLen,
+    u32 zhHantOffset, u16 zhHantLen
+  (empty Chinese strings are written as length 0; only China + HK / MO / TW carry them)
   u32 namePoolLen, utf8 bytes (city names, concatenated)
   u16 gridW, u16 gridH
     grid: gridW*gridH bytes, cell = countryIndex or 255 (none); row 0 is the northernmost
     row (cell centres at lat = 90 - (row + 0.5) * 0.25, lon = -180 + (col + 0.5) * 0.25).
 
-Requires Python 3.9+ with numpy and shapely (only for rasterizing the country grid):
-  python3 -m pip install numpy shapely
+Requires Python 3.9+ with numpy, shapely, opencc-python-reimplemented and pypinyin:
+  python3 -m pip install numpy shapely opencc-python-reimplemented pypinyin
 
 Usage:
   python3 tools/geonames/build_geo_data.py --src /tmp/geodata
@@ -40,6 +45,7 @@ import gzip
 import io
 import json
 import os
+import re
 import struct
 import sys
 import urllib.request
@@ -47,6 +53,8 @@ import zipfile
 
 import numpy as np
 import shapely
+from opencc import OpenCC
+from pypinyin import lazy_pinyin
 from shapely.geometry import shape
 
 GEONAMES_DUMP = "https://download.geonames.org/export/dump/"
@@ -65,6 +73,101 @@ GRID_STEP = 0.25  # degrees
 GRID_W = int(round(360.0 / GRID_STEP))  # 1440
 GRID_H = int(round(180.0 / GRID_STEP))  # 720
 NONE = 255
+
+# Chinese names are generated only for China and the Chinese-named regions Hong Kong, Macao and
+# Taiwan. Country / region names follow the mainland official naming: Taiwan is 台湾省, Hong Kong
+# is 香港特别行政区 and Macao is 澳门特别行政区, all under the country 中国.
+COUNTRY_ZH = {
+    "CN": ("中国", "中國"),
+    "HK": ("中国", "中國"),
+    "MO": ("中国", "中國"),
+    "TW": ("中国", "中國"),
+}
+
+# Mainland province-level official names (Simplified; Traditional is derived with OpenCC).
+CN_ADMIN1_ZH = {
+    "CN.01": "安徽省",
+    "CN.02": "浙江省",
+    "CN.03": "江西省",
+    "CN.04": "江苏省",
+    "CN.05": "吉林省",
+    "CN.06": "青海省",
+    "CN.07": "福建省",
+    "CN.08": "黑龙江省",
+    "CN.09": "河南省",
+    "CN.10": "河北省",
+    "CN.11": "湖南省",
+    "CN.12": "湖北省",
+    "CN.13": "新疆维吾尔自治区",
+    "CN.14": "西藏自治区",
+    "CN.15": "甘肃省",
+    "CN.16": "广西壮族自治区",
+    "CN.18": "贵州省",
+    "CN.19": "辽宁省",
+    "CN.20": "内蒙古自治区",
+    "CN.21": "宁夏回族自治区",
+    "CN.22": "北京市",
+    "CN.23": "上海市",
+    "CN.24": "山西省",
+    "CN.25": "山东省",
+    "CN.26": "陕西省",
+    "CN.28": "天津市",
+    "CN.29": "云南省",
+    "CN.30": "广东省",
+    "CN.31": "海南省",
+    "CN.32": "四川省",
+    "CN.33": "重庆市",
+}
+
+REGION_ZH = {
+    "HK": ("香港特别行政区", "香港特別行政區"),
+    "MO": ("澳门特别行政区", "澳門特別行政區"),
+    "TW": ("台湾省", "台灣省"),
+}
+REGION_EN = {
+    "HK": "Hong Kong",
+    "MO": "Macao",
+    "TW": "Taiwan",
+}
+
+CITY_ZH_COUNTRIES = {"CN", "HK", "MO", "TW"}
+
+_CONVERTER_T2S = OpenCC("t2s")
+_CONVERTER_S2T = OpenCC("s2t")
+_CJK_NAME_RE = re.compile(r"^[\u4e00-\u9fff·]+$")
+_ASCII_KEY_RE = re.compile(r"[^a-z0-9]")
+
+
+def to_traditional(text):
+    return _CONVERTER_S2T.convert(text)
+
+
+def choose_chinese_name(alternate_names, ascii_name):
+    """Picks a Chinese place name from the cities alternatenames column.
+
+    Candidates are converted to Simplified Chinese first; the one whose pinyin matches the
+    English/ascii name wins (e.g. Shenzhen -> 深圳 rather than the historical 宝安). When no
+    pinyin match exists the shortest candidate is used (e.g. Hong Kong -> 香港)."""
+    candidates = []
+    for raw in alternate_names.split(","):
+        name = raw.strip()
+        if not name or len(name) > 12 or not _CJK_NAME_RE.match(name):
+            continue
+        simplified = _CONVERTER_T2S.convert(name)
+        if simplified not in candidates:
+            candidates.append(simplified)
+    if not candidates:
+        return None
+    key = _ASCII_KEY_RE.sub("", ascii_name.lower())
+    if key:
+        matched = []
+        for name in candidates:
+            pinyin = _ASCII_KEY_RE.sub("", "".join(lazy_pinyin(name)).lower())
+            if pinyin == key:
+                matched.append(name)
+        if matched:
+            return min(matched, key=len)
+    return min(candidates, key=len)
 
 # cities500 feature codes (column 8) mapped to the 1-byte ids read by GeoGeocoder.cs.
 FEATURE_CODE_IDS = {
@@ -114,15 +217,17 @@ def load_countries(src):
             iso, name = cols[0].strip(), cols[4].strip()
             if iso not in index:
                 index[iso] = len(countries)
-                countries.append(name)
+                zh_hans, zh_hant = COUNTRY_ZH.get(iso, (None, None))
+                countries.append((name, zh_hans, zh_hant))
     if len(countries) > 254:
         sys.exit("Too many countries for the 1-byte grid cell (%d)" % len(countries))
     return countries, index
 
 
 def load_regions(src, country_index):
-    regions = []  # (name, countryIndex)
+    regions = []  # (name, zhHans, zhHant, countryIndex)
     region_index = {}
+    missing_cn = []
     with open(os.path.join(src, "admin1CodesASCII.txt"), encoding="utf-8") as f:
         for line in f:
             cols = line.rstrip("\n").split("\t")
@@ -133,7 +238,18 @@ def load_regions(src, country_index):
             if iso not in country_index:
                 continue
             region_index[key] = len(regions)
-            regions.append((cols[1].strip(), country_index[iso]))
+            zh_hans = zh_hant = None
+            if iso == "CN":
+                zh_hans = CN_ADMIN1_ZH.get(key)
+                if zh_hans is None:
+                    missing_cn.append(key)
+                else:
+                    zh_hant = to_traditional(zh_hans)
+            elif iso in REGION_ZH:
+                zh_hans, zh_hant = REGION_ZH[iso]
+            regions.append((cols[1].strip(), zh_hans, zh_hant, country_index[iso]))
+    if missing_cn:
+        sys.exit("Missing Chinese admin1 names for: %s" % ", ".join(sorted(missing_cn)))
     return regions, region_index
 
 
@@ -171,11 +287,18 @@ def load_cities(src, country_index, region_index):
                 except ValueError:
                     population = 0
                 feature = FEATURE_CODE_IDS.get(cols[7].strip(), 0)
-                cities.append((lat_e5, lon_e5, country_index[iso], ridx, population, feature, name))
+                zh_hans = zh_hant = None
+                if iso in CITY_ZH_COUNTRIES:
+                    zh_hans = choose_chinese_name(cols[3], cols[2].strip() or name)
+                    if zh_hans is not None:
+                        zh_hant = to_traditional(zh_hans)
+                cities.append((lat_e5, lon_e5, country_index[iso], ridx, population, feature,
+                               name, zh_hans, zh_hant))
     # The C# lookup binary-searches on latE5.
     cities.sort(key=lambda c: (c[0], c[1], c[6]))
-    print("cities: %d (missing admin1: %d, unknown country: %d)" % (
-        len(cities), missing_region, missing_country))
+    zh_count = sum(1 for c in cities if c[7])
+    print("cities: %d (missing admin1: %d, unknown country: %d, with Chinese name: %d)" % (
+        len(cities), missing_region, missing_country, zh_count))
     return cities
 
 
@@ -232,28 +355,47 @@ def rasterize_countries(src, country_index, countries):
 
 def write_dataset(out_path, countries, regions, cities, grid):
     name_pool = bytearray()
-    name_entries = []
-    for lat_e5, lon_e5, cidx, ridx, population, feature, name in cities:
-        raw = name.encode("utf-8")
-        name_entries.append((lat_e5, lon_e5, cidx, ridx, population, feature, len(name_pool), len(raw)))
+
+    def add_to_pool(text):
+        if not text:
+            return 0, 0
+        raw = text.encode("utf-8")
+        offset = len(name_pool)
         name_pool.extend(raw)
+        return offset, len(raw)
+
+    name_entries = []
+    for lat_e5, lon_e5, cidx, ridx, population, feature, name, zh_hans, zh_hant in cities:
+        en_off, en_len = add_to_pool(name)
+        hans_off, hans_len = add_to_pool(zh_hans)
+        hant_off, hant_len = add_to_pool(zh_hant)
+        name_entries.append((lat_e5, lon_e5, cidx, ridx, population, feature,
+                             en_off, en_len, hans_off, hans_len, hant_off, hant_len))
+
+    def write_text(text):
+        raw = text.encode("utf-8") if text else b""
+        buf.write(struct.pack("<H", len(raw)))
+        if raw:
+            buf.write(raw)
 
     buf = io.BytesIO()
     buf.write(b"QGEO")
-    buf.write(struct.pack("<BBH", 2, 0, len(countries)))
-    for name in countries:
-        raw = name.encode("utf-8")
-        buf.write(struct.pack("<H", len(raw)))
-        buf.write(raw)
+    buf.write(struct.pack("<BBH", 3, 0, len(countries)))
+    for name, zh_hans, zh_hant in countries:
+        write_text(name)
+        write_text(zh_hans)
+        write_text(zh_hant)
     buf.write(struct.pack("<H", len(regions)))
-    for name, cidx in regions:
-        raw = name.encode("utf-8")
-        buf.write(struct.pack("<H", len(raw)))
-        buf.write(raw)
+    for name, zh_hans, zh_hant, cidx in regions:
+        write_text(name)
+        write_text(zh_hans)
+        write_text(zh_hant)
         buf.write(struct.pack("<H", cidx))
     buf.write(struct.pack("<I", len(cities)))
-    for lat_e5, lon_e5, cidx, ridx, population, feature, off, nlen in name_entries:
-        buf.write(struct.pack("<iiHHIBIH", lat_e5, lon_e5, cidx, ridx, population, feature, off, nlen))
+    for (lat_e5, lon_e5, cidx, ridx, population, feature,
+         en_off, en_len, hans_off, hans_len, hant_off, hant_len) in name_entries:
+        buf.write(struct.pack("<iiHHIBIHIHIH", lat_e5, lon_e5, cidx, ridx, population, feature,
+                              en_off, en_len, hans_off, hans_len, hant_off, hant_len))
     buf.write(struct.pack("<I", len(name_pool)))
     buf.write(name_pool)
     buf.write(struct.pack("<HH", GRID_W, GRID_H))

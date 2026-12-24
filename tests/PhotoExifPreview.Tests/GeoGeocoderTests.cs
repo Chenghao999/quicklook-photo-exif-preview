@@ -23,8 +23,11 @@ public class GeoGeocoderTests
         public readonly string Name;
         public readonly uint Pop;
         public readonly byte Code;
+        public readonly string ZhHans;
+        public readonly string ZhHant;
 
-        public City(double lat, double lon, int country, int region, string name, uint pop = 0, byte code = CodePpl)
+        public City(double lat, double lon, int country, int region, string name, uint pop = 0,
+            byte code = CodePpl, string zhHans = null, string zhHant = null)
         {
             Lat = lat;
             Lon = lon;
@@ -33,6 +36,8 @@ public class GeoGeocoderTests
             Name = name;
             Pop = pop;
             Code = code;
+            ZhHans = zhHans;
+            ZhHant = zhHant;
         }
     }
 
@@ -40,42 +45,65 @@ public class GeoGeocoderTests
     // Synthetic datasets (exercise the binary lookup logic without depending on GeoNames data)
     // ---------------------------------------------------------------------------------------
 
+    private static void WriteShortString(BinaryWriter w, string text)
+    {
+        var bytes = string.IsNullOrEmpty(text) ? Array.Empty<byte>() : Encoding.UTF8.GetBytes(text);
+        w.Write((ushort)bytes.Length);
+        if (bytes.Length > 0)
+            w.Write(bytes);
+    }
+
     private static byte[] BuildDataset(
         string[] countries,
         (string Name, int Country)[] regions,
         City[] cities,
         int gridWidth = 0,
         int gridHeight = 0,
-        byte[] grid = null)
+        byte[] grid = null,
+        string[] countryZhHans = null,
+        string[] countryZhHant = null,
+        (string ZhHans, string ZhHant)[] regionZh = null)
     {
         using var ms = new MemoryStream();
         using var w = new BinaryWriter(ms, Encoding.UTF8, leaveOpen: true);
         w.Write(Encoding.ASCII.GetBytes("QGEO"));
-        w.Write((byte)2);
+        w.Write((byte)3);
         w.Write((byte)0);
         w.Write((ushort)countries.Length);
-        foreach (var c in countries)
+        for (int i = 0; i < countries.Length; i++)
         {
-            var bytes = Encoding.UTF8.GetBytes(c);
-            w.Write((ushort)bytes.Length);
-            w.Write(bytes);
+            WriteShortString(w, countries[i]);
+            WriteShortString(w, countryZhHans != null && i < countryZhHans.Length ? countryZhHans[i] : null);
+            WriteShortString(w, countryZhHant != null && i < countryZhHant.Length ? countryZhHant[i] : null);
         }
         w.Write((ushort)regions.Length);
-        foreach (var r in regions)
+        for (int i = 0; i < regions.Length; i++)
         {
-            var bytes = Encoding.UTF8.GetBytes(r.Name);
-            w.Write((ushort)bytes.Length);
-            w.Write(bytes);
-            w.Write((ushort)r.Country);
+            WriteShortString(w, regions[i].Name);
+            WriteShortString(w, regionZh != null && i < regionZh.Length ? regionZh[i].ZhHans : null);
+            WriteShortString(w, regionZh != null && i < regionZh.Length ? regionZh[i].ZhHant : null);
+            w.Write((ushort)regions[i].Country);
         }
         var sorted = cities.OrderBy(c => (int)Math.Round(c.Lat * 100000.0)).ThenBy(c => (int)Math.Round(c.Lon * 100000.0)).ToArray();
         var pool = new MemoryStream();
-        var refs = new List<(int Offset, int Length)>();
+        var refs = new List<(int EnOff, int EnLen, int HansOff, int HansLen, int HantOff, int HantLen)>();
+        int AddString(string text)
+        {
+            if (string.IsNullOrEmpty(text))
+                return -1;
+            var bytes = Encoding.UTF8.GetBytes(text);
+            int off = (int)pool.Length;
+            pool.Write(bytes, 0, bytes.Length);
+            return off;
+        }
         foreach (var c in sorted)
         {
-            var bytes = Encoding.UTF8.GetBytes(c.Name);
-            refs.Add(((int)pool.Length, bytes.Length));
-            pool.Write(bytes, 0, bytes.Length);
+            int enOff = AddString(c.Name);
+            int hansOff = AddString(c.ZhHans);
+            int hantOff = AddString(c.ZhHant);
+            refs.Add((enOff, enOff < 0 ? 0 : Encoding.UTF8.GetByteCount(c.Name),
+                hansOff, hansOff < 0 ? 0 : Encoding.UTF8.GetByteCount(c.ZhHans),
+                hantOff, hantOff < 0 ? 0 : Encoding.UTF8.GetByteCount(c.ZhHant)));
         }
         w.Write((uint)sorted.Length);
         for (int i = 0; i < sorted.Length; i++)
@@ -87,8 +115,10 @@ public class GeoGeocoderTests
             w.Write((ushort)(c.Region < 0 ? None : c.Region));
             w.Write(c.Pop);
             w.Write(c.Code);
-            w.Write((uint)refs[i].Offset);
-            w.Write((ushort)refs[i].Length);
+            var r = refs[i];
+            w.Write((uint)Math.Max(0, r.EnOff)); w.Write((ushort)r.EnLen);
+            w.Write((uint)Math.Max(0, r.HansOff)); w.Write((ushort)r.HansLen);
+            w.Write((uint)Math.Max(0, r.HantOff)); w.Write((ushort)r.HantLen);
         }
         var poolBytes = pool.ToArray();
         w.Write((uint)poolBytes.Length);
@@ -327,6 +357,48 @@ public class GeoGeocoderTests
     }
 
     [Fact]
+    public void ReturnsLocalisedNamesAndFallsBackToEnglishWhenMissing()
+    {
+        var data = BuildDataset(
+            new[] { "Testland", "Otherland" },
+            new[] { ("Test Region", 0), ("Other Region", 1) },
+            new[]
+            {
+                new City(30.0, 120.0, 0, 0, "Big City", 500000, CodePpla, "测试城", "測試城"),
+                new City(30.05, 120.0, 0, 0, "Village", 500, CodePpl, "测试村", "測試村"),
+                new City(34.0, 120.0, 1, 1, "Other Town", 5000, CodePpl),
+            },
+            countryZhHans: new[] { "测试国", null },
+            countryZhHant: new[] { "測試國", null },
+            regionZh: new[] { ("测试省", "測試省"), (null, null) });
+        var geocoder = GeoGeocoder.FromBytes(data);
+
+        var zh = geocoder.Lookup(30.05, 120.0, UiLanguage.Chinese);
+        Assert.Equal("测试国", zh.Country);
+        Assert.Equal("测试省", zh.Region);
+        Assert.Equal("测试城", zh.City);
+        Assert.Equal("测试村", zh.Suburb);
+        Assert.Equal("测试村, 测试城, 测试省, 测试国", zh.DisplayName);
+
+        var zhTw = geocoder.Lookup(30.05, 120.0, UiLanguage.ChineseTraditional);
+        Assert.Equal("測試國", zhTw.Country);
+        Assert.Equal("測試省", zhTw.Region);
+        Assert.Equal("測試城", zhTw.City);
+        Assert.Equal("測試村", zhTw.Suburb);
+
+        var en = geocoder.Lookup(30.05, 120.0, UiLanguage.English);
+        Assert.Equal("Testland", en.Country);
+        Assert.Equal("Big City", en.City);
+        Assert.Equal("Village", en.Suburb);
+
+        // Otherland has no Chinese names: Chinese UI falls back to English.
+        var fallback = geocoder.Lookup(34.0, 120.0, UiLanguage.Chinese);
+        Assert.Equal("Otherland", fallback.Country);
+        Assert.Equal("Other Region", fallback.Region);
+        Assert.Equal("Other Town", fallback.City);
+    }
+
+    [Fact]
     public void NormalisesLongitudesOutsideTheStandardRange()
     {
         var geocoder = GeoGeocoder.FromBytes(SimpleDataset());
@@ -416,6 +488,71 @@ public class GeoGeocoderTests
 
         // Middle of the Pacific: nothing.
         Assert.Null(GeoGeocoder.Shared.Lookup(0.0, -140.0));
+    }
+
+    [Theory]
+    [InlineData(30.2741, 120.1551, "中国", "浙江省", "杭州", "米市巷")]
+    [InlineData(30.2590, 120.1300, "中国", "浙江省", "杭州", "西湖")]
+    [InlineData(22.5431, 114.0579, "中国", "广东省", "深圳", "冈厦")]
+    [InlineData(39.9042, 116.4074, "中国", "北京市", "北京", "景山")]
+    public void LocalisesMainlandChinaPlaceNamesInChinese(double lat, double lon, string country, string region, string city, string suburb)
+    {
+        var zh = GeoGeocoder.Shared.Lookup(lat, lon, UiLanguage.Chinese);
+
+        Assert.NotNull(zh);
+        Assert.Equal(country, zh.Country);
+        Assert.Equal(region, zh.Region);
+        Assert.Equal(city, zh.City);
+        Assert.Equal(suburb, zh.Suburb);
+
+        // English UI keeps the English names.
+        var en = GeoGeocoder.Shared.Lookup(lat, lon, UiLanguage.English);
+        Assert.NotNull(en);
+        Assert.Equal("China", en.Country);
+        Assert.NotEqual(country, en.Country);
+    }
+
+    [Fact]
+    public void LocalisesHongKongMacaoAndTaiwanWithMainlandOfficialNaming()
+    {
+        var hk = GeoGeocoder.Shared.Lookup(22.3193, 114.1694, UiLanguage.Chinese);
+        Assert.Equal("中国", hk.Country);
+        Assert.Equal("香港特别行政区", hk.Region);
+        Assert.Equal("香港", hk.City);
+        Assert.Equal("旺角", hk.Suburb);
+
+        var hkTw = GeoGeocoder.Shared.Lookup(22.3193, 114.1694, UiLanguage.ChineseTraditional);
+        Assert.Equal("中國", hkTw.Country);
+        Assert.Equal("香港特別行政區", hkTw.Region);
+        Assert.Equal("香港", hkTw.City);
+        Assert.Equal("旺角", hkTw.Suburb);
+
+        var mo = GeoGeocoder.Shared.Lookup(22.1987, 113.5439, UiLanguage.Chinese);
+        Assert.Equal("中国", mo.Country);
+        Assert.Equal("澳门特别行政区", mo.Region);
+        Assert.Equal("澳门", mo.City);
+
+        var moTw = GeoGeocoder.Shared.Lookup(22.1987, 113.5439, UiLanguage.ChineseTraditional);
+        Assert.Equal("中國", moTw.Country);
+        Assert.Equal("澳門特別行政區", moTw.Region);
+        Assert.Equal("澳門", moTw.City);
+
+        var tw = GeoGeocoder.Shared.Lookup(25.0330, 121.5654, UiLanguage.Chinese);
+        Assert.Equal("中国", tw.Country);
+        Assert.Equal("台湾省", tw.Region);
+
+        var twTw = GeoGeocoder.Shared.Lookup(25.0330, 121.5654, UiLanguage.ChineseTraditional);
+        Assert.Equal("中國", twTw.Country);
+        Assert.Equal("台灣省", twTw.Region);
+    }
+
+    [Fact]
+    public void KeepsOtherCountriesEnglishForNowInChineseUi()
+    {
+        var zh = GeoGeocoder.Shared.Lookup(35.6895, 139.6917, UiLanguage.Chinese);
+        Assert.Equal("Japan", zh.Country);
+        Assert.Equal("Tokyo", zh.City);
+        Assert.Equal("Tokyo", zh.Region);
     }
 
     [Fact]
