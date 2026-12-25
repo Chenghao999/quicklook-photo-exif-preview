@@ -6,7 +6,7 @@
     <Nullable>disable</Nullable>
     <RootNamespace>PhotoExifPreview.Core</RootNamespace>
     <AssemblyName>PhotoExifPreview.Core</AssemblyName>
-    <Version>1.5.0</Version>
+    <Version>1.6.0</Version>
     <Authors>Chenghao Li</Authors>
     <Description>RAW/photo preview and EXIF extraction pipeline shared by the QuickLook Photo EXIF Preview plugin and its CLI.</Description>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
@@ -23,10 +23,10 @@
 
   <ItemGroup>
     <!-- Offline reverse-geocoding dataset built by tools/geonames/build_geo_data.py. Shipped as
-         a content file next to the assembly (Geo/geo-data.bin.gz): embedding it as a manifest
+         content files next to the assembly (Geo/geo-data.bin.gz.part*): embedding it as a manifest
          resource broke on the Windows runner, where MSBuild compiled it into a separate
          *.resources.dll instead of the main PhotoExifPreview.Core.dll. -->
-    <Content Include="Geo\geo-data.bin.gz" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Geo\geo-data.bin.gz*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">

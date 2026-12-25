@@ -491,10 +491,12 @@ public class GeoGeocoderTests
     }
 
     [Theory]
-    [InlineData(30.2741, 120.1551, "中国", "浙江省", "杭州", "米市巷")]
-    [InlineData(30.2590, 120.1300, "中国", "浙江省", "杭州", "西湖")]
-    [InlineData(22.5431, 114.0579, "中国", "广东省", "深圳", "冈厦")]
-    [InlineData(39.9042, 116.4074, "中国", "北京市", "北京", "景山")]
+    [InlineData(30.2741, 120.1551, "中国", "浙江省", "杭州市", "米市巷街道")]
+    [InlineData(30.2590, 120.1300, "中国", "浙江省", "杭州市", "西湖区")]
+    [InlineData(22.5431, 114.0579, "中国", "广东省", "深圳市", "冈厦")]
+    [InlineData(39.9042, 116.4074, "中国", "北京市", "北京市", "东城区")]
+    [InlineData(34.6200, 112.4500, "中国", "河南省", "洛阳市", "洛龙区")]
+    [InlineData(34.6968, 112.4972, "中国", "河南省", "洛阳市", "瀍河回族区")]
     public void LocalisesMainlandChinaPlaceNamesInChinese(double lat, double lon, string country, string region, string city, string suburb)
     {
         var zh = GeoGeocoder.Shared.Lookup(lat, lon, UiLanguage.Chinese);
@@ -547,12 +549,47 @@ public class GeoGeocoderTests
     }
 
     [Fact]
-    public void KeepsOtherCountriesEnglishForNowInChineseUi()
+    public void LocalisesCountryAndRegionOnlyForOtherCountries()
     {
         var zh = GeoGeocoder.Shared.Lookup(35.6895, 139.6917, UiLanguage.Chinese);
-        Assert.Equal("Japan", zh.Country);
-        Assert.Equal("Tokyo", zh.City);
-        Assert.Equal("Tokyo", zh.Region);
+        Assert.Equal("日本", zh.Country);
+        Assert.Equal("东京都", zh.Region);
+        Assert.Equal("Tokyo", zh.City);       // city stays English (no literal translation)
+        Assert.Equal("Kabukicho", zh.Suburb); // suburb stays English
+
+        var zhTw = GeoGeocoder.Shared.Lookup(35.6895, 139.6917, UiLanguage.ChineseTraditional);
+        Assert.Equal("日本", zhTw.Country);
+        Assert.Equal("東京都", zhTw.Region);
+        Assert.Equal("Tokyo", zhTw.City);
+        Assert.Equal("Kabukicho", zhTw.Suburb);
+
+        var sf = GeoGeocoder.Shared.Lookup(37.7749, -122.4194, UiLanguage.Chinese);
+        Assert.Equal("美国", sf.Country);
+        Assert.Equal("加利福尼亚州", sf.Region);
+        Assert.Equal("San Francisco", sf.City);
+        Assert.Equal("Mission District", sf.Suburb);
+
+        var en = GeoGeocoder.Shared.Lookup(35.6895, 139.6917, UiLanguage.English);
+        Assert.Equal("Japan", en.Country);
+        Assert.Equal("Tokyo", en.Region);
+        Assert.Equal("Tokyo", en.City);
+    }
+
+    [Fact]
+    public void KeepsEnglishPlaceNamesForNewZealandExamples()
+    {
+        // Auckland City / Mission Bay keep their English names; only country and region are Chinese.
+        var auckland = GeoGeocoder.Shared.Lookup(-36.8485, 174.7633, UiLanguage.Chinese);
+        Assert.Equal("新西兰", auckland.Country);
+        Assert.Equal("奥克兰大区", auckland.Region);
+        Assert.Equal("Auckland", auckland.City);
+        Assert.Equal("Grafton", auckland.Suburb);
+
+        var missionBay = GeoGeocoder.Shared.Lookup(-36.8470, 174.8290, UiLanguage.Chinese);
+        Assert.Equal("新西兰", missionBay.Country);
+        Assert.Equal("奥克兰大区", missionBay.Region);
+        Assert.Equal("Auckland", missionBay.City);
+        Assert.Equal("Mission Bay", missionBay.Suburb); // not 教会湾 / 奥克兰大都会
     }
 
     [Fact]

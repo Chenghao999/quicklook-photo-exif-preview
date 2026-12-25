@@ -195,12 +195,22 @@ namespace PhotoExifPreview.Core
                 string baseDir = Path.GetDirectoryName(assembly.Location);
                 if (!string.IsNullOrEmpty(baseDir))
                 {
-                    string nested = Path.Combine(baseDir, "Geo", "geo-data.bin.gz");
-                    if (File.Exists(nested))
-                        return File.OpenRead(nested);
-                    string flat = Path.Combine(baseDir, "geo-data.bin.gz");
-                    if (File.Exists(flat))
-                        return File.OpenRead(flat);
+                    foreach (var dir in new[] { Path.Combine(baseDir, "Geo"), baseDir })
+                    {
+                        string single = Path.Combine(dir, "geo-data.bin.gz");
+                        if (File.Exists(single))
+                            return File.OpenRead(single);
+                        if (!Directory.Exists(dir))
+                            continue;
+                        var parts = new System.Collections.Generic.List<string>();
+                        foreach (var path in Directory.GetFiles(dir, "geo-data.bin.gz.part*"))
+                            parts.Add(path);
+                        if (parts.Count > 0)
+                        {
+                            parts.Sort(StringComparer.Ordinal);
+                            return new ConcatFileStream(parts);
+                        }
+                    }
                 }
             }
             catch
@@ -208,6 +218,76 @@ namespace PhotoExifPreview.Core
                 // Fall through to null.
             }
             return null;
+        }
+
+        /// <summary>Reads several file parts sequentially as one stream (dataset split into parts).</summary>
+        private sealed class ConcatFileStream : Stream
+        {
+            private readonly string[] _paths;
+            private int _index;
+            private FileStream _current;
+
+            public ConcatFileStream(System.Collections.Generic.List<string> paths)
+            {
+                _paths = paths.ToArray();
+            }
+
+            public override bool CanRead { get { return true; } }
+            public override bool CanSeek { get { return false; } }
+            public override bool CanWrite { get { return false; } }
+            public override long Length { get { throw new NotSupportedException(); } }
+            public override long Position
+            {
+                get { throw new NotSupportedException(); }
+                set { throw new NotSupportedException(); }
+            }
+
+            public override int Read(byte[] buffer, int offset, int count)
+            {
+                while (true)
+                {
+                    if (_current == null)
+                    {
+                        if (_index >= _paths.Length)
+                            return 0;
+                        _current = new FileStream(_paths[_index++], FileMode.Open, FileAccess.Read, FileShare.Read);
+                    }
+                    int read = _current.Read(buffer, offset, count);
+                    if (read > 0)
+                        return read;
+                    _current.Dispose();
+                    _current = null;
+                }
+            }
+
+            public override void Flush()
+            {
+            }
+
+            public override long Seek(long offset, SeekOrigin origin)
+            {
+                throw new NotSupportedException();
+            }
+
+            public override void SetLength(long value)
+            {
+                throw new NotSupportedException();
+            }
+
+            public override void Write(byte[] buffer, int offset, int count)
+            {
+                throw new NotSupportedException();
+            }
+
+            protected override void Dispose(bool disposing)
+            {
+                if (disposing && _current != null)
+                {
+                    _current.Dispose();
+                    _current = null;
+                }
+                base.Dispose(disposing);
+            }
         }
 
         private static GeoGeocoder TryLoadEmbedded()

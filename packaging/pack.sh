@@ -50,7 +50,6 @@ for required in \
     QuickLook.Plugin.Metadata.config \
     QuickLook.Plugin.PhotoExifPreview.dll \
     PhotoExifPreview.Core.dll \
-    Geo/geo-data.bin.gz \
     MetadataExtractor.dll \
     XmpCore.dll \
     Sdcb.LibRaw.dll \
@@ -67,6 +66,10 @@ for required in \
         exit 1
     fi
 done
+if ! ls "$STAGE"/Geo/geo-data.bin.gz* >/dev/null 2>&1; then
+    echo "ERROR: missing Geo/geo-data.bin.gz* in staged package" >&2
+    exit 1
+fi
 if [ -f "$STAGE/QuickLook.Common.dll" ]; then
     echo "ERROR: QuickLook.Common.dll must not be shipped (the host provides it)" >&2
     exit 1

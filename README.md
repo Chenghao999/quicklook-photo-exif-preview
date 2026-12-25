@@ -39,7 +39,7 @@ So I built this plugin for that exact habit: **press Space to preview a photo or
 - **Shooting**: exposure compensation, exposure program / mode, metering mode, flash, white balance, focal length, max aperture, contrast / saturation / sharpness, and more;
 - **Gear**: camera, lens, lens specification, lens / body serial number;
 - **Image & file**: dimensions, bit depth, RAW compression type, colour space, orientation, firmware, file format and size;
-- **Time, location and credits**: date taken / digitized / modified and time zone; GPS latitude, longitude and altitude when present, plus **offline place names** (country / region / city / suburb or district) resolved from the coordinates — English by default, **Chinese in Chinese UI for China (mainland and Hong Kong / Macao / Taiwan with the mainland official naming)**; author, copyright, description and user comment;
+- **Time, location and credits**: date taken / digitized / modified and time zone; GPS latitude, longitude and altitude when present, plus **offline place names** (country / region / city / suburb or district) resolved from the coordinates — English by default; in Chinese UI **country and admin1 region are Chinese**, mainland China and Hong Kong / Macao / Taiwan show Chinese place names (mainland official naming), and other countries keep city / suburb in English (see [Place-name localisation scope and rationale](#place-name-localisation-scope-and-rationale)); author, copyright, description and user comment;
 - **Star rating**: XMP `xmp:Rating` from a Lightroom-style `.xmp` sidecar or XMP embedded in the file — shown in the panel and the photo's corner, and editable with `Ctrl` + `0`–`5` or a click on a star; changes are saved to the `.xmp` sidecar;
 - **All EXIF tags**: an expandable dump of every tag the file contains.
 
@@ -109,9 +109,16 @@ The RAW extension set and pipeline are modelled after [lumen-raw](https://github
 | Software | UI languages |
 | --- | --- |
 | **QuickLook 4.6.0** (host) | 29 languages: العربية, Català, Deutsch, Ελληνικά, English, Español, Français, עברית, हिन्दी, Magyar, Indonesia, Italiano, 日本語, 한국어, मराठी, Norsk bokmål, Nederlands, Polski, Português (Brasil), Português (Portugal), Română, Русский, Slovenčina, Svenska, Türkçe, Українська, Tiếng Việt, 简体中文, 繁體中文 |
-| **This plugin** (v1.5.0) | **English**, **简体中文 (Simplified Chinese)** and **繁體中文 (Traditional Chinese)** — chosen automatically from the Windows display language (`zh-CN` / `zh-SG` / `zh-Hans*` → 简体中文, `zh-TW` / `zh-HK` / `zh-MO` / `zh-Hant*` → 繁體中文, every other language → English). If the host thread reports a non-Chinese UI culture on a Chinese Windows, the plugin also checks `InstalledUICulture` and Win32 `GetUserDefaultUILanguage()`. This covers the viewer panel, chips, EXIF headings, enumerated EXIF values (exposure program, metering, flash, white balance…), preview-source labels and error messages. Documentation: [English](README.md) / [简体中文](README.zh-CN.md). |
+| **This plugin** (v1.6.0) | **English**, **简体中文 (Simplified Chinese)** and **繁體中文 (Traditional Chinese)** — chosen automatically from the Windows display language (`zh-CN` / `zh-SG` / `zh-Hans*` → 简体中文, `zh-TW` / `zh-HK` / `zh-MO` / `zh-Hant*` → 繁體中文, every other language → English). If the host thread reports a non-Chinese UI culture on a Chinese Windows, the plugin also checks `InstalledUICulture` and Win32 `GetUserDefaultUILanguage()`. This covers the viewer panel, chips, EXIF headings, enumerated EXIF values (exposure program, metering, flash, white balance…), preview-source labels and error messages. Documentation: [English](README.md) / [简体中文](README.zh-CN.md). |
 
 More plugin UI languages are welcome — the strings are a small set of `Pick(zh, en)` pairs in `ExifReader.cs`, `PreviewPipeline.cs`, `PhotoPreviewPanel.cs` and the two decoders, so adding a language is a compact pull request.
+
+### Place-name localisation scope and rationale
+
+In Chinese UI the plugin localises only **country** and **admin1 (state / province / region)** names; mainland China and Hong Kong / Macao / Taiwan show Chinese place names (with the mainland official naming), while **city and suburb names in other countries stay in their original English form**.
+
+Literal translations of place names often differ from what people actually call them. For example, in New Zealand **Auckland City** is called "City" by everyone, not the literal "奥克兰大都会"; **Mission Bay** is called Mission Bay by locals, tourists and the Chinese-language internet — nobody says "教会湾". Those translations may be literal, but they are not the names people actually use, so they would only confuse users. The plugin therefore does not translate such names: country and admin1 region get Chinese names (e.g. `新西兰 / 奥克兰大区`), while city and suburb keep their original English names (`Auckland`, `Mission Bay`).
+
 
 ### What QuickLook supports vs. what this plugin adds
 
@@ -122,16 +129,16 @@ More plugin UI languages are welcome — the strings are a small set of `Pick(zh
 | EXIF data | No dedicated EXIF panel (only used for orientation/thumbnail) | Full EXIF panel: key chips, grouped sections, GPS, maker notes, all tags |
 | New-camera RAW (Sony Alpha 7 V / ILCE-7M5) | Depends on the ImageViewer's bundled LibRaw version | Direct TIFF IFD `JpgFromRaw` extraction, 14-bit info, Sony RAW compression type, full-size preview for *Compressed RAW 2* |
 | 16-bit linear RGB DNG | — | Built-in `LinearDngReader` (LUMEN RAW exports and similar, with `ColorMatrix1` conversion) |
-| Languages | 29 UI languages | English + 简体中文 + 繁體中文 (follows the Windows display language) |
+| Languages | 29 UI languages | English + 简体中文 + 繁體中文 (follows the Windows display language); see the place-name localisation scope above |
 
 ## Installation
 
-1. Open [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases) and download `QuickLook.Plugin.PhotoExifPreview-1.5.0.qlplugin`.
+1. Open [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases) and download `QuickLook.Plugin.PhotoExifPreview-1.6.0.qlplugin`.
 2. **Double-click** it (or select it in Explorer and press Space). QuickLook opens the plugin installer panel — click install.
 3. Right-click the QuickLook tray icon → **Quit**, then start QuickLook again.
 4. Select a photo in Explorer and press Space.
 
-**Manual install**: extract `QuickLook.Plugin.PhotoExifPreview-1.5.0.zip` into
+**Manual install**: extract `QuickLook.Plugin.PhotoExifPreview-1.6.0.zip` into
 
 ```
 %AppData%\pooi.moe\QuickLook\QuickLook.Plugin\QuickLook.Plugin.PhotoExifPreview\
@@ -152,7 +159,7 @@ More plugin UI languages are welcome — the strings are a small set of `Pick(zh
 
 - Select a photo and press **Space**: photo on the left, EXIF panel on the right.
 - Panel top: file name, format, size; parameter chips for Shutter / Aperture / ISO / Focal length / Exposure compensation; camera and lens.
-- Grouped sections: **Shooting** (exposure program/mode, metering, flash, white balance, max aperture, brightness, contrast/saturation/sharpness…), **Gear** (body & lens serial numbers, lens specification…), **Image & file** (pixel dimensions, bit depth, RAW compression type, colour space, firmware, EXIF version), **Time** (with sub-seconds and UTC offset), **Location** (camera GPS coordinates, altitude and offline country / region / city / suburb, Chinese for China / Hong Kong / Macao / Taiwan in Chinese UI), **Author & copyright**.
+- Grouped sections: **Shooting** (exposure program/mode, metering, flash, white balance, max aperture, brightness, contrast/saturation/sharpness…), **Gear** (body & lens serial numbers, lens specification…), **Image & file** (pixel dimensions, bit depth, RAW compression type, colour space, firmware, EXIF version), **Time** (with sub-seconds and UTC offset), **Location** (camera GPS coordinates, altitude and offline country / region / city / suburb; in Chinese UI country and region are Chinese, China / Hong Kong / Macao / Taiwan are fully Chinese, other countries keep English city / suburb), **Author & copyright**.
 - **All EXIF tags (N)** at the bottom expands every directory and tag MetadataExtractor found (Sony maker notes, GPS, file metadata…).
 - Press **`I`** (the preview window needs keyboard focus — click the photo or panel once) or click **Hide info** at the top right to collapse the panel.
 - Press **`Ctrl` + `0`–`5`** or click a star in the panel to set the star rating (`0` clears); it is saved to the `.xmp` sidecar next to the photo and shown in the panel and the photo's top-left corner.
@@ -172,7 +179,7 @@ The RAW preview and metadata approach follows [hety0211/lumen-raw](https://githu
 - **Canon CR3 HEVC** (`Cr3HevcPreview`): scans the first 4 MiB for a `PRVW` / `THMB` box carrying an `hvcC` payload, turns the `hvcC` parameter sets and `IMGD` picture NAL units into a NAL list, decodes with `libde265.dll` (already shipped; `de265_start_worker_threads` uses up to 4 workers, with a single-thread retry) and converts planar Y'CbCr directly to sRGB — BT.2020 PQ → SDR with the BT.2408 203-nit reference white and highlight roll-off, the same formulas as lumen-raw's `previews.py`.
 - **Performance / multi-core**: HEVC worker threads (≤ 4); `LinearDngReader` splits output rows across cores with one FileStream per worker; WPF `BitmapImage` / `BitmapDecoder` / `TransformedBitmap` decoding runs in the plugin's background `Task` and the result is frozen before the UI thread assigns it; WIC originals larger than 3840 px on the long edge are decoded straight to 3840 px; `PreviewPipeline.Build` takes a `CancellationToken` that QuickLook's fast file switching uses to drop stale work.
 - **EXIF** (`ExifReader`): MetadataExtractor 2.8.1 reads EXIF / GPS / Sony maker notes / HEIF metadata; common enumerations are localised to Chinese; Sony's `SonyRawFileType` (SubIFD tag `0x7000`) maps to `Sony Lossless Compressed RAW 2` etc.; bit depth comes from SubIFD `BitsPerSample`.
-- **Offline reverse geocoding** (`GeoGeocoder`): a compact dataset embedded in `PhotoExifPreview.Core.dll`, built by `tools/geonames/build_geo_data.py` from GeoNames (cities500, admin1 and country names, CC BY 4.0) and Natural Earth country boundaries (public domain). Within 25 km, the most populous populated place is the **city**, and the nearest local place in the same region is the **suburb / district** (e.g. Mishixiang for Hangzhou, Tribeca for New York, Eifuku for Tokyo). In remote areas with nothing within 25 km, the nearest populated place within **150 km** still supplies the region and an approximate city, plus the nearest local place in that region as the suburb (e.g. a photo in rural Yunnan → `Yunnan / Jianshui / Guishan`); beyond that a 0.25° country raster supplies the country alone. Place names are English in English UI; in Chinese UI, China (mainland) and Hong Kong / Macao / Taiwan use Chinese names generated from original GeoNames data (cities500 embedded Chinese aliases, official province names, OpenCC Traditional conversion; Taiwan = 台湾省 / 台灣省, Hong Kong = 香港特别行政区 / 香港特別行政區, Macao = 澳门特别行政区 / 澳門特別行政區, all under 中国), while other countries remain English for now. No network access is used, and the dataset is only decompressed on the first GPS lookup. `tools/geonames/build_immich_geodata.py` can also produce a Chinese-localised Immich `/build/geodata` pack from the same sources.
+- **Offline reverse geocoding** (`GeoGeocoder`): a compact dataset shipped next to `PhotoExifPreview.Core.dll` (`Geo/geo-data.bin.gz.part*`, 1 MB parts concatenated by the loader), built by `tools/geonames/build_geo_data.py` from GeoNames (cities500, admin1 and country names, alternateNamesV2, CN full dump, CC BY 4.0) and Natural Earth country boundaries (public domain). Within 25 km, the most populous populated place is the **city**, and the nearest local place in the same region is the **suburb / district** (e.g. Mishixiang for Hangzhou, Tribeca for New York, Eifuku for Tokyo). In remote areas with nothing within 25 km, the nearest populated place within **150 km** still supplies the region and an approximate city, plus the nearest local place in that region as the suburb (e.g. a photo in rural Yunnan → `Yunnan / Jianshui / Guishan`); beyond that a 0.25° country raster supplies the country alone. Place names are English in English UI; in Chinese UI, country and admin1 region names are Chinese for all countries (from GeoNames alternateNamesV2 / official province names, OpenCC Traditional conversion). China (mainland) and Hong Kong / Macao / Taiwan also localise city / suburb names (mainland China uses the official full names from the GeoNames CN dump ADM2/ADM3/ADM4 rows, e.g. `中国 / 浙江省 / 杭州市 / 米市巷街道`, `中国 / 河南省 / 洛阳市 / 洛龙区`, 瀍河回族区; Hong Kong / Macao / Taiwan use cities500 embedded Chinese aliases; Taiwan = 台湾省 / 台灣省, Hong Kong = 香港特别行政区 / 香港特別行政區, Macao = 澳门特别行政区 / 澳門特別行政區, all under 中国), while city and suburb names in other countries stay in their original English form on purpose (see Place-name localisation scope and rationale). No network access is used, and the dataset is only decompressed on the first GPS lookup. `tools/geonames/build_immich_geodata.py` can also produce a Chinese-localised Immich `/build/geodata` pack from the same sources.
 - **Size**: the package is about 8.3 MB (LibRaw + libheif native DLLs ~2 MB each side plus the ~4.7 MB reverse-geocoding dataset); Magick.NET (used by QuickLook's own ImageViewer, ~100 MB) is not needed.
 
 ## Project structure
@@ -190,7 +197,7 @@ quicklook-photo-exif-preview/
 │   │   ├── HeifDecoder.cs                  # libheif P/Invoke
 │   │   ├── ExifReader.cs / PhotoMetadata.cs
 │   │   ├── GeoGeocoder.cs                  # offline reverse geocoding (embedded GeoNames dataset)
-│   │   ├── Geo/geo-data.bin.gz             # dataset built by tools/geonames/build_geo_data.py
+│   │   ├── Geo/geo-data.bin.gz.part00..04  # dataset parts built by tools/geonames/build_geo_data.py
 │   │   └── PreviewPipeline.cs              # layered preview decisions + orientation rules
 │   ├── QuickLook.Plugin.PhotoExifPreview/  # net462 WPF plugin (no XAML)
 │   │   ├── Plugin.cs                       # IViewer implementation
@@ -199,7 +206,7 @@ quicklook-photo-exif-preview/
 │   └── PhotoExifPreview.Cli/               # console verifier (photoexif)
 ├── tools/geonames/build_geo_data.py       # rebuilds the embedded reverse-geocoding dataset
 ├── tools/geonames/build_immich_geodata.py # builds a Chinese-localised Immich /build/geodata pack
-├── tests/PhotoExifPreview.Tests/           # xUnit tests (272)
+├── tests/PhotoExifPreview.Tests/           # xUnit tests (275)
 │   └── fixtures/                           # synthetic JPEGs (no personal data)
 ├── packaging/
 │   ├── QuickLook.Plugin.Metadata.config    # .qlplugin metadata
@@ -239,11 +246,11 @@ libheif paths: `PHOTOEXIF_LIBRAW_DIR=...\libraw`, `PHOTOEXIF_LIBHEIF_DIR=...\lib
 
 ### Verification done locally (cross-built on macOS)
 
-- `dotnet test`: **272 / 272 pass** (format routing & magic numbers, synthetic ARW/CR2/NEF/RAF TIFF and CRX structures,
+- `dotnet test`: **275 / 275 pass** (format routing & magic numbers, synthetic ARW/CR2/NEF/RAF TIFF and CRX structures,
   embedded JPEG extraction, EXIF parsing, orientation rules, 16-bit linear DNG decoding with strips / predictor /
   downscaling / ColorMatrix1 and parallel rows, CR3 HEVC box parsing, HEVC Y'CbCr → sRGB and PQ → SDR colour
   conversion, caching / prefetching, XMP rating reading and sidecar writing, offline reverse geocoding (synthetic and
-  real GeoNames lookups, city / suburb selection, 150 km remote fallback, country fallback, Chinese localisation for China / Hong Kong / Macao / Taiwan, GPS fixture through EXIF), cancellation, libheif fallback).
+  real GeoNames lookups, city / suburb selection, 150 km remote fallback, country fallback, Chinese localisation for China / Hong Kong / Macao / Taiwan, country / region-only localisation for other countries, GPS fixture through EXIF), cancellation, libheif fallback).
 - Real-sample CLI verification:
   - Sony Alpha 7 V `A7V06409.ARW` (41 MB, 14-bit, Sony Lossless Compressed RAW 2) → `Camera embedded JPEG · JpgFromRaw · 7008 × 4672 · full size`; EXIF `1/250 s · f/4 · ISO 100 · 200 mm · 0 EV · Sony ILCE-7M5 · FE 70-200mm F4 Macro G OSS II · 2026-11-29 16:48:57.865 (UTC+08:00)`;
   - Canon CR2 `IMG_0170.CR2` → `TIFF JPEG Strip · 5184 × 3456 · full size · apply orientation 6`;
@@ -253,7 +260,7 @@ libheif paths: `PHOTOEXIF_LIBRAW_DIR=...\libraw`, `PHOTOEXIF_LIBHEIF_DIR=...\lib
 
 ## Windows verification checklist
 
-1. Double-click `QuickLook.Plugin.PhotoExifPreview-1.5.0.qlplugin` → install in the QuickLook panel → quit and restart QuickLook.
+1. Double-click `QuickLook.Plugin.PhotoExifPreview-1.6.0.qlplugin` → install in the QuickLook panel → quit and restart QuickLook.
 2. Select an Alpha 7 V **ARW** and press Space:
    - upright, full 3:2 frame, no black borders or crop offset;
    - bottom-left badge: `Camera embedded JPEG · JpgFromRaw · 7008 × 4672 · full size · 14-bit · Sony Lossless Compressed RAW 2`;

@@ -146,14 +146,14 @@ public class ExifReaderTests
             Assert.Null(meta.Error);
             Assert.Equal("中国", meta.Country);
             Assert.Equal("浙江省", meta.Region);
-            Assert.Equal("杭州", meta.City);
-            Assert.Equal("米市巷", meta.Suburb);
+            Assert.Equal("杭州市", meta.City);
+            Assert.Equal("米市巷街道", meta.Suburb);
 
             var location = Assert.Single(meta.Sections, s => s.Title == "位置");
             Assert.Contains(location.Items, i => i.Label == "国家" && i.Value == "中国");
             Assert.Contains(location.Items, i => i.Label == "省/州" && i.Value == "浙江省");
-            Assert.Contains(location.Items, i => i.Label == "城市" && i.Value == "杭州");
-            Assert.Contains(location.Items, i => i.Label == "区 / 街道" && i.Value == "米市巷");
+            Assert.Contains(location.Items, i => i.Label == "城市" && i.Value == "杭州市");
+            Assert.Contains(location.Items, i => i.Label == "区 / 街道" && i.Value == "米市巷街道");
         }
         finally
         {
@@ -179,7 +179,7 @@ public class ExifReaderTests
     }
 
     [Fact]
-    public void KeepsPlaceNamesInEnglishForTraditionalChineseAndEnglishUi()
+    public void LocalisesCountryAndRegionOnlyForOtherCountriesInChineseUi()
     {
         byte[] file = TestFixtures.BuildTiffWithGps(-33.8688, 151.2093); // Sydney, southern / eastern hemisphere
         string path = Path.Combine(Path.GetTempPath(), "photoexif-gps-" + Guid.NewGuid() + ".tif");
@@ -189,12 +189,13 @@ public class ExifReaderTests
             var zhTw = ExifReader.Read(path, UiLanguage.ChineseTraditional);
             Assert.Equal(-33.8688, zhTw.Latitude.Value, 3);
             Assert.Equal(151.2093, zhTw.Longitude.Value, 3);
-            Assert.Equal("Australia", zhTw.Country);
-            Assert.Equal("New South Wales", zhTw.Region);
-            Assert.Equal("Sydney", zhTw.City);
+            Assert.Equal("澳大利亞", zhTw.Country);
+            Assert.Equal("新南威爾士州", zhTw.Region);
+            Assert.Equal("Sydney", zhTw.City); // city and suburb stay English
             Assert.Equal("Sydney Central Business District", zhTw.Suburb);
             var locationZhTw = Assert.Single(zhTw.Sections, s => s.Title == "位置");
-            Assert.Contains(locationZhTw.Items, i => i.Label == "國家" && i.Value == "Australia");
+            Assert.Contains(locationZhTw.Items, i => i.Label == "國家" && i.Value == "澳大利亞");
+            Assert.Contains(locationZhTw.Items, i => i.Label == "省/州" && i.Value == "新南威爾士州");
             Assert.Contains(locationZhTw.Items, i => i.Label == "城市" && i.Value == "Sydney");
             Assert.Contains(locationZhTw.Items, i => i.Label == "區 / 街道" && i.Value == "Sydney Central Business District");
 

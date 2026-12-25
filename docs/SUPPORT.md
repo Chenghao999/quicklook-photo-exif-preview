@@ -2,7 +2,7 @@
 
 **English** | [简体中文](SUPPORT.zh-CN.md)
 
-Status: v1.5.0 (2026-12-23). This document is the single reference for what the plugin supports, how each
+Status: v1.6.0 (2026-12-23). This document is the single reference for what the plugin supports, how each
 format is handled, and what it does not support. See also [Testing plan](TESTING.md) and [Roadmap](ROADMAP.md).
 
 ## 1. Scope
@@ -91,23 +91,26 @@ Extension set is identical to lumen-raw's RAW list (`arw sr2 srf crw cr2 cr3 nef
 - **Location**: country, region, city and suburb resolved offline from the GPS coordinates (see below): English in
   English UI; **Chinese** in Simplified / Traditional Chinese UI for mainland China and Hong Kong / Macao / Taiwan
   (Taiwan = 台湾省 / 台灣省, Hong Kong = 香港特别行政区 / 香港特別行政區, Macao = 澳门特别行政区 / 澳門特別行政區,
-  all under 中国); other countries remain English for now. Latitude, longitude, altitude when GPS is present.
+  all under 中国). For all other countries the country and admin1 region are Chinese too, while city and suburb names
+  intentionally stay in English (literal translations often differ from names locals, tourists and the Chinese-language
+  internet actually use, e.g. Auckland City, Mission Bay). Latitude, longitude, altitude when GPS is present.
 - **Author & copyright**: artist, copyright, image description, user comment.
 - **All EXIF tags (N)**: every directory/tag MetadataExtractor reports (including Sony maker notes, GPS, file
   metadata).
 - **Histogram overlay** (not part of the EXIF panel): RGB + luminance histogram sampled from the preview bitmap,
   toggled with `H` or the top-right `Histogram (H)` button; off by default and remembered through QuickLook settings.
 - Enum labels (exposure program, metering, flash, white balance, …) are localised in the UI language; resolved
-  place names are Chinese in Chinese UI for China / Hong Kong / Macao / Taiwan and English otherwise (other countries
-  are planned for a later update).
+  place names are Chinese in Chinese UI for every country / admin1 region, plus city / suburb for mainland China and
+  Hong Kong / Macao / Taiwan; other countries keep their English city / suburb names.
 - **Reverse geocoding**: uses an embedded dataset (no network access). Within 25 km, the most populous populated
   place from GeoNames `cities500` is the city (with its admin1 region and country), and the nearest local place in the
   same region is the suburb / district / neighbourhood (e.g. `Mishixiang` for Hangzhou, `Tribeca` for New York,
   `Eifuku` for Tokyo). In remote areas with nothing within 25 km, the nearest populated place within 150 km still
   supplies the admin1 region and an approximate city, plus the nearest local place in that region as the suburb (e.g.
   `Yunnan / Jianshui / Guishan`); beyond that, a 0.25° Natural Earth country raster supplies the country alone.
-  Chinese names for China / Hong Kong / Macao / Taiwan are generated from the original GeoNames data (cities500
-  embedded Chinese aliases, official province names, OpenCC Traditional conversion); the point set is unchanged.
+  Chinese names are generated from the original GeoNames data (country / admin1 names from alternateNamesV2,
+  mainland China and Hong Kong / Macao / Taiwan city names from cities500 embedded Chinese aliases and the official
+  province table, OpenCC Traditional conversion); the point set is unchanged.
   When the nearest place is in Hong Kong / Macao / Taiwan, the city is chosen inside that territory. The dataset is
   lazily decompressed on the first GPS lookup. Sources: [GeoNames](https://www.geonames.org/) (CC BY 4.0) and Natural Earth (public domain);
   rebuild with `tools/geonames/build_geo_data.py` (see `THIRD-PARTY-NOTICES.md`).

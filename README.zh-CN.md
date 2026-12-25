@@ -39,7 +39,7 @@
 - **拍摄参数**：曝光补偿、曝光程序 / 曝光模式、测光模式、闪光灯、白平衡、焦距、最大光圈、对比度 / 饱和度 / 锐度等；
 - **器材**：相机、镜头、镜头规格、镜头 / 机身序列号；
 - **图像与文件**：图像尺寸、位深、RAW 压缩格式、色彩空间、方向、固件版本、文件格式与大小；
-- **时间、位置与署名**：拍摄 / 数字化 / 修改时间与时区；有 GPS 时显示经纬度与海拔，并根据坐标离线解析出**地名**（国家 / 省州 / 城市 / 区或街区）——默认英文，中文界面下中国大陆与港澳台显示**中文地名**（港澳台按大陆官方命名）；作者、版权、图像描述与用户注释；
+- **时间、位置与署名**：拍摄 / 数字化 / 修改时间与时区；有 GPS 时显示经纬度与海拔，并根据坐标离线解析出**地名**（国家 / 省州 / 城市 / 区或街区）——默认英文；中文界面下**国家与省/州一级行政区显示中文**，中国大陆与港澳台显示中文地名（港澳台按大陆官方命名），其他国家的城市与区 / 街道保留英文（原因见[地名的汉化范围与理由](#地名的汉化范围与理由)）；作者、版权、图像描述与用户注释；
 - **星级评分**：来自 XMP 的 `xmp:Rating`（Lightroom 风格的 `.xmp` 附件或文件内嵌 XMP），显示在面板和照片左上角，可按 `Ctrl` + `0`–`5` 或点击星星修改，改动保存到 `.xmp` 附件；
 - **全部 EXIF 标签**：可展开查看文件里的每一个标签。
 
@@ -109,9 +109,16 @@ RAW 扩展名集合与管线参考 [lumen-raw](https://github.com/hety0211/lumen
 | 软件 | 界面语言 |
 | --- | --- |
 | **QuickLook 4.6.0**（宿主） | 29 种语言：العربية、Català、Deutsch、Ελληνικά、English、Español、Français、עברית、हिन्दी、Magyar、Indonesia、Italiano、日本語、한국어、मराठी、Norsk bokmål、Nederlands、Polski、Português (Brasil)、Português (Portugal)、Română、Русский、Slovenčina、Svenska、Türkçe、Українська、Tiếng Việt、简体中文、繁體中文 |
-| **本插件**（v1.5.0） | **简体中文**、**繁體中文** 与 **English**——根据 Windows 显示语言自动选择（`zh-CN` / `zh-SG` / `zh-Hans*` → 简体中文，`zh-TW` / `zh-HK` / `zh-MO` / `zh-Hant*` → 繁體中文，其余语言 → English）；若宿主线程的界面语言在中文 Windows 上不是中文，还会回退检查 `InstalledUICulture` 与 Win32 `GetUserDefaultUILanguage()`。覆盖查看面板、参数卡片、EXIF 分组标题、枚举值（曝光程序、测光、闪光灯、白平衡…）、预览来源说明与错误提示。文档：[English](README.md) / [简体中文](README.zh-CN.md)。 |
+| **本插件**（v1.6.0） | **简体中文**、**繁體中文** 与 **English**——根据 Windows 显示语言自动选择（`zh-CN` / `zh-SG` / `zh-Hans*` → 简体中文，`zh-TW` / `zh-HK` / `zh-MO` / `zh-Hant*` → 繁體中文，其余语言 → English）；若宿主线程的界面语言在中文 Windows 上不是中文，还会回退检查 `InstalledUICulture` 与 Win32 `GetUserDefaultUILanguage()`。覆盖查看面板、参数卡片、EXIF 分组标题、枚举值（曝光程序、测光、闪光灯、白平衡…）、预览来源说明与错误提示。文档：[English](README.md) / [简体中文](README.zh-CN.md)。 |
 
 欢迎为插件补充更多界面语言——需要翻译的字符串是 `ExifReader.cs`、`PreviewPipeline.cs`、`PhotoPreviewPanel.cs` 与两个解码器里的一小组 `Pick(zh, en)` 文本，添加一种语言就是一个很小的 Pull Request。
+
+### 地名的汉化范围与理由
+
+本插件在中文界面下只对**国家**和**省/州一级行政区**做汉化；中国大陆与港澳台显示中文地名（港澳台按大陆官方命名），**其他国家的城市与区 / 街道名称保留原文英文**。
+
+原因是地名的“字面翻译”和当地实际叫法经常不一致：例如新西兰的 **Auckland City** 大家直接叫 City，而不是翻译出来的「奥克兰大都会」；**Mission Bay** 当地居民、游客和中文互联网也都叫 Mission Bay，没有人叫「教会湾」。这些翻译本身也许没错，但不是当地人、游客和中文网络实际使用的名称，照搬只会让用户困惑。因此本插件不做这类缺少通行度的地名翻译：国家和一级行政区（如 `新西兰 / 奥克兰大区`）用中文，城市与街区保留英文原名（如 `Auckland`、`Mission Bay`）。
+
 
 ### QuickLook 支持什么 vs. 本插件增加了什么
 
@@ -122,16 +129,16 @@ RAW 扩展名集合与管线参考 [lumen-raw](https://github.com/hety0211/lumen
 | EXIF 信息 | 没有专门的 EXIF 面板（仅用于方向和缩略图） | 完整 EXIF 面板：关键参数卡片、分组明细、GPS、厂商注释、全部标签 |
 | 新机型 RAW（Sony Alpha 7 V / ILCE-7M5） | 取决于 ImageViewer 内置 LibRaw 版本 | 直接读取 TIFF IFD 的 `JpgFromRaw`，显示 14-bit 位深与 Sony RAW 压缩类型，有损 *Compressed RAW 2* 也能全尺寸预览 |
 | 16-bit 线性 RGB DNG | — | 内置 `LinearDngReader`（LUMEN RAW 导出等，支持 `ColorMatrix1` 宽色域转换） |
-| 多语言 | 29 种界面语言 | 简体中文 + 繁體中文 + English（跟随 Windows 显示语言） |
+| 多语言 | 29 种界面语言 | 简体中文 + 繁體中文 + English（跟随 Windows 显示语言），详见上节地名汉化范围 |
 
 ## 安装
 
-1. 打开 [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases)，下载 `QuickLook.Plugin.PhotoExifPreview-1.5.0.qlplugin`。
+1. 打开 [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases)，下载 `QuickLook.Plugin.PhotoExifPreview-1.6.0.qlplugin`。
 2. **双击**它（或在资源管理器中选中后按空格），QuickLook 会弹出插件安装面板，点击安装。
 3. 右键系统托盘里的 QuickLook 图标 → **Quit**，然后重新启动 QuickLook。
 4. 在资源管理器里选中照片按空格即可。
 
-**手动安装**：把 `QuickLook.Plugin.PhotoExifPreview-1.5.0.zip` 解压到
+**手动安装**：把 `QuickLook.Plugin.PhotoExifPreview-1.6.0.zip` 解压到
 
 ```
 %AppData%\pooi.moe\QuickLook\QuickLook.Plugin\QuickLook.Plugin.PhotoExifPreview\
@@ -152,7 +159,7 @@ RAW 扩展名集合与管线参考 [lumen-raw](https://github.com/hety0211/lumen
 
 - 选中照片按 **空格**：左侧显示照片，右侧显示 EXIF 信息。
 - 面板顶部：文件名、格式、大小；快门 / 光圈 / ISO / 焦距 / 曝光补偿参数卡片；相机与镜头。
-- 中段分组：**拍摄参数**（曝光程序/模式、测光、闪光灯、白平衡、最大光圈、亮度值、对比度/饱和度/锐度等）、**器材**（机身与镜头序列号、镜头规格等）、**图像与文件**（有效像素尺寸、位深、RAW 压缩格式、色彩空间、固件、EXIF 版本）、**时间**（含亚秒与时区）、**位置**（相机 GPS 坐标、海拔，以及离线解析出的国家 / 省州 / 城市 / 区或街区；中文界面下中国大陆与港澳台显示中文）、**作者与版权**。
+- 中段分组：**拍摄参数**（曝光程序/模式、测光、闪光灯、白平衡、最大光圈、亮度值、对比度/饱和度/锐度等）、**器材**（机身与镜头序列号、镜头规格等）、**图像与文件**（有效像素尺寸、位深、RAW 压缩格式、色彩空间、固件、EXIF 版本）、**时间**（含亚秒与时区）、**位置**（相机 GPS 坐标、海拔，以及离线解析出的国家 / 省州 / 城市 / 区或街区；中文界面下国家与省/州显示中文，中国大陆与港澳台全部中文，其他国家城市 / 区街道保留英文）、**作者与版权**。
 - 底部「**全部 EXIF 标签（N）**」：点击展开 MetadataExtractor 读到的所有目录与标签（含 Sony MakerNote、GPS、文件信息等）。
 - 按 **`I`**（预览窗口需处于激活状态，例如点一下图片或面板）或点击右上角「隐藏信息」：收起右侧面板只看图。
 - 按 **`Ctrl` + `0`–`5`** 或点击面板里的星星打分（`0` 为清除），结果保存到照片旁的 `.xmp` 附件，并在面板和照片左上角显示。
@@ -172,7 +179,7 @@ RAW 预览与元数据方案参考了 [hety0211/lumen-raw](https://github.com/he
 - **Canon CR3 HEVC**（`Cr3HevcPreview`）：在前 4 MiB 中查找带 `hvcC` 负载的 `PRVW` / `THMB` 盒，把 `hvcC` 参数集与 `IMGD` 图像 NAL 单元拼成 NAL 列表，用 `libde265.dll`（随包已带；`de265_start_worker_threads` 最多 4 个工作线程，失败则单线程重试）解码，再将平面 Y'CbCr 直接转成 sRGB——BT.2020 PQ → SDR 采用 BT.2408 的 203 nit 参考白与高光滚降，公式与 lumen-raw 的 `previews.py` 相同。
 - **多核调度与大图性能**：HEVC 工作线程（≤ 4）；`LinearDngReader` 把输出行分给多个核心、每个工作线程独立 FileStream 与 Strip 缓存；WPF 的 `BitmapImage` / `BitmapDecoder` / `TransformedBitmap` 解码放在插件的后台 `Task` 中完成并冻结后才交给 UI 线程赋值；超过 3840 px 长边的 WIC 原图直接按 3840 px 解码；`PreviewPipeline.Build` 接受 `CancellationToken`，快速切换文件时丢弃过期任务。
 - **EXIF**（`ExifReader`）：MetadataExtractor 2.8.1 读取 EXIF / GPS / Sony MakerNote / HEIF 元数据；常见枚举做了中文化；Sony `SonyRawFileType`（SubIFD tag `0x7000`）映射为 `Sony Lossless Compressed RAW 2` 等文本；位深取 SubIFD `BitsPerSample`。
-- **离线逆地理编码**（`GeoGeocoder`）：数据集内嵌在 `PhotoExifPreview.Core.dll` 中，由 `tools/geonames/build_geo_data.py` 从 GeoNames（cities500、admin1 与 countryInfo，CC BY 4.0）和 Natural Earth 国界（公有领域）生成。25 km 内人口最多的居民点为**城市**，同一省/州内最近的本地地点为**区 / 街道**（如杭州的 Mishixiang、纽约的 Tribeca、东京的 Eifuku）。25 km 内没有任何居民点的偏远地区，会继续在 **150 km** 内找最近的有常住人口的居民点，给出省/州与近似城市，并把该省/州内最近的本地地点作为区 / 街道（如云南乡村照片 → `Yunnan / Jianshui / Guishan`）；再远则用 0.25° 国家栅格只给出国家。英文界面显示英文地名；中文界面下中国大陆由原始 GeoNames 数据生成中文名（cities500 内嵌中文别名、官方省名表、OpenCC 繁体转换；如 `中国 / 浙江省 / 杭州 / 米市巷`），港澳台按大陆官方命名显示 `中国 / 香港特别行政区 / 香港 / 旺角`、`中国 / 澳门特别行政区 / 澳门 / 大堂区`、`中国 / 台湾省 / 台北 / 内湖`（繁体对应 `香港特別行政區`、`澳門特別行政區`、`台灣省`），其他国家暂保持英文。不联网，数据集只在第一次遇到 GPS 照片时解压加载。`tools/geonames/build_immich_geodata.py` 还可从同一批原始数据生成中文 Immich `/build/geodata` 数据包。
+- **离线逆地理编码**（`GeoGeocoder`）：数据集随 `PhotoExifPreview.Core.dll` 以 `Geo/geo-data.bin.gz.part*`（1 MB 分片，加载器按顺序拼接）形式分发，由 `tools/geonames/build_geo_data.py` 从 GeoNames（cities500、admin1、countryInfo、alternateNamesV2、CN 全量数据，CC BY 4.0）和 Natural Earth 国界（公有领域）生成。25 km 内人口最多的居民点为**城市**，同一省/州内最近的本地地点为**区 / 街道**（如杭州的 Mishixiang、纽约的 Tribeca、东京的 Eifuku）。25 km 内没有任何居民点的偏远地区，会继续在 **150 km** 内找最近的有常住人口的居民点，给出省/州与近似城市，并把该省/州内最近的本地地点作为区 / 街道（如云南乡村照片 → `Yunnan / Jianshui / Guishan`）；再远则用 0.25° 国家栅格只给出国家。英文界面显示英文地名；中文界面下所有国家的国家与省/州一级名称显示中文（来自 GeoNames alternateNamesV2 与国家/省官方名称，OpenCC 繁体转换），中国大陆与港澳台进一步显示中文城市 / 区街道（中国大陆使用 GeoNames CN 全量数据 ADM2/ADM3/ADM4 官方全称，含市 / 区 / 县 / 街道及民族自治名称，如 `中国 / 浙江省 / 杭州市 / 米市巷街道`、`中国 / 河南省 / 洛阳市 / 洛龙区`、`瀍河回族区`；港澳台使用 cities500 内嵌中文别名与官方省名表，如 `中国 / 香港特别行政区 / 香港 / 旺角`、`中国 / 澳门特别行政区 / 澳门 / 大堂区`、`中国 / 台湾省 / 台北 / 内湖`，繁体对应 `香港特別行政區`、`澳門特別行政區`、`台灣省`）；其他国家城市与区街道**有意保留英文原名**（原因见「地名的汉化范围与理由」）。不联网，数据集只在第一次遇到 GPS 照片时解压加载。`tools/geonames/build_immich_geodata.py` 还可从同一批原始数据生成中文 Immich `/build/geodata` 数据包。
 - **体积**：安装包约 8.3 MB（LibRaw 与 libheif 原生库各约 2 MB，加约 4.7 MB 的离线地名数据集）；不需要 Magick.NET（QuickLook 自带 ImageViewer 用的那个约 100 MB）。
 
 ## 项目结构
@@ -190,7 +197,7 @@ quicklook-photo-exif-preview/
 │   │   ├── HeifDecoder.cs                  # libheif P/Invoke
 │   │   ├── ExifReader.cs / PhotoMetadata.cs
 │   │   ├── GeoGeocoder.cs                  # 离线逆地理编码（内嵌 GeoNames 数据集）
-│   │   ├── Geo/geo-data.bin.gz             # 由 tools/geonames/build_geo_data.py 生成的数据集
+│   │   ├── Geo/geo-data.bin.gz.part00..04  # 由 tools/geonames/build_geo_data.py 生成的数据集分片
 │   │   └── PreviewPipeline.cs              # 分层预览决策与方向合并规则
 │   ├── QuickLook.Plugin.PhotoExifPreview/  # net462 WPF 插件（无 XAML）
 │   │   ├── Plugin.cs                       # IViewer 实现
@@ -199,7 +206,7 @@ quicklook-photo-exif-preview/
 │   └── PhotoExifPreview.Cli/               # 控制台验证工具（photoexif）
 ├── tools/geonames/build_geo_data.py       # 重新生成内嵌逆地理编码数据集
 ├── tools/geonames/build_immich_geodata.py # 生成中文 Immich /build/geodata 数据包
-├── tests/PhotoExifPreview.Tests/           # xUnit 测试（272 项）
+├── tests/PhotoExifPreview.Tests/           # xUnit 测试（275 项）
 │   └── fixtures/                           # 合成的小 JPEG（无个人数据）
 ├── packaging/
 │   ├── QuickLook.Plugin.Metadata.config    # .qlplugin 元数据
@@ -249,7 +256,7 @@ dotnet run --project src/PhotoExifPreview.Cli -- /path/to/photo.ARW --out-dir ou
 
 ## Windows 实测清单
 
-1. 双击 `QuickLook.Plugin.PhotoExifPreview-1.5.0.qlplugin` → QuickLook 弹出安装面板 → 安装 → 退出并重启 QuickLook。
+1. 双击 `QuickLook.Plugin.PhotoExifPreview-1.6.0.qlplugin` → QuickLook 弹出安装面板 → 安装 → 退出并重启 QuickLook。
 2. 选中一张 Alpha 7 V 的 **ARW** 按空格：
    - 画面方向正确、满幅 3:2，无黑边、无裁切错位；
    - 左下角徽标显示 `相机内嵌 JPEG · JpgFromRaw · 7008 × 4672 · 全尺寸 · 14-bit · Sony Lossless Compressed RAW 2`；
