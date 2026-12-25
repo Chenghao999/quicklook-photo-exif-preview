@@ -82,6 +82,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
         private readonly TextBlock _pinLabel;
         private bool _panelVisible = true;
         private bool _disposed;
+        private Window _hookedWindow;
 
         // Zoom / pan state. Fit-to-window is the default; "1" switches to 100% (1 bitmap pixel = 1 DIP),
         // Ctrl + mouse wheel / Ctrl + +/- zoom around the view centre or the pointer, drag pans.
@@ -280,7 +281,9 @@ namespace QuickLook.Plugin.PhotoExifPreview
                 args.Handled = true;
             };
 
-            _histogramLabel = Text(UiText.Pick(_language, "直方图 (H)", "Histogram (H)"), 11.5, SecondaryBrush);
+            _histogramLabel = Text(_showHistogram
+                ? UiText.Pick(_language, "隐藏直方图 (H)", "Hide histogram (H)")
+                : UiText.Pick(_language, "显示直方图 (H)", "Show histogram (H)"), 11.5, SecondaryBrush);
             var histogramButton = new Border
             {
                 Background = BadgeBrush,
@@ -349,6 +352,22 @@ namespace QuickLook.Plugin.PhotoExifPreview
             ApplyPanelVisibility();
 
             Loaded += OnLoaded;
+            Unloaded += OnUnloaded;
+        }
+
+        private void OnUnloaded(object sender, RoutedEventArgs e)
+        {
+            if (_hookedWindow != null)
+            {
+                _hookedWindow.PreviewKeyDown -= OnWindowPreviewKeyDown;
+                _hookedWindow = null;
+            }
+        }
+
+        private void OnWindowPreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (!_disposed)
+                HandleKeyDown(e);
         }
 
         private void OnLoaded(object sender, RoutedEventArgs e)
@@ -362,7 +381,18 @@ namespace QuickLook.Plugin.PhotoExifPreview
                     Keyboard.Focus(this);
                     var window = Window.GetWindow(this);
                     if (window != null)
+                    {
                         UpdatePinLabel(window.Topmost);
+                        if (_hookedWindow != window)
+                        {
+                            if (_hookedWindow != null)
+                                _hookedWindow.PreviewKeyDown -= OnWindowPreviewKeyDown;
+                            _hookedWindow = window;
+                            // Listen on the window as well so shortcuts still work when focus is on
+                            // the QuickLook chrome instead of the image area.
+                            _hookedWindow.PreviewKeyDown += OnWindowPreviewKeyDown;
+                        }
+                    }
                 }
             }), DispatcherPriority.Input);
         }
@@ -370,6 +400,13 @@ namespace QuickLook.Plugin.PhotoExifPreview
         protected override void OnPreviewKeyDown(KeyEventArgs e)
         {
             base.OnPreviewKeyDown(e);
+            HandleKeyDown(e);
+        }
+
+        private void HandleKeyDown(KeyEventArgs e)
+        {
+            if (e.Handled)
+                return;
             var modifiers = Keyboard.Modifiers;
 
             if (e.Key == Key.I && modifiers == ModifierKeys.None)
@@ -609,6 +646,12 @@ namespace QuickLook.Plugin.PhotoExifPreview
         {
             _showHistogram = !_showHistogram;
             PluginSettings.SetShowHistogram(_showHistogram);
+            if (_showHistogram && _histogramData == null && _image.Source is BitmapSource source)
+            {
+                // Fallback when the background histogram pass failed or was skipped: compute it
+                // on demand from the already-decoded bitmap.
+                _histogramData = ComputeHistogram(source);
+            }
             ApplyHistogramVisibility();
             Focus();
         }
@@ -623,7 +666,12 @@ namespace QuickLook.Plugin.PhotoExifPreview
                            _image.Source != null && _image.Visibility == Visibility.Visible;
             _histogramBorder.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
             if (_histogramLabel != null)
+            {
+                _histogramLabel.Text = _showHistogram
+                    ? UiText.Pick(_language, "隐藏直方图 (H)", "Hide histogram (H)")
+                    : UiText.Pick(_language, "显示直方图 (H)", "Show histogram (H)");
                 _histogramLabel.Foreground = _showHistogram ? PrimaryBrush : SecondaryBrush;
+            }
         }
 
         /// <summary>
@@ -638,6 +686,12 @@ namespace QuickLook.Plugin.PhotoExifPreview
             try
             {
                 BitmapSource source = bitmap;
+                if (source.Format != PixelFormats.Bgra32)
+                {
+                    var converted = new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
+                    converted.Freeze();
+                    source = converted;
+                }
                 int maxEdge = Math.Max(source.PixelWidth, source.PixelHeight);
                 if (maxEdge > 1024)
                 {
@@ -646,12 +700,28 @@ namespace QuickLook.Plugin.PhotoExifPreview
                     transformed.Freeze();
                     source = transformed;
                 }
+                int width = source.PixelWidth;
+                int height = source.PixelHeight;
+                if (width <= 0 || height <= 0)
+                    return null;
+                int stride = width * 4;
+                var pixels = new byte[stride * height];
+                source.CopyPixels(pixels, stride, 0);
+                return HistogramData.FromBgra(pixels, width, height, stride);
+            }
+            catch
+            {
+                // Fall through to the full-size conversion below.
+            }
+            try
+            {
+                BitmapSource source = bitmap.Format == PixelFormats.Bgra32
+                    ? bitmap
+                    : new FormatConvertedBitmap(bitmap, PixelFormats.Bgra32, null, 0);
                 if (source.Format != PixelFormats.Bgra32)
-                {
-                    var converted = new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
-                    converted.Freeze();
-                    source = converted;
-                }
+                    return null;
+                if (!ReferenceEquals(source, bitmap) && source.CanFreeze)
+                    source.Freeze();
                 int width = source.PixelWidth;
                 int height = source.PixelHeight;
                 if (width <= 0 || height <= 0)
@@ -1525,6 +1595,11 @@ namespace QuickLook.Plugin.PhotoExifPreview
                 return;
             _disposed = true;
             _currentResult = null;
+            if (_hookedWindow != null)
+            {
+                _hookedWindow.PreviewKeyDown -= OnWindowPreviewKeyDown;
+                _hookedWindow = null;
+            }
             _histogramData = null;
             if (_histogramView != null)
                 _histogramView.Data = null;

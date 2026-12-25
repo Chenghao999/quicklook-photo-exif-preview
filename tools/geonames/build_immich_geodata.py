@@ -10,7 +10,9 @@ This script keeps the original point set (no rows added or removed, so Immich's 
 boundaries do not move) and replaces names for China and the Chinese-named regions Hong Kong,
 Macao and Taiwan:
   * cities500.txt          name / asciiname -> Simplified Chinese names from the embedded
-                           alternatenames column (China, Hong Kong, Macao, Taiwan rows)
+                           alternatenames column; mainland China rows use the official full names
+                           from the GeoNames CN dump ADM2/ADM3/ADM4 data (e.g. 洛阳市 / 洛龙区 /
+                           瀍河回族区), Hong Kong / Macao / Taiwan rows use the cities500 aliases
   * admin1CodesASCII.txt   Chinese province names for CN; Hong Kong / Macao / Taiwan rows ->
                            香港特别行政区 / 澳门特别行政区 / 台湾省
   * countryInfo.txt        Country column for CN / HK / MO / TW -> 中国
@@ -44,6 +46,7 @@ FILES = [
     ("admin1CodesASCII.txt", GEONAMES_DUMP + "admin1CodesASCII.txt"),
     ("admin2Codes.txt", GEONAMES_DUMP + "admin2Codes.txt"),
     ("countryInfo.txt", GEONAMES_DUMP + "countryInfo.txt"),
+    ("CN.zip", GEONAMES_DUMP + "CN.zip"),
     ("ne_10m_admin_0_countries.geojson", NE10M_URL),
 ]
 CITY_ZH_COUNTRIES = {"CN", "HK", "MO", "TW"}
@@ -65,7 +68,8 @@ def ensure_files(src, download):
         os.replace(tmp, path)
 
 
-def build_cities500(src, out_path):
+def build_cities500(src, out_path, cn_admins):
+    adm2, adm3, adm4 = cn_admins
     changed = 0
     total = 0
     with zipfile.ZipFile(os.path.join(src, "cities500.zip")) as z:
@@ -76,7 +80,29 @@ def build_cities500(src, out_path):
                 cols = line.rstrip("\n").split("\t")
                 if len(cols) >= 15 and cols[8] in CITY_ZH_COUNTRIES:
                     total += 1
-                    zh = bg.choose_chinese_name(cols[3], cols[2].strip() or cols[1].strip())
+                    iso = cols[8]
+                    ascii_name = cols[2].strip() or cols[1].strip()
+                    zh = None
+                    if iso == "CN":
+                        feature = cols[7].strip()
+                        short_zh = bg.choose_chinese_name(cols[3], ascii_name, prefer_full=False)
+                        full_zh = bg.choose_chinese_name(cols[3], ascii_name, prefer_full=True)
+                        admin1 = cols[10].strip()
+                        admin2 = cols[11].strip()
+                        official = None
+                        if feature in ("PPLC", "PPLA", "PPLA2"):
+                            official = adm2.get((admin1, admin2))
+                        elif feature == "PPLA3":
+                            for key_name in (short_zh, full_zh):
+                                official = official or adm3.get((admin1, admin2, key_name))
+                                official = official or adm4.get((admin1, admin2, key_name))
+                        else:
+                            for key_name in (short_zh, full_zh):
+                                official = official or adm4.get((admin1, admin2, key_name))
+                                official = official or adm3.get((admin1, admin2, key_name))
+                        zh = official or full_zh or short_zh
+                    else:
+                        zh = bg.choose_chinese_name(cols[3], ascii_name)
                     if zh:
                         cols[1] = zh
                         cols[2] = zh
@@ -139,7 +165,8 @@ def main():
 
     ensure_files(args.src, args.download)
     os.makedirs(args.out, exist_ok=True)
-    build_cities500(args.src, os.path.join(args.out, "cities500.txt"))
+    cn_admins = bg.load_cn_admin_names(args.src)
+    build_cities500(args.src, os.path.join(args.out, "cities500.txt"), cn_admins)
     build_admin1(args.src, os.path.join(args.out, "admin1CodesASCII.txt"))
     build_country_info(args.src, os.path.join(args.out, "countryInfo.txt"))
     shutil.copyfile(os.path.join(args.src, "admin2Codes.txt"),

@@ -2,7 +2,7 @@
 
 [English](TESTING.md) | **简体中文**
 
-状态：v1.6.0（2026-12-23）。与[支持说明](SUPPORT.zh-CN.md)和[后续修改计划](ROADMAP.zh-CN.md)配套阅读。
+状态：v1.6.1（2026-12-23）。与[支持说明](SUPPORT.zh-CN.md)和[后续修改计划](ROADMAP.zh-CN.md)配套阅读。
 
 ## 1. 已经验证过的内容
 
@@ -31,7 +31,7 @@
 
 环境：Windows 10/11 x64，已安装 QuickLook 4.6.0。准备一张 Sony Alpha 7 V 的无损压缩 ARW（可选：一张竖拍 ARW、一张有损压缩 RAW，再加一张 JPEG）。
 
-1. **安装**：双击 `QuickLook.Plugin.PhotoExifPreview-1.6.0.qlplugin` → QuickLook 安装面板 → 安装 → 托盘图标右键 Quit → 重新启动 QuickLook。预期：没有「插件加载失败」弹窗。
+1. **安装**：双击 `QuickLook.Plugin.PhotoExifPreview-1.6.1.qlplugin` → QuickLook 安装面板 → 安装 → 托盘图标右键 Quit → 重新启动 QuickLook。预期：没有「插件加载失败」弹窗。
 2. **Alpha 7 V ARW**：资源管理器选中后按空格。预期：
    - 满幅 3:2、方向正确、无黑边、无裁切错位；
    - 左下角徽标：`相机内嵌 JPEG · JpgFromRaw · 7008 × 4672 · 全尺寸 · 14-bit · Sony Lossless Compressed RAW 2`（英文界面：`Camera embedded JPEG · JpgFromRaw · 7008 × 4672 · full size · 14-bit · Sony Lossless Compressed RAW 2`）；
@@ -42,7 +42,7 @@
 3. **竖拍 ARW**：方向正确、不被二次旋转；窗口高于宽。
 4. **有损压缩 RAW 的 ARW**：仍显示全尺寸内嵌 JPEG（徽标文案相同）。
 5. **面板开关**：点击右上角按钮；在窗口内点一下后按 `I`；两者都能切换面板。按 `R` / `Shift+R` / 点击「旋转 (R)」旋转预览（显示角度徽标，`Ctrl+R` 重置，缩放 / 平移仍正常，不修改文件）。
-6. **直方图**：按 `H` 或点击右上角「直方图 (H)」显示 / 隐藏左下角 RGB + 亮度直方图叠加；切换照片、缩放/平移时保持显示，状态重启 QuickLook 后保持。
+6. **直方图**：按 `H` 或点击右上角「显示直方图 (H)」/「隐藏直方图 (H)」显示 / 隐藏左下角 RGB + 亮度直方图叠加；切换照片、缩放/平移时保持显示，状态重启 QuickLook 后保持。
 6. **调整窗口大小**：图片保持比例，面板不被裁切。
 7. **窗口行为**：标题栏显示文件名；空格/Esc 仍可关闭窗口；快速切换文件时旧预览不会串到新预览，也不抛异常。
 8. **日志检查**：`%AppData%\pooi.moe\QuickLook\QuickLook.Exception.log` 没有新增异常。

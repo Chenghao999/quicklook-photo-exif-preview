@@ -2,7 +2,7 @@
 
 **English** | [简体中文](TESTING.zh-CN.md)
 
-Status: v1.6.0 (2026-12-23). Complements [Support matrix](SUPPORT.md) and [Roadmap](ROADMAP.md).
+Status: v1.6.1 (2026-12-23). Complements [Support matrix](SUPPORT.md) and [Roadmap](ROADMAP.md).
 
 ## 1. What has already been verified
 
@@ -34,7 +34,7 @@ is the plan for that verification.
 Environment: Windows 10/11 x64, QuickLook 4.6.0 installed. Prepare one Sony Alpha 7 V ARW (lossless compressed),
 optionally a portrait ARW and a lossy *Compressed RAW* ARW, plus one JPEG.
 
-1. **Install**: double-click `QuickLook.Plugin.PhotoExifPreview-1.6.0.qlplugin` → QuickLook installer panel →
+1. **Install**: double-click `QuickLook.Plugin.PhotoExifPreview-1.6.1.qlplugin` → QuickLook installer panel →
    Install → tray icon right-click → Quit → start QuickLook again. Expected: no "plugin failed to load" dialog.
 2. **Alpha 7 V ARW**: select it in Explorer and press Space. Expected:
    - full 3:2 frame, upright, no black borders or crop offset;

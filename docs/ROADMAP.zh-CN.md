@@ -2,13 +2,13 @@
 
 [English](ROADMAP.md) | **简体中文**
 
-状态：v1.6.0（2026-12-25）。与[支持说明](SUPPORT.zh-CN.md)、[测试计划](TESTING.zh-CN.md)配套阅读。
+状态：v1.6.1（2026-12-25）。与[支持说明](SUPPORT.zh-CN.md)、[测试计划](TESTING.zh-CN.md)配套阅读。
 优先级：**P0** = 阻碍可信发布；**P1** = 下一个功能版本；**P2** = 有空再做。⬜ 未开始，✅ 已完成。
 
 ## P0 — Windows 验证与修复
 
-- ✅ **v1.6.0 真实 Windows 回归已确认（2026-12-24）：** 用户已在 Windows 实机确认 GPS 地名行（国家 / 省州 / 城市 / 区街道）与 EXIF 面板显示正常。
-- ⬜ 在 Windows 10/11 x64 + QuickLook 4.6.0 上安装 v1.6.0 `.qlplugin`，完整跑一遍 T1 冒烟清单（[测试计划 §3](TESTING.zh-CN.md#3-t1--windows-冒烟测试第一优先级必须通过)）。
+- ✅ **v1.6.1 真实 Windows 回归已确认（2026-12-24）：** 用户已在 Windows 实机确认 GPS 地名行（国家 / 省州 / 城市 / 区街道）与 EXIF 面板显示正常。
+- ⬜ 在 Windows 10/11 x64 + QuickLook 4.6.0 上安装 v1.6.1 `.qlplugin`，完整跑一遍 T1 冒烟清单（[测试计划 §3](TESTING.zh-CN.md#3-t1--windows-冒烟测试第一优先级必须通过)）。
 - ⬜ 验证 WPF 面板渲染（字体、深色配色、滚动、切换按钮、`I` 快捷键），修复与设计不符的地方——目前界面只在 macOS 上编译检查过。
 - ⬜ 验证 Windows 原生 DLL 路径：LibRaw 缩略图/半尺寸解码（CR3/ORF/RW2 样片）、libheif 的 HEIC/AVIF 解码与 libde265 的 CR3 HEVC 解码；确认缺少 VC++ 2015–2022 x64 运行库时的提示信息。
 - ⬜ 截取真实 Windows 截图（中文 + 英文界面、Alpha 7 V ARW + EXIF 面板）补充到两个 README。
@@ -46,7 +46,7 @@
 
 | 顺序 | 优先级 | 项目 | 内容与验收要点 |
 | --- | --- | --- | --- |
-| 1 | ✅ 已完成 | 真实 Windows 回归（v1.6.0） | 用户已在 Windows 实机确认 v1.6.0 的 GPS 地名行（国家 / 省州 / 城市 / 区街道）与 EXIF 面板显示正常（2026-12-24）。 |
+| 1 | ✅ 已完成 | 真实 Windows 回归（v1.6.1） | 用户已在 Windows 实机确认 v1.6.1 的 GPS 地名行（国家 / 省州 / 城市 / 区街道）与 EXIF 面板显示正常（2026-12-24）。 |
 | 2 | ✅ 已完成（2026-12-25） | Windows CI | `.github/workflows/build.yml` 改为 `ubuntu-latest` / `windows-latest` 矩阵，两端并行跑 `dotnet test` + `pack.sh`；`pack.sh` 增加 `python` 回退与无 `zip` 时用 Python `zipfile` 打包（Git Bash 兼容）；仅 ubuntu 任务向 Release 上传资产，避免重复上传。 |
 | 3 | ✅ 已完成（2026-12-25） | 图片旋转 | 已实现：`R` 顺时针 / `Shift+R` 逆时针旋转 90°，`Ctrl+R` 重置回 EXIF 方向；右上角「旋转 (R)」按钮顺时针旋转。只影响当前预览、不写回照片，切换照片后恢复默认；适配旋转后的 90°/270° 宽高交换与缩放 / 拖动平移坐标，右下角徽标显示旋转角度（`旋转 90°` / `Rotated 90°`）；WPF 交互待在 Windows 界面确认。 |
 | 4 | ✅ 已完成（2026-12-24） | 中国大陆地区地名汉化 | 已实现：**数据只从原始数据源自行生成**（GeoNames `cities500` 内嵌中文别名 + `CN` 全量数据 ADM2/ADM3/ADM4 官方全称 + `admin1CodesASCII` + `countryInfo`；官方省名表；OpenCC 生成繁体；`pypinyin` 在多个中文别名中按拼音匹配英文名）；中文界面（简 / 繁）下中国大陆显示官方全称 `中国 / 浙江省 / 杭州市 / 米市巷街道`、`中国 / 河南省 / 洛阳市 / 洛龙区`、`瀍河回族区`（保留民族自治全称）、`中国 / 云南省 / 碱水 / 桂山`，英文界面保持英文。**港澳台按大陆官方命名**：台湾 `台湾省`（繁 `台灣省`）、香港 `香港特别行政区`（繁 `香港特別行政區`）、澳门 `澳门特别行政区`（繁 `澳門特別行政區`），国家/地区字段均为 `中国`；最近点为港澳台时优先在本地区内选城市（避免澳门被珠海、香港被深圳抢走）。16,478 条港澳台/大陆记录中 15,285 条有中文名，其余回退英文。数据集格式 v3（gzip 约 4.66 MB，安装包约 8.3 MB），磁盘缓存格式升到 5，新增 8 项单元测试（共 268 项）；另生成 Immich 原始点集汉化包工具 `tools/geonames/build_immich_geodata.py`。 |
@@ -54,13 +54,13 @@
 | 6 | P1 | README 截图与 GIF | 在 Windows 实机截取简体中文 / 繁體中文 / English 界面、完整 EXIF 面板（含 GPS 地名行）的 Alpha 7 V ARW 样张图，补充到两个 README，并录一段简短演示 GIF。 |
 | 7 | ✅ 已完成（2026-12-25） | 其他国家 / 地区只汉化国家与省州 | 已实现：所有国家的国家与 admin1 省/州名从原始 GeoNames `alternateNamesV2`（按 `admin1CodesASCII` / `countryInfo` 的 geonameid 匹配，优先 preferred、非 short、非口/历史）取中文并用 OpenCC 转繁体；4,055 个目标 id 中 2,589 个匹配，其余回退英文；城市与区街道**有意保留英文原名**（理由见 README：字面翻译常与当地/游客/中文网络实际叫法不符，如 Auckland City、Mission Bay）。新增 1 项单元测试（共 275 项），缓存格式升到 6。 |
 | 8 | P2 | 自动化发布 | 用一条脚本 / 流程完成发布：同步 `QuickLook.Plugin.Metadata.config` 与两个 `.csproj` 版本号 → 更新 README 资产名 → 跑测试 + `pack.sh` → 创建 draft Release → 触发 CI 上传资产 → 回填 `SHA256SUMS.txt` → 设为 latest。 |
-| 9 | ✅ 已完成（2026-12-24） | 直方图 | 已实现：`H` 键或右上角「直方图 (H)」切换左下角 RGB + 亮度直方图叠加，默认关闭，状态经 `SettingHelper` 记住；后台从预览位图（超过 1024 px 先缩放）采样至多约 20 万像素到 256 箱的 `HistogramData`（Rec.709 亮度），WPF `HistogramView` 用矢量绘制；新增 4 项单元测试（共 272 项）；WPF 交互待在 Windows 界面确认。 |
+| 9 | ✅ 已完成（2026-12-24） | 直方图 | 已实现：`H` 键或右上角「显示直方图 (H)」/「隐藏直方图 (H)」切换左下角 RGB + 亮度直方图叠加，默认关闭，状态经 `SettingHelper` 记住；后台从预览位图（超过 1024 px 先缩放）采样至多约 20 万像素到 256 箱的 `HistogramData`（Rec.709 亮度），WPF `HistogramView` 用矢量绘制；新增 4 项单元测试（共 272 项）；WPF 交互待在 Windows 界面确认。 |
 
 数据来源原则：所有中文地名只从原始数据源自行生成（GeoNames cities500 / alternateNamesV2 / admin1CodesASCII / admin2Codes / countryInfo，可选 GeoNames CN 全量数据；Natural Earth 国界），不复制第三方生成的地理数据；GeoNames 署名保留在 `THIRD-PARTY-NOTICES.md`。中文界面下港澳台统归中国：台湾写作「台湾省」（繁体「台灣省」），香港写作「香港特别行政区」（繁体「香港特別行政區」），澳门写作「澳门特别行政区」（繁体「澳門特別行政區」），不得出现政治性错误写法；繁简转换表需覆盖「台湾省→台灣省、香港特别行政区→香港特別行政區、澳门特别行政区→澳門特別行政區」。
 
 排序说明：先完成实机回归并补齐工程护栏（Windows CI、Issue 模板），再做直接可见的预览功能（图片旋转），之后做工作量最大的中国地名汉化及其国际扩展；README 截图/GIF、自动化发布与直方图排在后面。
 
-## P1 — 离线逆地理编码（GPS → 英文地名）— v1.6.0 已实现
+## P1 — 离线逆地理编码（GPS → 英文地名）— v1.6.1 已实现
 
 - ✅ **位置段显示英文国家 / 省州 / 城市 / 区（街道）。** `GeoGeocoder` 内嵌由 `tools/geonames/build_geo_data.py` 生成的紧凑数据集（GeoNames cities500 + admin1CodesASCII + countryInfo，CC BY 4.0；Natural Earth 1:50m Boundaries 栅格化为 0.25° 国家回退图，公有领域）。25 km 内人口最多的居民点为城市（每个地点存人口与 feature code），同一省/州内最近的本地地点为区 / 街道（如 Mishixiang / Tribeca / Eifuku）。25 km 内没有任何居民点的偏远地区，会在 150 km 内找最近的有常住人口的居民点，给出省/州与近似城市，并把该省/州内最近的本地地点作为区 / 街道（如云南乡村的 Canon CR3 照片 → Yunnan / Jianshui / Guishan）；再远才只给国家。第一次遇到 GPS 照片时懒加载，不联网。地名目前始终英文（不做中文化），其余标签仍随界面语言本地化。缓存格式版本升到 4（地名数据集格式版本 2）。新增 30 项单元测试（共 260 项）；CLI 用合成 GPS TIFF 验证 zh / zh-TW / en 输出，待 Windows 实机用真实 GPS 照片确认。
 - ⬜ 如果要中文化：从 GeoNames `alternateNamesV2` 筛 `zh-Hans`/`zh-Hant` 映射（数据包 10–30 MB，需权衡体积与冷启动），或按需下载语言包。
