@@ -187,6 +187,26 @@ namespace PhotoExifPreview.Core
                 if (name.EndsWith("geo-data.bin.gz", StringComparison.OrdinalIgnoreCase))
                     return assembly.GetManifestResourceStream(name);
             }
+            // Some MSBuild / SDK combinations (seen on the Windows runner) compile embedded
+            // resources into a separate *.resources.dll, so also look for the dataset shipped
+            // next to the assembly (Core.csproj copies it to Geo/geo-data.bin.gz).
+            try
+            {
+                string baseDir = Path.GetDirectoryName(assembly.Location);
+                if (!string.IsNullOrEmpty(baseDir))
+                {
+                    string nested = Path.Combine(baseDir, "Geo", "geo-data.bin.gz");
+                    if (File.Exists(nested))
+                        return File.OpenRead(nested);
+                    string flat = Path.Combine(baseDir, "geo-data.bin.gz");
+                    if (File.Exists(flat))
+                        return File.OpenRead(flat);
+                }
+            }
+            catch
+            {
+                // Fall through to null.
+            }
             return null;
         }
 

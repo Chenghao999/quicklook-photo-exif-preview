@@ -50,6 +50,7 @@ for required in \
     QuickLook.Plugin.Metadata.config \
     QuickLook.Plugin.PhotoExifPreview.dll \
     PhotoExifPreview.Core.dll \
+    Geo/geo-data.bin.gz \
     MetadataExtractor.dll \
     XmpCore.dll \
     Sdcb.LibRaw.dll \

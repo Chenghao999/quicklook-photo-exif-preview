@@ -24,6 +24,9 @@
   <ItemGroup>
     <!-- Offline reverse-geocoding dataset built by tools/geonames/build_geo_data.py. -->
     <EmbeddedResource Include="Geo\geo-data.bin.gz" LogicalName="PhotoExifPreview.Core.Geo.geo-data.bin.gz" />
+    <!-- Also ship the dataset next to the assembly: some Windows MSBuild/SDK combinations emit
+         embedded resources into a separate .resources.dll, so GeoGeocoder falls back to this file. -->
+    <Content Include="Geo\geo-data.bin.gz" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
