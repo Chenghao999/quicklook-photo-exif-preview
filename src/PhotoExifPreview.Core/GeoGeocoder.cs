@@ -175,16 +175,32 @@ namespace PhotoExifPreview.Core
 
         internal static string LoadError { get; private set; }
 
+        private static Stream OpenDatasetStream(Assembly assembly)
+        {
+            var stream = assembly.GetManifestResourceStream(ResourceName);
+            if (stream != null)
+                return stream;
+            // Defensive fallback: the MSBuild logical name can differ slightly across SDK / OS
+            // combinations, so match the embedded file name by suffix as well.
+            foreach (var name in assembly.GetManifestResourceNames())
+            {
+                if (name.EndsWith("geo-data.bin.gz", StringComparison.OrdinalIgnoreCase))
+                    return assembly.GetManifestResourceStream(name);
+            }
+            return null;
+        }
+
         private static GeoGeocoder TryLoadEmbedded()
         {
             try
             {
                 var assembly = typeof(GeoGeocoder).GetTypeInfo().Assembly;
-                using (var stream = assembly.GetManifestResourceStream(ResourceName))
+                using (var stream = OpenDatasetStream(assembly))
                 {
                     if (stream == null)
                     {
-                        LoadError = "resource not found: " + ResourceName;
+                        LoadError = "resource not found: " + ResourceName + " (available: " +
+                                    string.Join(", ", assembly.GetManifestResourceNames()) + ")";
                         return null;
                     }
                     return FromGZipStream(stream);

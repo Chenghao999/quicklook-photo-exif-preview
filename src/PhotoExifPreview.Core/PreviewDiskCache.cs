@@ -83,18 +83,24 @@ namespace PhotoExifPreview.Core
             {
                 if (!File.Exists(file))
                     return false;
-                PreviewResult loaded;
+                PreviewResult loaded = null;
+                bool corrupt = false;
                 using (var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
                 using (var reader = new BinaryReader(stream, Encoding.UTF8))
                 {
                     if (!ReadHeader(reader))
                     {
-                        TryDelete(file);
-                        return false;
+                        corrupt = true;
                     }
-                    loaded = ReadResult(reader);
+                    else
+                    {
+                        loaded = ReadResult(reader);
+                        if (loaded == null)
+                            corrupt = true;
+                    }
                 }
-                if (loaded == null)
+                // Delete only after the stream is closed: Windows refuses to delete an open file.
+                if (corrupt)
                 {
                     TryDelete(file);
                     return false;
