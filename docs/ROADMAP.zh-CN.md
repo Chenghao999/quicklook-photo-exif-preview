@@ -53,7 +53,7 @@
 | 5 | ✅ 已完成（2026-12-25） | Issue 模板 | 已新增 `.github/ISSUE_TEMPLATE/bug_report.yml`（问题反馈，含 Windows / QuickLook / 插件版本、格式、复现步骤、日志与隐私提醒）与 `sample_submission.yml`（样片提交，含机型 / 格式 / 压缩 / 分享链接 / 隐私与授权确认）及 `config.yml`。 |
 | 6 | P1 | README 截图与 GIF | 在 Windows 实机截取简体中文 / 繁體中文 / English 界面、完整 EXIF 面板（含 GPS 地名行）的 Alpha 7 V ARW 样张图，补充到两个 README，并录一段简短演示 GIF。 |
 | 7 | ✅ 已完成（2026-12-25） | 其他国家 / 地区只汉化国家与省州 | 已实现：所有国家的国家与 admin1 省/州名从原始 GeoNames `alternateNamesV2`（按 `admin1CodesASCII` / `countryInfo` 的 geonameid 匹配，优先 preferred、非 short、非口/历史）取中文并用 OpenCC 转繁体；4,055 个目标 id 中 2,589 个匹配，其余回退英文；城市与区街道**有意保留英文原名**（理由见 README：字面翻译常与当地/游客/中文网络实际叫法不符，如 Auckland City、Mission Bay）。新增 1 项单元测试（共 275 项），缓存格式升到 6。 |
-| 8 | P2 | 自动化发布 | 用一条脚本 / 流程完成发布：同步 `QuickLook.Plugin.Metadata.config` 与两个 `.csproj` 版本号 → 更新 README 资产名 → 跑测试 + `pack.sh` → 创建 draft Release → 触发 CI 上传资产 → 回填 `SHA256SUMS.txt` → 设为 latest。 |
+| 8 | ✅ 已完成（2026-12-25） | 自动化发布 | 新增 `tools/release.py <版本> --notes-file <说明>`：同步版本号（metadata、两个 `.csproj`、README/docs）→ `dotnet test` + `pack.sh` → commit → 建 draft Release → push 触发 CI 附加资产 → 下载 `SHA256SUMS.txt` 回填说明 → 设为 Latest；已通过 `--help` 与语法检查，首次实际使用将随下一个版本验证。 |
 | 9 | ✅ 已完成（2026-12-24） | 直方图 | 已实现：`H` 键或右上角「直方图 (H)」在右侧面板机型与镜头行下方显示 / 隐藏直方图，直方图右上角按钮可切换「RGB 三色」（RGB + 亮度）与「纯白」（仅亮度）；默认关闭，显示状态与色彩模式经 `SettingHelper` 记住；后台从预览位图（超过 1024 px 先缩放）采样至多约 20 万像素到 256 箱的 `HistogramData`（Rec.709 亮度），WPF `HistogramView` 用矢量绘制；新增 4 项单元测试（共 272 项）；WPF 交互待在 Windows 界面确认。 |
 
 数据来源原则：所有中文地名只从原始数据源自行生成（GeoNames cities500 / alternateNamesV2 / admin1CodesASCII / admin2Codes / countryInfo，可选 GeoNames CN 全量数据；Natural Earth 国界），不复制第三方生成的地理数据；GeoNames 署名保留在 `THIRD-PARTY-NOTICES.md`。中文界面下港澳台统归中国：台湾写作「台湾省」（繁体「台灣省」），香港写作「香港特别行政区」（繁体「香港特別行政區」），澳门写作「澳门特别行政区」（繁体「澳門特別行政區」），不得出现政治性错误写法；繁简转换表需覆盖「台湾省→台灣省、香港特别行政区→香港特別行政區、澳门特别行政区→澳門特別行政區」。
@@ -145,7 +145,7 @@ lumen-raw 对 HDR PQ 拍摄的 CR3（如 EOS R5 Mark II）用 FFmpeg 解码内�
 
 - ✅ 每个 Release 增加 `SHA256SUMS.txt` 资产（并在说明里列校验和），与 lumen-raw 一致（自 v1.2.11 起）。
 - ⬜ 精简安装包：审查复制进包的约 80 个 `netstandard` facade DLL，只保留 .NET Framework 4.6.2 真正需要的。
-- ⬜ 展开「全部 EXIF 标签」时再懒加载列表（目前构建面板时就提前创建）。
+- ✅ 展开「全部 EXIF 标签」时才构建标签行（v1.6.3，首次展开时懒加载；面板构建不再提前创建全部标签控件）。
 - ✅ 上游列表：README 插件目录链接 PR [QL-Win/QuickLook#2120](https://github.com/QL-Win/QuickLook/pull/2120) 已合并（2026-12-20）；PhotoExifPreview 已加入 wiki [Available Plugins](https://github.com/QL-Win/QuickLook/wiki/Available-Plugins)（2026-12-21，wiki 提交 `7072c4f`）；PR [#2122](https://github.com/QL-Win/QuickLook/pull/2122) 与 Issue [#2123](https://github.com/QL-Win/QuickLook/issues/2123) 因插件列表不在主仓库维护已被维护者关闭。
 
 ## 非目标

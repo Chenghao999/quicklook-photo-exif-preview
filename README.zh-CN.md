@@ -206,6 +206,7 @@ quicklook-photo-exif-preview/
 │   └── PhotoExifPreview.Cli/               # 控制台验证工具（photoexif）
 ├── tools/geonames/build_geo_data.py       # 重新生成内嵌逆地理编码数据集
 ├── tools/geonames/build_immich_geodata.py # 生成中文 Immich /build/geodata 数据包
+├── tools/release.py                       # 一键发布（改版本、测试、打包、CI、校验和、发布）
 ├── tests/PhotoExifPreview.Tests/           # xUnit 测试（275 项）
 │   └── fixtures/                           # 合成的小 JPEG（无个人数据）
 ├── packaging/
@@ -239,6 +240,9 @@ dotnet run --project src/PhotoExifPreview.Cli -- /path/to/photo.ARW --out-dir ou
 
 # 4. 打包 .qlplugin（输出到 artifacts/）
 ./packaging/pack.sh
+
+# 5. 一键发布（发布说明里需包含 PENDING_SHA256 占位符）
+python3 tools/release.py 1.6.3 --notes-file /tmp/release-v1.6.3-notes.md
 ```
 
 在 Windows 上运行 CLI 验证 LibRaw / libheif 路径时，可以把解压后的包目录中的原生库路径传给环境变量：

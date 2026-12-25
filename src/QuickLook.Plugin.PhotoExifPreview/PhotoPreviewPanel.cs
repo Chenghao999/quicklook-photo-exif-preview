@@ -1524,13 +1524,21 @@ namespace QuickLook.Plugin.PhotoExifPreview
                     "▾  All EXIF tags (" + meta.AllTagCount + ")");
                 var toggleLabel = Text(collapsedLabel, 12, SecondaryBrush, FontWeights.Medium);
                 var allStack = new StackPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 4, 0, 0) };
-                foreach (var section in meta.AllSections)
+                bool allBuilt = false;
+
+                void BuildAllTags()
                 {
-                    var header = Text(section.Title, 10.5, MutedBrush, FontWeights.SemiBold, wrap: true);
-                    header.Margin = new Thickness(0, 10, 0, 2);
-                    allStack.Children.Add(header);
-                    foreach (var item in section.Items)
-                        allStack.Children.Add(BuildRow(item.Label, item.Value, 11, 118));
+                    if (allBuilt)
+                        return;
+                    allBuilt = true;
+                    foreach (var section in meta.AllSections)
+                    {
+                        var header = Text(section.Title, 10.5, MutedBrush, FontWeights.SemiBold, wrap: true);
+                        header.Margin = new Thickness(0, 10, 0, 2);
+                        allStack.Children.Add(header);
+                        foreach (var item in section.Items)
+                            allStack.Children.Add(BuildRow(item.Label, item.Value, 11, 118));
+                    }
                 }
 
                 var toggle = new Border
@@ -1544,6 +1552,8 @@ namespace QuickLook.Plugin.PhotoExifPreview
                 toggle.MouseLeftButtonUp += (sender, args) =>
                 {
                     bool show = allStack.Visibility != Visibility.Visible;
+                    if (show)
+                        BuildAllTags(); // build the tag rows only when the section is first expanded
                     allStack.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
                     toggleLabel.Text = show ? expandedLabel : collapsedLabel;
                     args.Handled = true;

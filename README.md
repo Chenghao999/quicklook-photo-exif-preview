@@ -206,6 +206,7 @@ quicklook-photo-exif-preview/
 │   └── PhotoExifPreview.Cli/               # console verifier (photoexif)
 ├── tools/geonames/build_geo_data.py       # rebuilds the embedded reverse-geocoding dataset
 ├── tools/geonames/build_immich_geodata.py # builds a Chinese-localised Immich /build/geodata pack
+├── tools/release.py                       # one-command release (bump, test, pack, CI, checksums, publish)
 ├── tests/PhotoExifPreview.Tests/           # xUnit tests (275)
 │   └── fixtures/                           # synthetic JPEGs (no personal data)
 ├── packaging/
@@ -239,6 +240,9 @@ dotnet run --project src/PhotoExifPreview.Cli -- /path/to/photo.ARW --out-dir ou
 
 # 4. Package .qlplugin (output in artifacts/)
 ./packaging/pack.sh
+
+# 5. One-command release (notes file must contain PENDING_SHA256)
+python3 tools/release.py 1.6.3 --notes-file /tmp/release-v1.6.3-notes.md
 ```
 
 On Windows you can point the CLI at the native folders from an extracted `.qlplugin` package to verify the LibRaw /
