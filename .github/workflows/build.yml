@@ -26,6 +26,14 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
+      - name: Debug embedded resource (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          ls -la src/PhotoExifPreview.Core/Geo
+          file src/PhotoExifPreview.Core/Geo/geo-data.bin.gz || true
+          dotnet msbuild src/PhotoExifPreview.Core/PhotoExifPreview.Core.csproj -getItem:EmbeddedResource -p:TargetFramework=net8.0
+
       - name: Run unit tests
         run: dotnet test tests/PhotoExifPreview.Tests/PhotoExifPreview.Tests.csproj -c Release --verbosity minimal
 
