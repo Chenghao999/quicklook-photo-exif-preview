@@ -56,6 +56,7 @@ FILES = [
     ("admin1CodesASCII.txt", GEONAMES_DUMP + "admin1CodesASCII.txt"),
     ("admin2Codes.txt", GEONAMES_DUMP + "admin2Codes.txt"),
     ("countryInfo.txt", GEONAMES_DUMP + "countryInfo.txt"),
+    ("alternateNamesV2.zip", GEONAMES_DUMP + "alternateNamesV2.zip"),
     ("CN.zip", GEONAMES_DUMP + "CN.zip"),
     ("ne_10m_admin_0_countries.geojson", NE10M_URL),
 ]
