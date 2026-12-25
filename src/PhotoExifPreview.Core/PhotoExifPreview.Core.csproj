@@ -22,10 +22,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Offline reverse-geocoding dataset built by tools/geonames/build_geo_data.py. -->
-    <EmbeddedResource Include="Geo\geo-data.bin.gz" LogicalName="PhotoExifPreview.Core.Geo.geo-data.bin.gz" />
-    <!-- Also ship the dataset next to the assembly: some Windows MSBuild/SDK combinations emit
-         embedded resources into a separate .resources.dll, so GeoGeocoder falls back to this file. -->
+    <!-- Offline reverse-geocoding dataset built by tools/geonames/build_geo_data.py. Shipped as
+         a content file next to the assembly (Geo/geo-data.bin.gz): embedding it as a manifest
+         resource broke on the Windows runner, where MSBuild compiled it into a separate
+         *.resources.dll instead of the main PhotoExifPreview.Core.dll. -->
     <Content Include="Geo\geo-data.bin.gz" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
