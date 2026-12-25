@@ -2,7 +2,7 @@
 
 **English** | [简体中文](SUPPORT.zh-CN.md)
 
-Status: v1.6.1 (2026-12-23). This document is the single reference for what the plugin supports, how each
+Status: v1.6.2 (2026-12-23). This document is the single reference for what the plugin supports, how each
 format is handled, and what it does not support. See also [Testing plan](TESTING.md) and [Roadmap](ROADMAP.md).
 
 ## 1. Scope
@@ -98,8 +98,8 @@ Extension set is identical to lumen-raw's RAW list (`arw sr2 srf crw cr2 cr3 nef
 - **All EXIF tags (N)**: every directory/tag MetadataExtractor reports (including Sony maker notes, GPS, file
   metadata).
 - **Histogram**: shown in the EXIF panel **below the camera & lens lines**, sampled from the preview bitmap;
-  toggled with `H` or the top-right `Show histogram (H)` / `Hide histogram (H)` button. Its header switches between
-  `Color` (RGB + luminance) and `White` (luminance only). Off by default; visibility and color mode are remembered
+  toggled with `H` or the top-right `Histogram (H)` button. The button at the histogram's top-right switches between
+  `RGB` (RGB + luminance) and `White` (luminance only). Off by default; visibility and color mode are remembered
   through QuickLook settings.
 - Enum labels (exposure program, metering, flash, white balance, …) are localised in the UI language; resolved
   place names are Chinese in Chinese UI for every country / admin1 region, plus city / suburb for mainland China and

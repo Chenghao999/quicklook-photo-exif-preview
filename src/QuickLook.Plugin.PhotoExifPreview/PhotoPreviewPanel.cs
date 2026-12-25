@@ -66,8 +66,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
         private readonly Border _histogramBorder;
         private readonly HistogramView _histogramView;
         private readonly TextBlock _histogramLabel;
-        private readonly TextBlock _histogramColorLabel;
-        private readonly TextBlock _histogramWhiteLabel;
+        private readonly TextBlock _histogramModeLabel;
         private readonly TextBlock _rotationLabel;
         private HistogramData _histogramData;
         private int _rotationQuarter;
@@ -238,17 +237,23 @@ namespace QuickLook.Plugin.PhotoExifPreview
             };
             var histogramHeader = new Grid { Margin = new Thickness(0, 0, 0, 4) };
             histogramHeader.Children.Add(Text(UiText.Pick(_language, "直方图", "Histogram"), 10.5, MutedBrush));
-            var histogramModes = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-            _histogramColorLabel = Text(UiText.Pick(_language, "彩色", "Color"), 10.5, MutedBrush);
-            _histogramColorLabel.Cursor = Cursors.Hand;
-            _histogramColorLabel.MouseLeftButtonUp += (sender, args) => { SetHistogramColorMode(true); args.Handled = true; };
-            _histogramWhiteLabel = Text(UiText.Pick(_language, "纯白", "White"), 10.5, MutedBrush);
-            _histogramWhiteLabel.Margin = new Thickness(10, 0, 0, 0);
-            _histogramWhiteLabel.Cursor = Cursors.Hand;
-            _histogramWhiteLabel.MouseLeftButtonUp += (sender, args) => { SetHistogramColorMode(false); args.Handled = true; };
-            histogramModes.Children.Add(_histogramColorLabel);
-            histogramModes.Children.Add(_histogramWhiteLabel);
-            histogramHeader.Children.Add(histogramModes);
+            _histogramModeLabel = Text(string.Empty, 10.5, PrimaryBrush);
+            var histogramModeButton = new Border
+            {
+                Background = BadgeBrush,
+                CornerRadius = new CornerRadius(4),
+                Padding = new Thickness(7, 2, 7, 2),
+                HorizontalAlignment = HorizontalAlignment.Right,
+                Cursor = Cursors.Hand,
+                ToolTip = UiText.Pick(_language, "点击切换 RGB 三色 / 纯白", "Click to switch RGB / White"),
+                Child = _histogramModeLabel,
+            };
+            histogramModeButton.MouseLeftButtonUp += (sender, args) =>
+            {
+                SetHistogramColorMode(!_histogramColorMode);
+                args.Handled = true;
+            };
+            histogramHeader.Children.Add(histogramModeButton);
             var histogramStack = new StackPanel();
             histogramStack.Children.Add(histogramHeader);
             histogramStack.Children.Add(_histogramView);
@@ -268,6 +273,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
             _showHistogram = PluginSettings.ShowHistogram;
             _histogramColorMode = PluginSettings.HistogramColor;
             _histogramView.ColorMode = _histogramColorMode;
+            UpdateHistogramModeLabels();
             _toggleLabel = Text(UiText.Pick(_language, "隐藏信息 (I)", "Hide info (I)"), 11.5, SecondaryBrush);
             var toggle = new Border
             {
@@ -300,9 +306,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
                 args.Handled = true;
             };
 
-            _histogramLabel = Text(_showHistogram
-                ? UiText.Pick(_language, "隐藏直方图 (H)", "Hide histogram (H)")
-                : UiText.Pick(_language, "显示直方图 (H)", "Show histogram (H)"), 11.5, SecondaryBrush);
+            _histogramLabel = Text(UiText.Pick(_language, "直方图 (H)", "Histogram (H)"), 11.5, SecondaryBrush);
             var histogramButton = new Border
             {
                 Background = BadgeBrush,
@@ -687,10 +691,12 @@ namespace QuickLook.Plugin.PhotoExifPreview
 
         private void UpdateHistogramModeLabels()
         {
-            if (_histogramColorLabel != null)
-                _histogramColorLabel.Foreground = _histogramColorMode ? PrimaryBrush : MutedBrush;
-            if (_histogramWhiteLabel != null)
-                _histogramWhiteLabel.Foreground = _histogramColorMode ? MutedBrush : PrimaryBrush;
+            if (_histogramModeLabel != null)
+            {
+                _histogramModeLabel.Text = _histogramColorMode
+                    ? UiText.Pick(_language, "RGB 三色", "RGB")
+                    : UiText.Pick(_language, "纯白", "White");
+            }
         }
 
         private void ApplyHistogramVisibility()
@@ -706,12 +712,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
             _histogramBorder.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
             UpdateHistogramModeLabels();
             if (_histogramLabel != null)
-            {
-                _histogramLabel.Text = _showHistogram
-                    ? UiText.Pick(_language, "隐藏直方图 (H)", "Hide histogram (H)")
-                    : UiText.Pick(_language, "显示直方图 (H)", "Show histogram (H)");
                 _histogramLabel.Foreground = _showHistogram ? PrimaryBrush : SecondaryBrush;
-            }
         }
 
         /// <summary>
