@@ -26,16 +26,6 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
-      - name: Debug embedded resource (Windows)
-        if: runner.os == 'Windows'
-        shell: bash
-        run: |
-          dotnet build src/PhotoExifPreview.Core/PhotoExifPreview.Core.csproj -c Release -f net8.0 -v:n > /tmp/core-build.log
-          grep -iE "csc|resource" /tmp/core-build.log | tail -5 || true
-          ls -la src/PhotoExifPreview.Core/bin/Release/net8.0/PhotoExifPreview.Core.dll
-          grep -a -o "PhotoExifPreview.Core.Geo.geo-data.bin.gz" src/PhotoExifPreview.Core/bin/Release/net8.0/PhotoExifPreview.Core.dll | head -1 || echo "resource name string not found in dll"
-          powershell -NoProfile -Command "$a=[Reflection.Assembly]::LoadFrom((Resolve-Path 'src/PhotoExifPreview.Core/bin/Release/net8.0/PhotoExifPreview.Core.dll')); Write-Host ('count=' + $a.GetManifestResourceNames().Count); $a.GetManifestResourceNames() | ForEach-Object { Write-Host $_ }"
-
       - name: Run unit tests
         run: dotnet test tests/PhotoExifPreview.Tests/PhotoExifPreview.Tests.csproj -c Release --verbosity minimal
 
