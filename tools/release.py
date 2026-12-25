@@ -99,7 +99,15 @@ def main():
         if not os.path.exists(full):
             continue
         text = open(full, encoding="utf-8").read()
-        if old_version in text:
+        # ROADMAP files keep historical vX.Y.Z mentions (Windows regressions, implemented-in
+        # notes); only the current-status header should follow the release version.
+        if path.startswith("docs/ROADMAP"):
+            pattern = r"^((?:Status|状态)[:：]?\s*v?)" + re.escape(old_version)
+            updated, count = re.subn(pattern, r"\g<1>" + new_version, text, count=1, flags=re.M)
+            if count:
+                write(path, updated)
+                print("  updated", path, "(status line only)")
+        elif old_version in text:
             write(path, text.replace(old_version, new_version))
             print("  updated", path)
 
