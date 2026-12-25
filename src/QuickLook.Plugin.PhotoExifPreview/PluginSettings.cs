@@ -11,6 +11,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
         private const string Domain = "QuickLook.Plugin.PhotoExifPreview";
         private const string ShowInfoPanelKey = "ShowInfoPanel";
         private const string ShowHistogramKey = "ShowHistogram";
+        private const string HistogramColorKey = "HistogramColor";
 
         /// <summary>Whether the EXIF panel is shown; toggled with the I key / the top-right button.</summary>
         public static bool ShowInfoPanel
@@ -61,6 +62,34 @@ namespace QuickLook.Plugin.PhotoExifPreview
             try
             {
                 SettingHelper.Set(ShowHistogramKey, value, Domain);
+            }
+            catch
+            {
+                // Read-only profile or missing host helper: the toggle still works for this preview.
+            }
+        }
+
+        /// <summary>Histogram colour mode: true = RGB + luminance (color), false = luminance only (white).</summary>
+        public static bool HistogramColor
+        {
+            get
+            {
+                try
+                {
+                    return SettingHelper.Get(HistogramColorKey, true, Domain);
+                }
+                catch
+                {
+                    return true;
+                }
+            }
+        }
+
+        public static void SetHistogramColor(bool value)
+        {
+            try
+            {
+                SettingHelper.Set(HistogramColorKey, value, Domain);
             }
             catch
             {

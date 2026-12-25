@@ -66,10 +66,13 @@ namespace QuickLook.Plugin.PhotoExifPreview
         private readonly Border _histogramBorder;
         private readonly HistogramView _histogramView;
         private readonly TextBlock _histogramLabel;
+        private readonly TextBlock _histogramColorLabel;
+        private readonly TextBlock _histogramWhiteLabel;
         private readonly TextBlock _rotationLabel;
         private HistogramData _histogramData;
         private int _rotationQuarter;
         private bool _showHistogram;
+        private bool _histogramColorMode = true;
         private readonly List<TextBlock> _panelStars = new List<TextBlock>();
         private TextBlock _panelRatingNumeric;
         private TextBlock _panelRatingHint;
@@ -225,30 +228,46 @@ namespace QuickLook.Plugin.PhotoExifPreview
             };
             _imageHost.Children.Add(_ratingOverlay);
 
-            // Optional RGB + luminance histogram overlay (H key / top-right button). Hidden by
-            // default; its state is remembered through QuickLook's SettingHelper.
+            // RGB / luminance histogram in the EXIF panel, placed below the camera & lens lines.
+            // Hidden by default; shown/hidden with the H key or the top-right button, and the header
+            // offers a Color / White (luminance-only) switch.
             _histogramView = new HistogramView
             {
-                Width = HistogramWidth,
                 Height = HistogramHeight,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
             };
+            var histogramHeader = new Grid { Margin = new Thickness(0, 0, 0, 4) };
+            histogramHeader.Children.Add(Text(UiText.Pick(_language, "直方图", "Histogram"), 10.5, MutedBrush));
+            var histogramModes = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            _histogramColorLabel = Text(UiText.Pick(_language, "彩色", "Color"), 10.5, MutedBrush);
+            _histogramColorLabel.Cursor = Cursors.Hand;
+            _histogramColorLabel.MouseLeftButtonUp += (sender, args) => { SetHistogramColorMode(true); args.Handled = true; };
+            _histogramWhiteLabel = Text(UiText.Pick(_language, "纯白", "White"), 10.5, MutedBrush);
+            _histogramWhiteLabel.Margin = new Thickness(10, 0, 0, 0);
+            _histogramWhiteLabel.Cursor = Cursors.Hand;
+            _histogramWhiteLabel.MouseLeftButtonUp += (sender, args) => { SetHistogramColorMode(false); args.Handled = true; };
+            histogramModes.Children.Add(_histogramColorLabel);
+            histogramModes.Children.Add(_histogramWhiteLabel);
+            histogramHeader.Children.Add(histogramModes);
+            var histogramStack = new StackPanel();
+            histogramStack.Children.Add(histogramHeader);
+            histogramStack.Children.Add(_histogramView);
             _histogramBorder = new Border
             {
-                Background = BadgeBrush,
+                Background = SubtleBrush,
                 CornerRadius = new CornerRadius(6),
-                Padding = new Thickness(8, 6, 8, 6),
-                HorizontalAlignment = HorizontalAlignment.Left,
-                VerticalAlignment = VerticalAlignment.Bottom,
-                Margin = new Thickness(16, 0, 0, 50),
+                Padding = new Thickness(10, 7, 10, 8),
+                Margin = new Thickness(0, 12, 0, 0),
+                HorizontalAlignment = HorizontalAlignment.Stretch,
                 Visibility = Visibility.Collapsed,
-                IsHitTestVisible = false,
-                Child = _histogramView,
+                Child = histogramStack,
             };
-            _imageHost.Children.Add(_histogramBorder);
 
             // The I-key state is remembered between previews and QuickLook sessions.
             _panelVisible = PluginSettings.ShowInfoPanel;
             _showHistogram = PluginSettings.ShowHistogram;
+            _histogramColorMode = PluginSettings.HistogramColor;
+            _histogramView.ColorMode = _histogramColorMode;
             _toggleLabel = Text(UiText.Pick(_language, "隐藏信息 (I)", "Hide info (I)"), 11.5, SecondaryBrush);
             var toggle = new Border
             {
@@ -656,15 +675,36 @@ namespace QuickLook.Plugin.PhotoExifPreview
             Focus();
         }
 
+        private void SetHistogramColorMode(bool color)
+        {
+            _histogramColorMode = color;
+            PluginSettings.SetHistogramColor(color);
+            if (_histogramView != null)
+                _histogramView.ColorMode = color;
+            UpdateHistogramModeLabels();
+            Focus();
+        }
+
+        private void UpdateHistogramModeLabels()
+        {
+            if (_histogramColorLabel != null)
+                _histogramColorLabel.Foreground = _histogramColorMode ? PrimaryBrush : MutedBrush;
+            if (_histogramWhiteLabel != null)
+                _histogramWhiteLabel.Foreground = _histogramColorMode ? MutedBrush : PrimaryBrush;
+        }
+
         private void ApplyHistogramVisibility()
         {
             if (_histogramBorder == null)
                 return;
             if (_histogramView != null)
+            {
                 _histogramView.Data = _histogramData;
-            bool visible = _showHistogram && _histogramData != null &&
-                           _image.Source != null && _image.Visibility == Visibility.Visible;
+                _histogramView.ColorMode = _histogramColorMode;
+            }
+            bool visible = _showHistogram && _histogramData != null;
             _histogramBorder.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+            UpdateHistogramModeLabels();
             if (_histogramLabel != null)
             {
                 _histogramLabel.Text = _showHistogram
@@ -1434,6 +1474,15 @@ namespace QuickLook.Plugin.PhotoExifPreview
                 var error = Text(UiText.Pick(_language, "EXIF 读取提示：", "EXIF note: ") + meta.Error, 11.5, MutedBrush, wrap: true);
                 error.Margin = new Thickness(0, 10, 0, 0);
                 _panelContent.Children.Add(error);
+            }
+
+            // Histogram sits in the EXIF panel, right below the camera & lens lines.
+            if (_histogramBorder != null)
+            {
+                if (_histogramBorder.Parent is Panel oldParent && !ReferenceEquals(oldParent, _panelContent))
+                    oldParent.Children.Remove(_histogramBorder);
+                _panelContent.Children.Add(_histogramBorder);
+                ApplyHistogramVisibility();
             }
 
             // Curated sections

@@ -11,6 +11,8 @@ namespace QuickLook.Plugin.PhotoExifPreview
     /// </summary>
     internal sealed class HistogramView : FrameworkElement
     {
+        private static readonly Brush WhiteFill = FrozenBrush(0x70, 0xF2, 0xF2, 0xF2);
+        private static readonly Pen WhitePen = FrozenPen(0xE0, 0xFF, 0xFF, 0xFF, 1.2);
         private static readonly Brush RedFill = FrozenBrush(0x66, 0xFF, 0x5A, 0x5A);
         private static readonly Brush GreenFill = FrozenBrush(0x66, 0x5A, 0xDD, 0x6E);
         private static readonly Brush BlueFill = FrozenBrush(0x66, 0x5A, 0x96, 0xFF);
@@ -18,6 +20,20 @@ namespace QuickLook.Plugin.PhotoExifPreview
         private static readonly Pen GridPen = FrozenPen(0x26, 0xFF, 0xFF, 0xFF, 1.0);
 
         private HistogramData _data;
+        private bool _colorMode = true;
+
+        /// <summary>True = RGB channels + luminance outline; false = luminance-only "white" histogram.</summary>
+        public bool ColorMode
+        {
+            get { return _colorMode; }
+            set
+            {
+                if (_colorMode == value)
+                    return;
+                _colorMode = value;
+                InvalidateVisual();
+            }
+        }
 
         public HistogramData Data
         {
@@ -57,6 +73,14 @@ namespace QuickLook.Plugin.PhotoExifPreview
             var data = _data;
             if (data == null)
                 return;
+            if (!_colorMode)
+            {
+                int lumaMax = MaxOf(data.Luminance);
+                if (lumaMax <= 0)
+                    return;
+                DrawChannel(dc, data.Luminance, lumaMax, left, right, top, bottom, WhiteFill, WhitePen);
+                return;
+            }
             int max = data.MaxValue;
             if (max <= 0)
                 return;
@@ -65,6 +89,17 @@ namespace QuickLook.Plugin.PhotoExifPreview
             DrawChannel(dc, data.Green, max, left, right, top, bottom, GreenFill, null);
             DrawChannel(dc, data.Red, max, left, right, top, bottom, RedFill, null);
             DrawLuminance(dc, data.Luminance, max, left, right, top, bottom);
+        }
+
+        private static int MaxOf(int[] bins)
+        {
+            int max = 0;
+            for (int i = 0; i < bins.Length; i++)
+            {
+                if (bins[i] > max)
+                    max = bins[i];
+            }
+            return max;
         }
 
         private static void DrawChannel(DrawingContext dc, int[] bins, int max,
