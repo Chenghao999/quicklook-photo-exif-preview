@@ -1,0 +1,65 @@
+name: Sample submission
+description: Offer a photo / RAW sample to help verify a camera or format.
+title: "[Sample] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Samples help verify RAW formats and camera-specific EXIF. **Only share photos you own and are allowed to publish.** Before uploading publicly, consider removing GPS location, camera owner name, serial numbers or faces — or share a link privately with the maintainer. A one-line description of where it was taken is enough; do not include private addresses.
+  - type: input
+    id: camera
+    attributes:
+      label: Camera make and model
+      placeholder: e.g. Nikon Z 8, Fujifilm X-T5, Olympus OM-1
+    validations:
+      required: true
+  - type: input
+    id: format
+    attributes:
+      label: Format / extension
+      placeholder: e.g. `.nef` High Efficiency*, `.raf`, `.cr3` HDR PQ, `.orf`, `.rw2`, `.dng`
+    validations:
+      required: true
+  - type: input
+    id: encoding
+    attributes:
+      label: Compression / bit depth / extra settings
+      placeholder: e.g. Lossless compressed, 14-bit, ProRAW, HEIC 10-bit, HDR PQ
+    validations:
+      required: false
+  - type: input
+    id: size
+    attributes:
+      label: Approximate file size
+      placeholder: e.g. 28 MB
+    validations:
+      required: false
+  - type: input
+    id: link
+    attributes:
+      label: Download link / attachment
+      description: Public link (GitHub attachment, Drive, etc.) or say how you can share it privately
+    validations:
+      required: true
+  - type: textarea
+    id: plugin
+    attributes:
+      label: What does the plugin do with it today?
+      description: Preview result, source badge (bottom-left), EXIF panel issues — or “not tested yet”
+    validations:
+      required: false
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy and permission
+      options:
+        - label: I own this photo and allow it to be used as a test sample in this project.
+          required: true
+        - label: I have removed private data (GPS, owner name, serial numbers, faces), or I am sharing it privately with the maintainer.
+          required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Additional notes
+    validations:
+      required: false

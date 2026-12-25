@@ -56,7 +56,7 @@ Sony ARW and RAW files from other brands all go through the same preview pipelin
 - **Broad RAW support**: Other cameras go through the same layered pipeline — embedded JPEG first, then LibRaw, then Windows WIC — including Canon CR3 JPEG/HEVC (HDR PQ) previews and 16-bit linear DNG exports.
 - **Correct orientation and no extra codecs**: Applies full EXIF Orientation 1–8 (rotations and mirrors), and decodes HEIC/HEIF/AVIF with a bundled libheif, falling back to Windows codecs.
 - **Fast flipping**: Recently viewed photos, decoded bitmaps and a disk cache are kept, and the two previous / two next photos in the folder are prefetched in the background, so arrow-key browsing feels instant.
-- **Handy controls**: Press `I` to hide or show the panel, `H` to toggle the RGB / luminance histogram overlay, `1` or Ctrl + mouse wheel to zoom, drag to pan when zoomed, and pin the window on top so it stays in front while you work.
+- **Handy controls**: Press `I` to hide or show the panel, `H` to toggle the RGB / luminance histogram overlay, `R` / `Shift+R` to rotate the preview 90° clockwise / counter-clockwise (`Ctrl+R` resets; the file is never modified), `1` or Ctrl + mouse wheel to zoom, drag to pan when zoomed, and pin the window on top so it stays in front while you work.
 - **Three languages**: The interface follows the Windows display language in English, 简体中文 and 繁體中文.
 
 ## Supported formats
@@ -109,7 +109,7 @@ The RAW extension set and pipeline are modelled after [lumen-raw](https://github
 | Software | UI languages |
 | --- | --- |
 | **QuickLook 4.6.0** (host) | 29 languages: العربية, Català, Deutsch, Ελληνικά, English, Español, Français, עברית, हिन्दी, Magyar, Indonesia, Italiano, 日本語, 한국어, मराठी, Norsk bokmål, Nederlands, Polski, Português (Brasil), Português (Portugal), Română, Русский, Slovenčina, Svenska, Türkçe, Українська, Tiếng Việt, 简体中文, 繁體中文 |
-| **This plugin** (v1.4.0) | **English**, **简体中文 (Simplified Chinese)** and **繁體中文 (Traditional Chinese)** — chosen automatically from the Windows display language (`zh-CN` / `zh-SG` / `zh-Hans*` → 简体中文, `zh-TW` / `zh-HK` / `zh-MO` / `zh-Hant*` → 繁體中文, every other language → English). If the host thread reports a non-Chinese UI culture on a Chinese Windows, the plugin also checks `InstalledUICulture` and Win32 `GetUserDefaultUILanguage()`. This covers the viewer panel, chips, EXIF headings, enumerated EXIF values (exposure program, metering, flash, white balance…), preview-source labels and error messages. Documentation: [English](README.md) / [简体中文](README.zh-CN.md). |
+| **This plugin** (v1.5.0) | **English**, **简体中文 (Simplified Chinese)** and **繁體中文 (Traditional Chinese)** — chosen automatically from the Windows display language (`zh-CN` / `zh-SG` / `zh-Hans*` → 简体中文, `zh-TW` / `zh-HK` / `zh-MO` / `zh-Hant*` → 繁體中文, every other language → English). If the host thread reports a non-Chinese UI culture on a Chinese Windows, the plugin also checks `InstalledUICulture` and Win32 `GetUserDefaultUILanguage()`. This covers the viewer panel, chips, EXIF headings, enumerated EXIF values (exposure program, metering, flash, white balance…), preview-source labels and error messages. Documentation: [English](README.md) / [简体中文](README.zh-CN.md). |
 
 More plugin UI languages are welcome — the strings are a small set of `Pick(zh, en)` pairs in `ExifReader.cs`, `PreviewPipeline.cs`, `PhotoPreviewPanel.cs` and the two decoders, so adding a language is a compact pull request.
 
@@ -126,12 +126,12 @@ More plugin UI languages are welcome — the strings are a small set of `Pick(zh
 
 ## Installation
 
-1. Open [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases) and download `QuickLook.Plugin.PhotoExifPreview-1.4.0.qlplugin`.
+1. Open [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases) and download `QuickLook.Plugin.PhotoExifPreview-1.5.0.qlplugin`.
 2. **Double-click** it (or select it in Explorer and press Space). QuickLook opens the plugin installer panel — click install.
 3. Right-click the QuickLook tray icon → **Quit**, then start QuickLook again.
 4. Select a photo in Explorer and press Space.
 
-**Manual install**: extract `QuickLook.Plugin.PhotoExifPreview-1.4.0.zip` into
+**Manual install**: extract `QuickLook.Plugin.PhotoExifPreview-1.5.0.zip` into
 
 ```
 %AppData%\pooi.moe\QuickLook\QuickLook.Plugin\QuickLook.Plugin.PhotoExifPreview\
@@ -253,7 +253,7 @@ libheif paths: `PHOTOEXIF_LIBRAW_DIR=...\libraw`, `PHOTOEXIF_LIBHEIF_DIR=...\lib
 
 ## Windows verification checklist
 
-1. Double-click `QuickLook.Plugin.PhotoExifPreview-1.4.0.qlplugin` → install in the QuickLook panel → quit and restart QuickLook.
+1. Double-click `QuickLook.Plugin.PhotoExifPreview-1.5.0.qlplugin` → install in the QuickLook panel → quit and restart QuickLook.
 2. Select an Alpha 7 V **ARW** and press Space:
    - upright, full 3:2 frame, no black borders or crop offset;
    - bottom-left badge: `Camera embedded JPEG · JpgFromRaw · 7008 × 4672 · full size · 14-bit · Sony Lossless Compressed RAW 2`;
@@ -261,7 +261,7 @@ libheif paths: `PHOTOEXIF_LIBRAW_DIR=...\libraw`, `PHOTOEXIF_LIBHEIF_DIR=...\lib
    - press `Ctrl` + `3` (or click the third star): the rating row and the top-left ★ badge update, and `A7V06409.xmp` appears next to the ARW.
 3. A portrait ARW (if the camera orientation sensor applies): upright, not rotated twice.
 4. An ARW shot in lossy **Compressed RAW** (ARW 6.0): still shows the full-size embedded JPEG preview.
-5. Press `I` / click the top-right button to toggle the panel; press `H` / click `Histogram (H)` to show the RGB + luminance histogram overlay (hidden by default, state remembered); resize the window — the image keeps its aspect ratio.
+5. Press `I` / click the top-right button to toggle the panel; press `H` / click `Histogram (H)` to show the RGB + luminance histogram overlay (hidden by default, state remembered); press `R` / `Shift+R` / click `Rotate (R)` to rotate the preview (rotation badge shown; `Ctrl+R` resets); resize the window — the image keeps its aspect ratio.
 6. Preview a JPEG / HEIC / PNG / TIFF: image and EXIF panel work; HEIC should decode through the bundled libheif even without Store extensions.
 7. On problems, check `%AppData%\pooi.moe\QuickLook\QuickLook.Exception.log` or send a screenshot of the on-screen message.
 

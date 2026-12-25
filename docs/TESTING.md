@@ -2,7 +2,7 @@
 
 **English** | [简体中文](TESTING.zh-CN.md)
 
-Status: v1.4.0 (2026-12-23). Complements [Support matrix](SUPPORT.md) and [Roadmap](ROADMAP.md).
+Status: v1.5.0 (2026-12-23). Complements [Support matrix](SUPPORT.md) and [Roadmap](ROADMAP.md).
 
 ## 1. What has already been verified
 
@@ -34,7 +34,7 @@ is the plan for that verification.
 Environment: Windows 10/11 x64, QuickLook 4.6.0 installed. Prepare one Sony Alpha 7 V ARW (lossless compressed),
 optionally a portrait ARW and a lossy *Compressed RAW* ARW, plus one JPEG.
 
-1. **Install**: double-click `QuickLook.Plugin.PhotoExifPreview-1.4.0.qlplugin` → QuickLook installer panel →
+1. **Install**: double-click `QuickLook.Plugin.PhotoExifPreview-1.5.0.qlplugin` → QuickLook installer panel →
    Install → tray icon right-click → Quit → start QuickLook again. Expected: no "plugin failed to load" dialog.
 2. **Alpha 7 V ARW**: select it in Explorer and press Space. Expected:
    - full 3:2 frame, upright, no black borders or crop offset;
@@ -46,7 +46,7 @@ optionally a portrait ARW and a lossy *Compressed RAW* ARW, plus one JPEG.
    - **Location** (photo with GPS): shows `Country / Region / City / Suburb` in English (e.g. `China / Zhejiang / Hangzhou / Mishixiang`) above latitude, longitude and altitude; in Chinese UI mainland China shows Chinese (`中国 / 浙江省 / 杭州 / 米市巷`) and Hong Kong / Macao / Taiwan show `中国 / 香港特别行政区 / 香港 / 旺角`, `中国 / 澳门特别行政区 / 澳门 / 大堂区`, `中国 / 台湾省 / 台北 / 内湖`; the first GPS photo in a QuickLook session takes a little longer while the embedded dataset loads.
 3. **Portrait ARW**: upright, not rotated twice; window is taller than wide.
 4. **Lossy Compressed RAW** ARW: still shows the full-size embedded JPEG (same badge text).
-5. **Panel toggle**: click the top-right button; click once inside the window and press `I`; both toggle the panel.
+5. **Panel toggle**: click the top-right button; click once inside the window and press `I`; both toggle the panel. Press `R` / `Shift+R` / click `Rotate (R)` to rotate the preview (angle badge shown; `Ctrl+R` resets; zoom / pan stay usable; the file is not modified).
 6. **Resize**: drag the window; image keeps its aspect ratio, no clipping of the panel.
 7. **Viewer chrome**: title bar shows the file name; Space/Esc still close the window; switching files quickly does
    not leak the old preview or throw.

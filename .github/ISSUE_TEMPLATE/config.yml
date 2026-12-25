@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Supported formats and known limitations
+    url: https://github.com/Chenghao999/quicklook-photo-exif-preview/blob/main/docs/SUPPORT.md
+    about: Check whether your format is supported before filing a sample or bug report.
+  - name: Testing plan
+    url: https://github.com/Chenghao999/quicklook-photo-exif-preview/blob/main/docs/TESTING.md
+    about: Manual test checklist and sample requirements.

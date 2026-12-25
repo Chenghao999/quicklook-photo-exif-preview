@@ -5,7 +5,15 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-VERSION="$(python3 - "$ROOT/packaging/QuickLook.Plugin.Metadata.config" <<'PY'
+if command -v python3 >/dev/null 2>&1; then
+    PY=python3
+elif command -v python >/dev/null 2>&1; then
+    PY=python
+else
+    echo "ERROR: python3 / python is required to read the version" >&2
+    exit 1
+fi
+VERSION="$("$PY" - "$ROOT/packaging/QuickLook.Plugin.Metadata.config" <<'PY'
 import re, sys
 text = open(sys.argv[1], encoding="utf-8").read()
 match = re.search(r"<Version>([^<]+)</Version>", text)
@@ -67,7 +75,31 @@ QLPLUGIN="$ART/QuickLook.Plugin.PhotoExifPreview-$VERSION.qlplugin"
 ZIP="$ART/QuickLook.Plugin.PhotoExifPreview-$VERSION.zip"
 rm -f "$QLPLUGIN" "$ZIP"
 
-(cd "$STAGE" && zip -q -r -X "$QLPLUGIN" . -x "*.DS_Store" -x "__MACOSX/*")
+if command -v zip >/dev/null 2>&1; then
+    (cd "$STAGE" && zip -q -r -X "$QLPLUGIN" . -x "*.DS_Store" -x "__MACOSX/*")
+else
+    # Windows runners (Git Bash) may not ship the zip tool: use Python's zipfile instead.
+    if command -v cygpath >/dev/null 2>&1; then
+        STAGE_ARG="$(cygpath -w "$STAGE")"
+        OUT_ARG="$(cygpath -w "$QLPLUGIN")"
+    else
+        STAGE_ARG="$STAGE"
+        OUT_ARG="$QLPLUGIN"
+    fi
+    "$PY" - "$STAGE_ARG" "$OUT_ARG" <<'PY'
+import os, sys, zipfile
+stage, out = sys.argv[1], sys.argv[2]
+with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+    for root, dirs, files in os.walk(stage):
+        dirs.sort()
+        for name in sorted(files):
+            if name == ".DS_Store" or name.startswith("._"):
+                continue
+            full = os.path.join(root, name)
+            rel = os.path.relpath(full, stage).replace(os.sep, "/")
+            z.write(full, rel)
+PY
+fi
 cp "$QLPLUGIN" "$ZIP"
 
 echo "==> Packaged:"

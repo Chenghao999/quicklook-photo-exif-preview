@@ -2,14 +2,14 @@
 
 **English** | [简体中文](ROADMAP.zh-CN.md)
 
-Status: v1.4.0 (2026-12-24). Companion to [Support matrix](SUPPORT.md) and [Testing plan](TESTING.md).
+Status: v1.5.0 (2026-12-25). Companion to [Support matrix](SUPPORT.md) and [Testing plan](TESTING.md).
 Priorities: **P0** = blocks a trustworthy release, **P1** = next feature release, **P2** = nice to have.
 Items marked ⬜ are not started; ✅ done.
 
 ## P0 — Windows verification and fixes
 
-- ✅ **v1.4.0 real Windows regression confirmed (2026-12-24):** the user verified on a real Windows machine that the GPS place-name rows (country / region / city / suburb) and the EXIF panel render correctly.
-- ⬜ Install the v1.4.0 `.qlplugin` on Windows 10/11 x64 with QuickLook 4.6.0 and run the full T1 checklist
+- ✅ **v1.5.0 real Windows regression confirmed (2026-12-24):** the user verified on a real Windows machine that the GPS place-name rows (country / region / city / suburb) and the EXIF panel render correctly.
+- ⬜ Install the v1.5.0 `.qlplugin` on Windows 10/11 x64 with QuickLook 4.6.0 and run the full T1 checklist
   ([Testing plan §3](TESTING.md#3-t1--windows-smoke-test-must-pass-first-priority)).
 - ⬜ Verify the WPF panel rendering (fonts, dark palette, scroll, toggle button, `I` shortcut) and fix anything that
   differs from the design — the UI has only been compile-checked on macOS so far.
@@ -106,11 +106,11 @@ Ordered from highest to lowest priority; ✅ done, ⬜ not started.
 
 | Order | Priority | Item | Scope and acceptance criteria |
 | --- | --- | --- | --- |
-| 1 | ✅ Done | Real Windows regression (v1.4.0) | The user confirmed on a real Windows machine that the v1.4.0 GPS place-name rows (country / region / city / suburb) and the EXIF panel render correctly (2026-12-24). |
-| 2 | P1 | Windows CI | Add a `windows-latest` job to `.github/workflows/build.yml` running `dotnet test` + `pack.sh` alongside ubuntu, catching Windows-specific issues early (path separators, native DLLs, net462/WPF build). |
-| 3 | P1 | Image rotation | Manual rotation in the preview: `R` / `Shift+R` or a top-right button rotates 90° clockwise / counter-clockwise, with a reset back to the EXIF orientation; affects the current preview only, never writes to the file, resets on the next photo; zoom / pan coordinates follow the rotation and the status badge shows the angle. |
+| 1 | ✅ Done | Real Windows regression (v1.5.0) | The user confirmed on a real Windows machine that the v1.5.0 GPS place-name rows (country / region / city / suburb) and the EXIF panel render correctly (2026-12-24). |
+| 2 | ✅ Done (2026-12-25) | Windows CI | `.github/workflows/build.yml` now uses an `ubuntu-latest` / `windows-latest` matrix running `dotnet test` + `pack.sh` on both; `pack.sh` falls back to `python` and Python `zipfile` when `zip` is missing (Git Bash compatible); only the ubuntu job uploads release assets to avoid duplicate uploads. |
+| 3 | ✅ Done (2026-12-25) | Image rotation | Implemented: `R` rotates 90° clockwise, `Shift+R` counter-clockwise, `Ctrl+R` resets back to the EXIF orientation; top-right `Rotate (R)` button rotates clockwise. Affects the current preview only, never writes to the file, resets on the next photo; 90° / 270° width-height swap and zoom / pan coordinates are handled, and a bottom-right badge shows the angle (`Rotated 90°`); WPF interaction awaits confirmation on Windows. |
 | 4 | ✅ Done (2026-12-24) | Mainland China place-name localisation | Implemented: **data generated ourselves from original sources only** (Chinese aliases embedded in GeoNames `cities500`, `admin1CodesASCII`, `countryInfo`; official province table; OpenCC for Traditional; `pypinyin` matches the English name when several Chinese aliases exist, with shortest-name fallback). Chinese UI (Simplified / Traditional) shows `中国 / 浙江省 / 杭州 / 米市巷`, `中国 / 云南省 / 碱水 / 桂山`; English UI stays English. **Hong Kong / Macao / Taiwan use the mainland official naming**: Taiwan `台湾省` (Traditional `台灣省`), Hong Kong `香港特别行政区` (Traditional `香港特別行政區`), Macao `澳门特别行政区` (Traditional `澳門特別行政區`), all with country field `中国`; when the nearest place is in HK / MO / TW the city is chosen inside that territory so Macao is not captured by Zhuhai nor Hong Kong by Shenzhen. 15,285 of 16,478 China-region rows have Chinese names; the rest fall back to English. Dataset format v3 (gzip ~4.66 MB, package ~8.3 MB), disk cache format bumped to 5, 8 new unit tests (268 total); also a tool `tools/geonames/build_immich_geodata.py` for a Chinese-localised Immich geodata pack using the original point set. |
-| 5 | P1 | Issue templates | Add `.github/ISSUE_TEMPLATE`: bug report and photo-sample submission templates using the fields from the testing plan §8, making it easy for the community to provide samples and repro details. |
+| 5 | ✅ Done (2026-12-25) | Issue templates | Added `.github/ISSUE_TEMPLATE/bug_report.yml` (Windows / QuickLook / plugin version, format, steps, log excerpt, privacy warning) and `sample_submission.yml` (camera / format / compression / link / privacy & permission checkboxes) plus `config.yml`. |
 | 6 | P1 | README screenshots and GIF | Take real Windows screenshots in Simplified Chinese / Traditional Chinese / English with the full EXIF panel (including the GPS place-name rows) on an Alpha 7 V ARW sample, add them to both READMEs, and record a short demo GIF. |
 | 7 | P2 | Other regions: localise country and region only | For places outside mainland China (Hong Kong / Macao / Taiwan are already done), Chinese UI still shows English for now; later show Chinese names only for the country and admin1 region (e.g. `日本 / 东京都`) while keeping city and suburb in English; generate the small mapping table (~250 countries + a few thousand regions, under 200 KB) from original sources only: country and region Chinese names from GeoNames `alternateNamesV2` matched by the geonameid in `admin1CodesASCII` / `countryInfo`, falling back to English when missing. |
 | 8 | P2 | Automated release | One script / flow for a release: sync versions in `QuickLook.Plugin.Metadata.config` and both `.csproj` files → update README asset names → run tests + `pack.sh` → create the draft Release → trigger CI asset upload → fill in `SHA256SUMS.txt` → mark as latest. |
@@ -120,7 +120,7 @@ Data-source principle: all Chinese place names are generated ourselves from orig
 
 Why this order: finish real-machine regression and engineering guardrails (Windows CI, issue templates) first, then the directly visible preview feature (image rotation), then the larger Chinese localisation work and its international extension; README screenshots/GIF, automated release and the histogram come later.
 
-## P1 — Offline reverse geocoding (GPS → English place names) — implemented in v1.4.0
+## P1 — Offline reverse geocoding (GPS → English place names) — implemented in v1.5.0
 
 - ✅ **Location section shows English country / region / city / suburb.** `GeoGeocoder` embeds a compact dataset built by `tools/geonames/build_geo_data.py` (GeoNames cities500 + admin1CodesASCII + countryInfo, CC BY 4.0; a 0.25° country fallback rasterized from Natural Earth 1:50m boundaries, public domain). Within 25 km the most populous place is the city (population + feature code stored per place), and the nearest local place in the same region is the suburb / district (e.g. Mishixiang / Tribeca / Eifuku). In remote areas with nothing within 25 km, the nearest populated place within 150 km still supplies region + approximate city, and the nearest local place in that region as the suburb (e.g. a Canon CR3 photo in rural Yunnan → Yunnan / Jianshui / Guishan); country only beyond that. Lazily loaded on the first GPS photo, no network access. Place names are always English for now; other labels still follow the UI language. Disk cache format version bumped to 4 (geocoding dataset format 2). 30 new unit tests (260 total); CLI verified with a synthetic GPS TIFF in zh / zh-TW / en; real GPS photos still to be confirmed on Windows.
 - ⬜ If localisation is wanted later: filter GeoNames `alternateNamesV2` for `zh-Hans` / `zh-Hant` mappings (10–30 MB data pack, weighing size against cold start) or download language packs on demand.

@@ -1,0 +1,84 @@
+name: Bug report
+description: Report a crash, wrong preview, or incorrect EXIF information.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please do **not** upload personal photos publicly — remove GPS location, faces or other private data first, or use the Sample submission template with a sanitized / synthetic file.
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: e.g. Windows 11 24H2 (x64)
+    validations:
+      required: true
+  - type: input
+    id: quicklook
+    attributes:
+      label: QuickLook version
+      placeholder: e.g. 4.6.0
+    validations:
+      required: true
+  - type: input
+    id: plugin
+    attributes:
+      label: Plugin version
+      placeholder: e.g. 1.4.0 (shown in the .qlplugin file name / release page)
+    validations:
+      required: true
+  - type: input
+    id: format
+    attributes:
+      label: Photo format and camera
+      placeholder: e.g. Sony Alpha 7 V (ILCE-7M5) ARW, Canon EOS R6 Mark III CR3 (JPEG preview), iPhone HEIC, JPEG …
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you see in the preview or the EXIF panel? Include the preview-source badge text (bottom-left) and the wrong/missing field names if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Select the photo in Explorer
+        2. Press Space
+        3. …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log excerpt (optional)
+      description: Last lines of %AppData%\pooi.moe\QuickLook\QuickLook.Exception.log around the problem
+      render: text
+    validations:
+      required: false
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots (optional)
+      description: Drag screenshots here (redact personal information first)
+    validations:
+      required: false
+  - type: dropdown
+    id: sample
+    attributes:
+      label: Can you provide a sample photo?
+      options:
+        - No
+        - Yes — a public/sanitized sample
+        - Yes — privately (I can share a link / describe the file)
+    validations:
+      required: true

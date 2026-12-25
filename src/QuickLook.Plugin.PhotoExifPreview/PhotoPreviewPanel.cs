@@ -53,6 +53,8 @@ namespace QuickLook.Plugin.PhotoExifPreview
         private readonly Image _image;
         private readonly Border _zoomBadge;
         private readonly TextBlock _zoomBadgeText;
+        private readonly Border _rotationBadge;
+        private readonly TextBlock _rotationBadgeText;
         private readonly TextBlock _loadingText;
         private readonly StackPanel _errorPanel;
         private readonly TextBlock _errorTitle;
@@ -64,7 +66,9 @@ namespace QuickLook.Plugin.PhotoExifPreview
         private readonly Border _histogramBorder;
         private readonly HistogramView _histogramView;
         private readonly TextBlock _histogramLabel;
+        private readonly TextBlock _rotationLabel;
         private HistogramData _histogramData;
+        private int _rotationQuarter;
         private bool _showHistogram;
         private readonly List<TextBlock> _panelStars = new List<TextBlock>();
         private TextBlock _panelRatingNumeric;
@@ -124,6 +128,8 @@ namespace QuickLook.Plugin.PhotoExifPreview
                 Stretch = Stretch.Fill,
                 Visibility = Visibility.Collapsed,
                 SnapsToDevicePixels = true,
+                RenderTransformOrigin = new Point(0.5, 0.5),
+                RenderTransform = new RotateTransform(0),
             };
             RenderOptions.SetBitmapScalingMode(_image, BitmapScalingMode.HighQuality);
             _imageCanvas.Children.Add(_image);
@@ -187,6 +193,21 @@ namespace QuickLook.Plugin.PhotoExifPreview
             };
             _imageHost.Children.Add(_zoomBadge);
 
+            _rotationBadgeText = Text(string.Empty, 11.5, SecondaryBrush);
+            _rotationBadge = new Border
+            {
+                Background = BadgeBrush,
+                CornerRadius = new CornerRadius(6),
+                Padding = new Thickness(10, 5, 10, 5),
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Bottom,
+                Margin = new Thickness(0, 0, 16, 50),
+                Visibility = Visibility.Collapsed,
+                IsHitTestVisible = false,
+                Child = _rotationBadgeText,
+            };
+            _imageHost.Children.Add(_rotationBadge);
+
             // Star rating overlay shown in the top-left corner of the photo (only when rated).
             _ratingOverlayText = Text(string.Empty, 17, StarBrush, FontWeights.SemiBold);
             _ratingOverlay = new Border
@@ -243,6 +264,22 @@ namespace QuickLook.Plugin.PhotoExifPreview
                 args.Handled = true;
             };
 
+            _rotationLabel = Text(UiText.Pick(_language, "旋转 (R)", "Rotate (R)"), 11.5, SecondaryBrush);
+            var rotateButton = new Border
+            {
+                Background = BadgeBrush,
+                CornerRadius = new CornerRadius(6),
+                Padding = new Thickness(10, 5, 10, 5),
+                Margin = new Thickness(6, 0, 0, 0),
+                Cursor = Cursors.Hand,
+                Child = _rotationLabel,
+            };
+            rotateButton.MouseLeftButtonUp += (sender, args) =>
+            {
+                RotateBy(1);
+                args.Handled = true;
+            };
+
             _histogramLabel = Text(UiText.Pick(_language, "直方图 (H)", "Histogram (H)"), 11.5, SecondaryBrush);
             var histogramButton = new Border
             {
@@ -283,6 +320,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
                 VerticalAlignment = VerticalAlignment.Top,
                 Margin = new Thickness(0, 12, 12, 0),
             };
+            topRightBar.Children.Add(rotateButton);
             topRightBar.Children.Add(histogramButton);
             topRightBar.Children.Add(pinButton);
             topRightBar.Children.Add(toggle);
@@ -344,6 +382,27 @@ namespace QuickLook.Plugin.PhotoExifPreview
             if (e.Key == Key.H && modifiers == ModifierKeys.None)
             {
                 ToggleHistogram();
+                e.Handled = true;
+                return;
+            }
+
+            // R / Shift+R: rotate the preview 90° clockwise / counter-clockwise (view-only, never
+            // written to the file); Ctrl+R resets back to the EXIF orientation.
+            if (e.Key == Key.R && modifiers == ModifierKeys.None)
+            {
+                RotateBy(1);
+                e.Handled = true;
+                return;
+            }
+            if (e.Key == Key.R && modifiers == ModifierKeys.Shift)
+            {
+                RotateBy(-1);
+                e.Handled = true;
+                return;
+            }
+            if (e.Key == Key.R && modifiers == ModifierKeys.Control)
+            {
+                ResetRotation();
                 e.Handled = true;
                 return;
             }
@@ -639,6 +698,56 @@ namespace QuickLook.Plugin.PhotoExifPreview
             LayoutImage();
         }
 
+        private void RotateBy(int delta)
+        {
+            if (_image.Source == null)
+                return;
+            _rotationQuarter = ((_rotationQuarter + delta) % 4 + 4) % 4;
+            ApplyRotation();
+            _recenter = true;
+            LayoutImage();
+            Focus();
+        }
+
+        private void ResetRotation()
+        {
+            if (_rotationQuarter == 0)
+                return;
+            _rotationQuarter = 0;
+            ApplyRotation();
+            _recenter = true;
+            LayoutImage();
+            Focus();
+        }
+
+        private void ApplyRotation()
+        {
+            var rotate = _image.RenderTransform as RotateTransform;
+            if (rotate == null)
+            {
+                rotate = new RotateTransform(0);
+                _image.RenderTransformOrigin = new Point(0.5, 0.5);
+                _image.RenderTransform = rotate;
+            }
+            rotate.Angle = _rotationQuarter * 90;
+            UpdateRotationBadge();
+        }
+
+        private void UpdateRotationBadge()
+        {
+            if (_rotationBadge == null)
+                return;
+            bool show = _rotationQuarter != 0 && _image.Source != null && _image.Visibility == Visibility.Visible;
+            if (!show)
+            {
+                _rotationBadge.Visibility = Visibility.Collapsed;
+                return;
+            }
+            int degrees = _rotationQuarter * 90;
+            _rotationBadgeText.Text = UiText.Pick(_language, "旋转 " + degrees + "°", "Rotated " + degrees + "°");
+            _rotationBadge.Visibility = Visibility.Visible;
+        }
+
         private void ZoomBy(double factor, Point? anchor)
         {
             if (_image.Source == null)
@@ -654,7 +763,10 @@ namespace QuickLook.Plugin.PhotoExifPreview
             if (bitmapWidth <= 0 || bitmapHeight <= 0)
                 return;
 
-            double fitScale = FitScale(hostWidth, hostHeight, bitmapWidth, bitmapHeight);
+            bool swap = (_rotationQuarter % 2) == 1;
+            double logicalWidth = swap ? bitmapHeight : bitmapWidth;
+            double logicalHeight = swap ? bitmapWidth : bitmapHeight;
+            double fitScale = FitScale(hostWidth, hostHeight, logicalWidth, logicalHeight);
             double current = _fitToWindow ? fitScale : _zoomScale;
             if (current <= 0)
                 current = fitScale;
@@ -738,11 +850,14 @@ namespace QuickLook.Plugin.PhotoExifPreview
             if (bitmapWidth <= 0 || bitmapHeight <= 0)
                 return;
 
+            bool swap = (_rotationQuarter % 2) == 1;
+            double logicalWidth = swap ? bitmapHeight : bitmapWidth;
+            double logicalHeight = swap ? bitmapWidth : bitmapHeight;
             double scale = _fitToWindow
-                ? FitScale(hostWidth, hostHeight, bitmapWidth, bitmapHeight)
+                ? FitScale(hostWidth, hostHeight, logicalWidth, logicalHeight)
                 : _zoomScale;
-            _renderWidth = bitmapWidth * scale;
-            _renderHeight = bitmapHeight * scale;
+            _renderWidth = logicalWidth * scale;
+            _renderHeight = logicalHeight * scale;
 
             if (_fitToWindow || _recenter)
             {
@@ -767,10 +882,15 @@ namespace QuickLook.Plugin.PhotoExifPreview
                     : Math.Min(0, Math.Max(hostHeight - _renderHeight, _offsetY));
             }
 
-            _image.Width = _renderWidth;
-            _image.Height = _renderHeight;
-            Canvas.SetLeft(_image, _offsetX);
-            Canvas.SetTop(_image, _offsetY);
+            // The Image keeps its unrotated size and rotates around its centre; offset it inside the
+            // (possibly swapped) rotated bounding box so _offsetX/_offsetY still describe the
+            // visible bounding box for zoom/pan calculations.
+            double rawWidth = bitmapWidth * scale;
+            double rawHeight = bitmapHeight * scale;
+            _image.Width = rawWidth;
+            _image.Height = rawHeight;
+            Canvas.SetLeft(_image, _offsetX + (_renderWidth - rawWidth) / 2.0);
+            Canvas.SetTop(_image, _offsetY + (_renderHeight - rawHeight) / 2.0);
             UpdateZoomBadge();
         }
 
@@ -912,6 +1032,8 @@ namespace QuickLook.Plugin.PhotoExifPreview
             _image.Visibility = Visibility.Visible;
             _imageCanvas.Visibility = Visibility.Visible;
             _errorPanel.Visibility = Visibility.Collapsed;
+            _rotationQuarter = 0;
+            ApplyRotation();
             UpdateRatingOverlay(CurrentRating);
             ApplyHistogramVisibility();
 
@@ -942,6 +1064,8 @@ namespace QuickLook.Plugin.PhotoExifPreview
                 _ratingOverlay.Visibility = Visibility.Collapsed;
             if (_histogramBorder != null)
                 _histogramBorder.Visibility = Visibility.Collapsed;
+            if (_rotationBadge != null)
+                _rotationBadge.Visibility = Visibility.Collapsed;
             _errorTitle.Text = title;
             _errorDetail.Text = detail ?? string.Empty;
             _errorPanel.Visibility = Visibility.Visible;
