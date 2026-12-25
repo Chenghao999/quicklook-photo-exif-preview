@@ -11,7 +11,7 @@
     <Nullable>disable</Nullable>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <PlatformTarget>AnyCPU</PlatformTarget>
-    <Version>1.6.2</Version>
+    <Version>1.6.3</Version>
     <Product>QuickLook Photo EXIF Preview</Product>
     <Company>Chenghao Li</Company>
     <Description>Photo + RAW preview with full EXIF info for QuickLook (Windows). Sony ARW (A7 V / ILCE-7M5) first.</Description>

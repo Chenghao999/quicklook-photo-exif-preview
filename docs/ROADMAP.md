@@ -2,7 +2,7 @@
 
 **English** | [简体中文](ROADMAP.zh-CN.md)
 
-Status: v1.6.2 (2026-12-25). Companion to [Support matrix](SUPPORT.md) and [Testing plan](TESTING.md).
+Status: v1.6.3 (2026-12-25). Companion to [Support matrix](SUPPORT.md) and [Testing plan](TESTING.md).
 Priorities: **P0** = blocks a trustworthy release, **P1** = next feature release, **P2** = nice to have.
 Items marked ⬜ are not started; ✅ done.
 
