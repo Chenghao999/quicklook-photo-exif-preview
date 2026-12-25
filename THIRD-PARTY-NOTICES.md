@@ -1,6 +1,6 @@
 # 第三方组件与许可说明
 
-本仓库自身的代码以 MIT 许可发布（见 `LICENSE`）。发布包（`.qlplugin`）中随附或依赖以下第三方组件，
+本仓库自身的代码以 GNU General Public License v3.0（GPL-3.0）发布（见 `LICENSE`）。发布包（`.qlplugin`）中随附或依赖以下第三方组件，
 它们各自遵循原有许可：
 
 | 组件 | 用途 | 许可 | 说明 |

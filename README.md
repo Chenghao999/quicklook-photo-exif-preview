@@ -10,7 +10,7 @@ A photo preview plugin for [QuickLook](https://github.com/QL-Win/QuickLook) on W
 [![Stars](https://img.shields.io/github/stars/Chenghao999/quicklook-photo-exif-preview?style=flat)](https://github.com/Chenghao999/quicklook-photo-exif-preview/stargazers)
 [![Forks](https://img.shields.io/github/forks/Chenghao999/quicklook-photo-exif-preview?style=flat)](https://github.com/Chenghao999/quicklook-photo-exif-preview/network/members)
 [![Issues](https://img.shields.io/github/issues/Chenghao999/quicklook-photo-exif-preview?style=flat)](https://github.com/Chenghao999/quicklook-photo-exif-preview/issues)
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
 [![Build](https://github.com/Chenghao999/quicklook-photo-exif-preview/actions/workflows/build.yml/badge.svg)](https://github.com/Chenghao999/quicklook-photo-exif-preview/actions/workflows/build.yml)
 
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20x64-0078D6?logo=windows&logoColor=white)](https://learn.microsoft.com/windows/)
@@ -292,4 +292,4 @@ libheif paths: `PHOTOEXIF_LIBRAW_DIR=...\libraw`, `PHOTOEXIF_LIBHEIF_DIR=...\lib
 - [QL-Win/QuickLook](https://github.com/QL-Win/QuickLook) — host application and plugin interface.
 - [LibRaw](https://www.libraw.org/) / [Sdcb.LibRaw](https://github.com/sdcb/Sdcb.LibRaw), [MetadataExtractor](https://github.com/drewnoakes/metadata-extractor-dotnet), [libheif](https://github.com/strukturag/libheif) / libde265 / dav1d.
 
-This project's code is released under the [MIT License](LICENSE). Bundled third-party components are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+This project's code is released under the [GNU General Public License v3.0 (GPL-3.0)](LICENSE). Bundled third-party components are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md); place-name data is © GeoNames (CC BY 4.0) and Natural Earth (public domain).

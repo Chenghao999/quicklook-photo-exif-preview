@@ -10,7 +10,7 @@
 [![Stars](https://img.shields.io/github/stars/Chenghao999/quicklook-photo-exif-preview?style=flat)](https://github.com/Chenghao999/quicklook-photo-exif-preview/stargazers)
 [![Forks](https://img.shields.io/github/forks/Chenghao999/quicklook-photo-exif-preview?style=flat)](https://github.com/Chenghao999/quicklook-photo-exif-preview/network/members)
 [![Issues](https://img.shields.io/github/issues/Chenghao999/quicklook-photo-exif-preview?style=flat)](https://github.com/Chenghao999/quicklook-photo-exif-preview/issues)
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
 [![Build](https://github.com/Chenghao999/quicklook-photo-exif-preview/actions/workflows/build.yml/badge.svg)](https://github.com/Chenghao999/quicklook-photo-exif-preview/actions/workflows/build.yml)
 
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20x64-0078D6?logo=windows&logoColor=white)](https://learn.microsoft.com/windows/)
@@ -287,4 +287,4 @@ python3 tools/release.py 1.6.3 --notes-file /tmp/release-v1.6.3-notes.md
 - [QL-Win/QuickLook](https://github.com/QL-Win/QuickLook) — 宿主程序与插件接口。
 - [LibRaw](https://www.libraw.org/) / [Sdcb.LibRaw](https://github.com/sdcb/Sdcb.LibRaw)、[MetadataExtractor](https://github.com/drewnoakes/metadata-extractor-dotnet)、[libheif](https://github.com/strukturag/libheif) / libde265 / dav1d。
 
-本项目代码以 [MIT License](LICENSE) 发布；随包分发的第三方组件及其许可详见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
+本项目代码以 [GNU General Public License v3.0（GPL-3.0）](LICENSE) 发布；随包分发的第三方组件及其许可详见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)；地名数据来自 GeoNames（CC BY 4.0）与 Natural Earth（公有领域）。
