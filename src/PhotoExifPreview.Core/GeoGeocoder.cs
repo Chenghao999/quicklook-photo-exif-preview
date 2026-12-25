@@ -173,6 +173,8 @@ namespace PhotoExifPreview.Core
             }
         }
 
+        internal static string LoadError { get; private set; }
+
         private static GeoGeocoder TryLoadEmbedded()
         {
             try
@@ -181,12 +183,16 @@ namespace PhotoExifPreview.Core
                 using (var stream = assembly.GetManifestResourceStream(ResourceName))
                 {
                     if (stream == null)
+                    {
+                        LoadError = "resource not found: " + ResourceName;
                         return null;
+                    }
                     return FromGZipStream(stream);
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                LoadError = ex.ToString();
                 return null;
             }
         }

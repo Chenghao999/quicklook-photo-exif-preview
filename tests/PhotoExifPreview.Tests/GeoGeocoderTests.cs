@@ -426,7 +426,7 @@ public class GeoGeocoderTests
     [Fact]
     public void EmbeddedDatasetLoads()
     {
-        Assert.NotNull(GeoGeocoder.Shared);
+        Assert.True(GeoGeocoder.Shared != null, GeoGeocoder.LoadError);
     }
 
     [Theory]
