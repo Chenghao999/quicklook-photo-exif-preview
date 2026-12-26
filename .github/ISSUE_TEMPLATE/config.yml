@@ -6,3 +6,6 @@ contact_links:
   - name: Testing plan
     url: https://github.com/Chenghao999/quicklook-photo-exif-preview/blob/main/docs/TESTING.md
     about: Manual test checklist and sample requirements.
+  - name: Contributing guide
+    url: https://github.com/Chenghao999/quicklook-photo-exif-preview/blob/main/CONTRIBUTING.md
+    about: How to report bugs, share samples and submit changes — and the conditions every change must meet.

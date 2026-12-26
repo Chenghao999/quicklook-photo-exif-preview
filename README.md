@@ -24,6 +24,7 @@ A photo preview plugin for [QuickLook](https://github.com/QL-Win/QuickLook) on W
 - [Supported formats & capabilities](docs/SUPPORT.md) — full support matrix, RAW pipeline, EXIF fields, platform requirements, limitations
 - [Testing plan](docs/TESTING.md) — what is verified today, the Windows test matrix, localisation checks and the release regression checklist
 - [Roadmap](docs/ROADMAP.md) — what to change next, including aligning the plugin with QuickLook's own `Translations.config` localisation
+- [Contributing guide](CONTRIBUTING.md) — how to report bugs, share photo samples and submit changes, and the conditions every change must meet
 
 ---
 
@@ -45,7 +46,7 @@ So I built this plugin for that exact habit: **press Space to preview a photo or
 
 Sony ARW and RAW files from other brands all go through the same preview pipeline (see [Supported formats](#supported-formats)). I made this plugin for myself first, and I hope it helps everyone who shares the same need — quick, no-fuss photo preview and shooting-info checks right inside QuickLook.
 
-**Contributions are very welcome!** If you share the same need, you can help by sharing photo samples (RAW / HEIC / JPEG from other cameras and brands), extending the plugin to more formats, suggesting ways to make it more useful, or joining in to improve it together — please open an issue or a pull request. More photography enthusiasts are always welcome!
+**Contributions are very welcome!** If you share the same need, you can help by sharing photo samples (RAW / HEIC / JPEG from other cameras and brands), extending the plugin to more formats, suggesting ways to make it more useful, or joining in to improve it together — please read the [contributing guide](CONTRIBUTING.md) and open an issue or a pull request. More photography enthusiasts are always welcome!
 
 ## Features
 
@@ -217,6 +218,7 @@ quicklook-photo-exif-preview/
 │   ├── SUPPORT.md / SUPPORT.zh-CN.md       # support matrix (English / Chinese)
 │   ├── TESTING.md / TESTING.zh-CN.md       # testing plan (English / Chinese)
 │   └── ROADMAP.md / ROADMAP.zh-CN.md       # next changes (English / Chinese)
+├── CONTRIBUTING.md / CONTRIBUTING.zh-CN.md # contributing guide and conditions for changes (EN / Chinese)
 ├── README.zh-CN.md                         # Chinese translation
 ├── THIRD-PARTY-NOTICES.md
 └── README.md

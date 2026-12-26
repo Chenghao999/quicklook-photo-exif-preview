@@ -24,6 +24,7 @@
 - [支持说明](docs/SUPPORT.zh-CN.md) — 完整支持矩阵、RAW 预览管线、EXIF 字段、平台要求与限制
 - [测试计划](docs/TESTING.zh-CN.md) — 已验证内容、Windows 测试矩阵、多语言检查与发布回归清单
 - [后续修改计划](docs/ROADMAP.zh-CN.md) — 接下来要改什么，包括与 QuickLook 自身 `Translations.config` 多语言机制的对齐
+- [参与贡献](CONTRIBUTING.zh-CN.md) — 如何反馈问题、提供照片样片和提交修改，以及每项修改需要满足的条件
 
 ---
 
@@ -45,7 +46,7 @@
 
 Sony ARW 和其他品牌的 RAW 走同一套预览管线（见[支持的格式](#支持的格式)）。这个插件首先是为我自己做的，也希望它能帮到有同样需求的人——就在 QuickLook 里快速预览、顺手把拍摄信息看全。
 
-**非常欢迎一起来完善它！** 如果你也有同样的需求，欢迎提供更多图片样本（其他机型、其他品牌的 RAW / HEIC / JPEG 都可以），协助扩展更多格式，提出更好的建议，或者直接参与进来，一起把它做得更好——欢迎更多摄影爱好者加入！
+**非常欢迎一起来完善它！** 如果你也有同样的需求，欢迎提供更多图片样本（其他机型、其他品牌的 RAW / HEIC / JPEG 都可以），协助扩展更多格式，提出更好的建议，或者直接参与进来，一起把它做得更好——参与前请先阅读[参与贡献指南](CONTRIBUTING.zh-CN.md)，欢迎更多摄影爱好者加入！
 
 ## 功能特性
 
@@ -219,6 +220,7 @@ quicklook-photo-exif-preview/
 │   └── ROADMAP.md / ROADMAP.zh-CN.md       # 后续修改计划（EN / 中文）
 ├── README.md                               # 英文主文档
 ├── THIRD-PARTY-NOTICES.md
+├── CONTRIBUTING.md / CONTRIBUTING.zh-CN.md # 参与贡献指南与修改条件（EN / 中文）
 └── README.zh-CN.md
 ```
 
