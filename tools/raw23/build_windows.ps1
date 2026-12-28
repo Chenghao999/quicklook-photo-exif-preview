@@ -23,7 +23,7 @@ $vsPath = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Compon
 $vcvars = Join-Path $vsPath 'VC\Auxiliary\Build\vcvars64.bat'
 if (-not (Test-Path $vcvars)) { throw "vcvars64.bat not found: $vcvars" }
 
-$sources = @(Get-ChildItem -Path (Join-Path $root 'src') -Recurse -Filter *.cpp | Sort-Object FullName | ForEach-Object { $_.FullName })
+$sources = @(Get-ChildItem -Path (Join-Path $root 'src') -Recurse -Filter *.cpp | Where-Object { $_.Name -notlike '*_ph.cpp' } | Sort-Object FullName | ForEach-Object { $_.FullName })
 $sources += $bridge
 
 # Compile: static LibRaw inside our DLL (LIBRAW_NODLL), no OpenMP (LIBRAW_NOTHREADS),
