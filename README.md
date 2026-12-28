@@ -139,12 +139,12 @@ Literal translations of place names often differ from what people actually call 
 
 ## Installation
 
-1. Open [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases) and download `QuickLook.Plugin.PhotoExifPreview-1.8.0.qlplugin`.
+1. Open [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases) and download `QuickLook.Plugin.PhotoExifPreview-1.9.0.qlplugin`.
 2. **Double-click** it (or select it in Explorer and press Space). QuickLook opens the plugin installer panel — click install.
 3. Right-click the QuickLook tray icon → **Quit**, then start QuickLook again.
 4. Select a photo in Explorer and press Space.
 
-**Manual install**: extract `QuickLook.Plugin.PhotoExifPreview-1.8.0.zip` into
+**Manual install**: extract `QuickLook.Plugin.PhotoExifPreview-1.9.0.zip` into
 
 ```
 %AppData%\pooi.moe\QuickLook\QuickLook.Plugin\QuickLook.Plugin.PhotoExifPreview\
@@ -252,7 +252,7 @@ dotnet run --project src/PhotoExifPreview.Cli -- /path/to/photo.ARW --out-dir ou
 ./packaging/pack.sh
 
 # 5. One-command release (notes file must contain PENDING_SHA256)
-python3 tools/release.py 1.8.0 --notes-file /tmp/release-v1.8.0-notes.md
+python3 tools/release.py 1.9.0 --notes-file /tmp/release-v1.9.0-notes.md
 ```
 
 On Windows you can point the CLI at the native folders from an extracted `.qlplugin` package to verify the LibRaw /
@@ -274,7 +274,7 @@ libheif paths: `PHOTOEXIF_LIBRAW_DIR=...\libraw`, `PHOTOEXIF_LIBHEIF_DIR=...\lib
 
 ## Windows verification checklist
 
-1. Double-click `QuickLook.Plugin.PhotoExifPreview-1.8.0.qlplugin` → install in the QuickLook panel → quit and restart QuickLook.
+1. Double-click `QuickLook.Plugin.PhotoExifPreview-1.9.0.qlplugin` → install in the QuickLook panel → quit and restart QuickLook.
 2. Select an Alpha 7 V **ARW** and press Space:
    - upright, full 3:2 frame, no black borders or crop offset;
    - bottom-left badge: `Camera embedded JPEG · JpgFromRaw · 7008 × 4672 · full size · 14-bit · Sony Lossless Compressed RAW 2`;
