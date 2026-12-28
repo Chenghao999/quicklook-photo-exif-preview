@@ -30,6 +30,12 @@ with the camera embedded JPEG / LibRaw 0.21 / WIC layers):
 Decoded at half size; `Raw23Decoder.ConvertLinearCameraToSrgb` applies the camera matrix
 (row-normalised so white stays white) and encodes sRGB.
 
+## Monthly check
+
+The `monthly-deps` workflow runs on the 1st of every month and reports whether LibRaw upstream `master`
+has moved past the pinned commit. When updating to a newer snapshot, change `LIBRAW_COMMIT` in
+`.github/workflows/raw23.yml`, rebuild with `build-raw23`, and replace the files in `native/raw23/`.
+
 ## Rebuilding
 
 1. Run the `build-raw23` workflow (Actions → build-raw23 → Run workflow).

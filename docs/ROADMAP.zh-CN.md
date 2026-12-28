@@ -146,6 +146,11 @@ lumen-raw 对 HDR PQ 拍摄的 CR3（如 EOS R5 Mark II）用 FFmpeg 解码内�
 
 ## P2 — 工程与社区
 
+### 依赖更新目标：所有依赖每月更新一次（2026-12-29 起）
+
+- ✅ **定时检查**：`.github/workflows/monthly-deps.yml` 每月 1 日（UTC）自动检查 NuGet 过期包与 LibRaw 上游 master（对比 `raw23.yml` 中固定的 `LIBRAW_COMMIT`），自动创建/更新带勾选清单的 Issue「月度依赖更新 YYYY-MM」；`.github/dependabot.yml` 每月为 NuGet 与 GitHub Actions 自动开 PR。
+- 每月清单：① 审阅并合并 Dependabot PR / 升级过期 NuGet 包；② 若 LibRaw 有新的月度快照，更新 `LIBRAW_COMMIT`、运行 `build-raw23` 重建 `raw23_bridge.dll` 并替换 `native/raw23/`；③ 检查原生运行库 `Sdcb.LibRaw.runtime.win64`、`FileOnQ.Imaging.Heif`（libheif / libde265 / dav1d）与 .NET SDK / QuickLook.Common；④ `dotnet test` + `pack.sh` 通过；⑤ 有变化时按 `tools/release.py` 发版并同步文档。
+
 - ✅ 每个 Release 增加 `SHA256SUMS.txt` 资产（并在说明里列校验和），与 lumen-raw 一致（自 v1.2.11 起）。
 - ⬜ 精简安装包：审查复制进包的约 80 个 `netstandard` facade DLL，只保留 .NET Framework 4.6.2 真正需要的。
 - ✅ 展开「全部 EXIF 标签」时才构建标签行（v1.6.3，首次展开时懒加载；面板构建不再提前创建全部标签控件）。

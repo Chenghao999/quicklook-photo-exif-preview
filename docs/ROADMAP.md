@@ -289,6 +289,11 @@ monopolise the CPU.
 
 ## P2 — Engineering and community
 
+### Dependency goal: every dependency updated monthly (since 2026-12-29)
+
+- ✅ **Scheduled check**: `.github/workflows/monthly-deps.yml` runs on the 1st of every month (UTC), lists outdated NuGet packages and compares LibRaw upstream `master` against the pinned `LIBRAW_COMMIT` in `raw23.yml`, and creates/updates an issue "月度依赖更新 YYYY-MM" with a checklist; `.github/dependabot.yml` opens monthly NuGet and GitHub Actions PRs.
+- Monthly checklist: (1) review and merge Dependabot PRs / upgrade outdated NuGet packages; (2) if LibRaw has a newer monthly snapshot, update `LIBRAW_COMMIT`, run `build-raw23`, and replace `native/raw23/`; (3) check native runtimes `Sdcb.LibRaw.runtime.win64`, `FileOnQ.Imaging.Heif` (libheif / libde265 / dav1d) and the .NET SDK / QuickLook.Common; (4) `dotnet test` + `pack.sh` pass; (5) when something changed, release with `tools/release.py` and update docs.
+
 - ✅ Add a `SHA256SUMS.txt` asset (and checksums in release notes) to every release, like lumen-raw does (started with v1.2.11).
 - ⬜ Trim the package: review the ~80 `netstandard` facade DLLs copied into the package and keep only what
   .NET Framework 4.6.2 actually needs.

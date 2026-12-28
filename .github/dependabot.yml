@@ -1,0 +1,40 @@
+version: 2
+
+# Monthly dependency updates (NuGet packages + GitHub Actions).
+# Native pieces that Dependabot cannot see (LibRaw 202611 snapshot bridge, bundled
+# runtime DLLs) are tracked by .github/workflows/monthly-deps.yml, which opens a
+# checklist issue on the 1st of every month.
+
+updates:
+  - package-ecosystem: nuget
+    directory: "/"
+    schedule:
+      interval: monthly
+      day: 1
+      time: "03:00"
+      timezone: UTC
+    open-pull-requests-limit: 10
+    labels:
+      - dependencies
+    groups:
+      nuget-minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
+      day: 1
+      time: "03:00"
+      timezone: UTC
+    open-pull-requests-limit: 10
+    labels:
+      - dependencies
+    groups:
+      actions:
+        patterns:
+          - "*"

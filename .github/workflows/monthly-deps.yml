@@ -1,0 +1,76 @@
+name: monthly-deps
+
+# Monthly dependency-update reminder (goal: every dependency is reviewed and updated monthly).
+# - NuGet packages: also covered by Dependabot (.github/dependabot.yml), listed here for the issue.
+# - LibRaw 202611 snapshot bridge: upstream master / latest tags compared with LIBRAW_COMMIT.
+# Opens (or updates) a "月度依赖更新 YYYY-MM" issue with the results and a checklist.
+
+on:
+  schedule:
+    - cron: "0 3 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Collect outdated NuGet packages
+        run: |
+          set +e
+          dotnet restore QuickLookPhotoExifPreview.sln >/dev/null
+          {
+            echo '```'
+            dotnet list QuickLookPhotoExifPreview.sln package --outdated 2>&1
+            echo '```'
+          } > nuget-outdated.md
+          cat nuget-outdated.md
+
+      - name: Check LibRaw upstream
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          PINNED=$(grep -oE 'LIBRAW_COMMIT: [0-9a-f]+' .github/workflows/raw23.yml | awk '{print $2}')
+          MASTER=$(gh api repos/LibRaw/LibRaw/commits/master --jq '.sha')
+          MASTER_DATE=$(gh api repos/LibRaw/LibRaw/commits/master --jq '.commit.committer.date')
+          VERSION_LINE=$(curl -fsSL https://raw.githubusercontent.com/LibRaw/LibRaw/master/libraw/libraw_version.h | grep -E 'LIBRAW_(MAJOR|MINOR|PATCH)_VERSION|LIBRAW_VERSION_TAIL' | tr -s ' ' | tr '\n' ' ' || true)
+          TAGS=$(gh api repos/LibRaw/LibRaw/tags --jq '.[0:5][].name' | tr '\n' ' ' || true)
+          {
+            echo "- 当前固定（\`.github/workflows/raw23.yml\`）：\`${PINNED}\`"
+            echo "- 上游 master：\`${MASTER}\`（${MASTER_DATE}）"
+            echo "- 上游 master 版本头：\`${VERSION_LINE}\`"
+            echo "- 最近 tag：\`${TAGS}\`"
+            if [ "$MASTER" = "$PINNED" ]; then
+              echo "- 结论：**已是上游最新 master**，本月无需重建。"
+            else
+              echo "- 结论：**上游 master 已前进**，请查看是否有新的月度快照并重建 \`raw23_bridge.dll\`。"
+            fi
+          } > libraw-upstream.md
+          cat libraw-upstream.md
+
+      - name: Create monthly dependency issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          MONTH=$(date -u +%Y-%m)
+          TITLE="月度依赖更新 ${MONTH}"
+          gh label create dependencies --color 0E8A16 --description "Dependency updates" 2>/dev/null || true
+          EXISTING=$(gh issue list --state all --search "in:title \"${TITLE}\"" --json number,state --jq '.[0].number // empty')
+          python3 tools/monthly_deps_issue.py --month "$MONTH" --nuget nuget-outdated.md --libraw libraw-upstream.md --out issue.md
+          if [ -n "$EXISTING" ]; then
+            echo "Issue #${EXISTING} already exists for ${MONTH}; updating its body."
+            gh issue edit "$EXISTING" --body-file issue.md
+          else
+            gh issue create --title "$TITLE" --label dependencies --body-file issue.md
+          fi
