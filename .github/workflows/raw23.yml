@@ -5,6 +5,8 @@ name: build-raw23
 # src/QuickLook.Plugin.PhotoExifPreview/native/raw23/ (see tools/raw23/README.md).
 
 on:
+  push:
+    branches: [feat/raw23]
   workflow_dispatch:
 
 permissions:
