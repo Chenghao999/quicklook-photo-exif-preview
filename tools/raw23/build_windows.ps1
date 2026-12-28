@@ -15,6 +15,7 @@ New-Item -ItemType Directory -Force -Path $obj | Out-Null
 
 $bridge = Join-Path $PSScriptRoot 'raw23_bridge.cpp'
 if (-not (Test-Path $bridge)) { throw "bridge source not found: $bridge" }
+if ($root -match '\s' -or $out -match '\s') { throw "paths with spaces are not supported: $root / $out" }
 
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
 if (-not (Test-Path $vswhere)) { throw 'vswhere.exe not found' }
@@ -32,16 +33,11 @@ $compileLines = @(
     '/nologo', '/c', '/EHsc', '/MP', '/O2', '/MD', '/W0',
     '/DWIN32', '/D_WINDOWS',
     '/DLIBRAW_NOTHREADS', '/DLIBRAW_NODLL', '/DNODEPS', '/DNO_JPEG', '/DNO_LCMS',
-    "/I`"$root`"",
-    "/Fo`"$obj\`""
+    "/I$root",
+    "/Fo$obj\"
 )
 foreach ($s in $sources) { $compileLines += "`"$s`"" }
 Set-Content -Path $compileRsp -Value $compileLines -Encoding ASCII
-
-Write-Host "Compiling $($sources.Count) source files..."
-$compile = "call `"$vcvars`" >nul && cl @`"$compileRsp`""
-& cmd.exe /d /s /c "`"$compile`""
-if ($LASTEXITCODE -ne 0) { throw "cl failed with exit code $LASTEXITCODE" }
 
 $dll = Join-Path $out 'raw23_bridge.dll'
 $linkRsp = Join-Path $out 'link.rsp'
@@ -49,10 +45,22 @@ $linkLines = @('/NOLOGO', '/DLL', "/OUT:`"$dll`"", "/IMPLIB:`"$(Join-Path $out '
 foreach ($o in (Get-ChildItem $obj -Filter *.obj | Sort-Object Name)) { $linkLines += "`"$($o.FullName)`"" }
 Set-Content -Path $linkRsp -Value $linkLines -Encoding ASCII
 
-Write-Host "Linking $dll..."
-$link = "call `"$vcvars`" >nul && link @`"$linkRsp`""
-& cmd.exe /d /s /c "`"$link`""
-if ($LASTEXITCODE -ne 0) { throw "link failed with exit code $LASTEXITCODE" }
+# One batch file avoids cmd.exe quoting problems with nested quotes in arguments.
+$bat = Join-Path $out 'build.bat'
+$batLines = @(
+    '@echo off',
+    "call `"$vcvars`" >nul",
+    "if errorlevel 1 exit /b 1",
+    "cl @`"$compileRsp`"",
+    "if errorlevel 1 exit /b 1",
+    "link @`"$linkRsp`"",
+    "if errorlevel 1 exit /b 1"
+)
+Set-Content -Path $bat -Value $batLines -Encoding ASCII
+
+Write-Host "Compiling $($sources.Count) source files and linking $dll..."
+& cmd.exe /d /c "`"$bat`""
+if ($LASTEXITCODE -ne 0) { throw "build failed with exit code $LASTEXITCODE" }
 if (-not (Test-Path $dll)) { throw "DLL was not produced: $dll" }
 
 $sha = (Get-FileHash $dll -Algorithm SHA256).Hash.ToLowerInvariant()
