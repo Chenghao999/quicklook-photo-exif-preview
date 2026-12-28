@@ -40,27 +40,40 @@ foreach ($s in $sources) { $compileLines += "`"$s`"" }
 Set-Content -Path $compileRsp -Value $compileLines -Encoding ASCII
 
 $dll = Join-Path $out 'raw23_bridge.dll'
-$linkRsp = Join-Path $out 'link.rsp'
-$linkLines = @('/NOLOGO', '/DLL', "/OUT:`"$dll`"", "/IMPLIB:`"$(Join-Path $out 'raw23_bridge.lib')`"")
-foreach ($o in (Get-ChildItem $obj -Filter *.obj | Sort-Object Name)) { $linkLines += "`"$($o.FullName)`"" }
-Set-Content -Path $linkRsp -Value $linkLines -Encoding ASCII
 
 # One batch file avoids cmd.exe quoting problems with nested quotes in arguments.
-$bat = Join-Path $out 'build.bat'
-$batLines = @(
+$compileBat = Join-Path $out 'compile.bat'
+Set-Content -Path $compileBat -Value @(
     '@echo off',
     "call `"$vcvars`" >nul",
     "if errorlevel 1 exit /b 1",
     "cl @`"$compileRsp`"",
+    "if errorlevel 1 exit /b 1"
+) -Encoding ASCII
+
+Write-Host "Compiling $($sources.Count) source files..."
+& cmd.exe /d /c "`"$compileBat`""
+if ($LASTEXITCODE -ne 0) { throw "compile failed with exit code $LASTEXITCODE" }
+
+$objs = @(Get-ChildItem $obj -Filter *.obj | Sort-Object Name)
+if ($objs.Count -eq 0) { throw "no object files were produced in $obj" }
+$linkRsp = Join-Path $out 'link.rsp'
+$linkLines = @('/NOLOGO', '/DLL', "/OUT:`"$dll`"", "/IMPLIB:`"$(Join-Path $out 'raw23_bridge.lib')`"")
+foreach ($o in $objs) { $linkLines += "`"$($o.FullName)`"" }
+Set-Content -Path $linkRsp -Value $linkLines -Encoding ASCII
+
+$linkBat = Join-Path $out 'link.bat'
+Set-Content -Path $linkBat -Value @(
+    '@echo off',
+    "call `"$vcvars`" >nul",
     "if errorlevel 1 exit /b 1",
     "link @`"$linkRsp`"",
     "if errorlevel 1 exit /b 1"
-)
-Set-Content -Path $bat -Value $batLines -Encoding ASCII
+) -Encoding ASCII
 
-Write-Host "Compiling $($sources.Count) source files and linking $dll..."
-& cmd.exe /d /c "`"$bat`""
-if ($LASTEXITCODE -ne 0) { throw "build failed with exit code $LASTEXITCODE" }
+Write-Host "Linking $dll from $($objs.Count) objects..."
+& cmd.exe /d /c "`"$linkBat`""
+if ($LASTEXITCODE -ne 0) { throw "link failed with exit code $LASTEXITCODE" }
 if (-not (Test-Path $dll)) { throw "DLL was not produced: $dll" }
 
 $sha = (Get-FileHash $dll -Algorithm SHA256).Hash.ToLowerInvariant()
