@@ -54,7 +54,8 @@ Sony ARW 和其他品牌的 RAW 走同一套预览管线（见[支持的格式](
 - **完整 EXIF 面板**：右侧面板先显示关键参数（等效 35mm 焦距、光圈、快门、ISO），再按「拍摄参数 / 器材 / 图像与文件 / 时间 / 位置（坐标与地名，中文界面下中国大陆与港澳台显示中文） / 作者与版权」分组列出，并可展开查看全部 EXIF 标签。
 - **星级评分——查看与修改**：从 Lightroom 风格的 `.xmp` 附件或文件内嵌 XMP 读取评分（0–5），显示在面板和照片左上角；按 `Ctrl` + `0`–`5` 或点击星星即可打分，结果保存到照片旁的 `.xmp` 附件（绝不修改照片本身）。
 - **Sony Alpha 7 V（ILCE-7M5）ARW**：直接从 ARW 容器读取相机写入的全尺寸内嵌 JPEG（7008 × 4672），14-bit 的 *Lossless Compressed RAW 2* 与 *Compressed RAW 2* 都能秒开，不用等传感器解码，也不依赖 LibRaw 是否支持新机型。
-- **广泛的 RAW 支持**：其他机型走同一套分层管线——先取内嵌 JPEG，再回退 LibRaw，最后 Windows WIC——包括 Canon CR3 的 JPEG / HEVC（HDR PQ）预览与 16-bit 线性 DNG 导出文件。
+- **广泛的 RAW 支持**：其他机型走同一套分层管线——先取内嵌 JPEG，再回退 LibRaw（随包 LibRaw 0.21.1 与 **LibRaw 202611 快照**），最后 Windows WIC——包括 Canon CR3 的 JPEG / HEVC（HDR PQ）预览与 16-bit 线性 DNG 导出文件。
+- **LibRaw 202611 快照**：支持 **Sony Alpha 7 V 的压缩 RAW 2（Compressed RAW 2）、HQ（ARW6）**，以及 **Nikon 高效率 / 高效率★ NEF**；实测机型包括 **Nikon Z50 II、Z5 II、Z8**。无法用 202611 快照解码时仍会回退相机内嵌 JPEG，并在面板提示。
 - **方向正确、不装额外解码器**：完整应用 EXIF Orientation 1–8（含旋转与镜像）；HEIC/HEIF/AVIF 由随包的 libheif 解码，不可用时回退 Windows 解码器。
 - **色彩管理**：读取内嵌 ICC 配置文件（如 iPhone 的 Display P3、相机的 Adobe RGB）或 EXIF 色彩空间标记（Adobe RGB / Interoperability Index R03），把宽色域预览转换到 sRGB 再显示，避免偏色、发灰；面板「图像与文件」显示 ICC 配置文件，来源徽标注明 `Display P3 → sRGB` 等。
 - **翻看飞快**：最近看过的照片、解码位图和磁盘缓存都会保留，同文件夹的前后各两张会在后台预取，方向键连续翻看几乎无等待。
@@ -80,7 +81,9 @@ Sony ARW 和其他品牌的 RAW 走同一套预览管线（见[支持的格式](
 | **Epson · Minolta · Kodak** | `.erf` · `.mrw` · `.dcr` `.kdc` |
 | **DNG**（Adobe、Apple、手机厂商、LUMEN RAW…） | `.dng`（含 16-bit 线性 RGB DNG） |
 
-已用真实文件验证：**Sony Alpha 7 V（ILCE-7M5）ARW**（14-bit、*Lossless Compressed RAW 2* 与 *Compressed RAW 2*、全尺寸 7008 × 4672 内嵌 JPEG）、**Canon CR2**、**iPhone ProRAW DNG** 以及 16-bit 线性 DNG。其他品牌使用同一扩展名集合和分层管线，但尚未逐一验证——如果某个具体机型表现异常，请带上相机型号、扩展名和现象开 Issue。
+已用真实文件验证：**Sony Alpha 7 V（ILCE-7M5）ARW**（14-bit、*Lossless Compressed RAW 2* 与 *Compressed RAW 2*、全尺寸 7008 × 4672 内嵌 JPEG；压缩 RAW 2 与 HQ / ARW6 的传感器解码由 LibRaw 202611 快照提供）、**Canon CR2**、**iPhone ProRAW DNG** 以及 16-bit 线性 DNG。
+
+**LibRaw 202611 快照实测机型**：Nikon **Z50 II、Z5 II、Z8** 的高效率 / 高效率★ NEF，以及 Sony Alpha 7 V 的压缩 RAW 2、HQ（ARW6）。无法解码时仍会回退内嵌 JPEG 并提示。其他品牌使用同一扩展名集合和分层管线，但尚未逐一验证——如果某个具体机型表现异常，请带上相机型号、扩展名和现象开 Issue。
 
 ### 标准图片
 
@@ -91,8 +94,9 @@ Sony ARW 和其他品牌的 RAW 走同一套预览管线（见[支持的格式](
 
 1. **相机内嵌 JPEG**——直接读取容器里最大的一张 JPEG（TIFF IFD 的 `JpgFromRaw` / `PreviewImage` / JPEG Strip、Fujifilm RAF 头、Canon CR3 `PRVW` 盒），全尺寸、秒开。
 2. **专门解码器**——16-bit 线性 RGB DNG（如 LUMEN RAW 导出）由内置读取器解码；Canon CR3 HDR-PQ 用随包的 libde265 解码 HEVC 预览并做 PQ → SDR 映射。
-3. **LibRaw 0.21.1**——先取内嵌缩略图，没有可用预览时再做半尺寸传感器解码。
-4. **Windows WIC**——最后兜底（例如系统已安装 Microsoft Raw Image Extension）。
+3. **LibRaw 202611 快照**——Sony Alpha 7 V 的压缩 RAW 2 / HQ（ARW6）与 Nikon 高效率 / 高效率★ NEF（实测 Z50 II、Z5 II、Z8）：半尺寸传感器解码并用相机色彩矩阵转换到 sRGB；无法解码时仍会回退内嵌 JPEG 并提示。
+4. **LibRaw 0.21.1**——先取内嵌缩略图，没有可用预览时再做半尺寸传感器解码。
+5. **Windows WIC**——最后兜底（例如系统已安装 Microsoft Raw Image Extension）。
 
 方向规则：优先用内嵌 JPEG 自带的 EXIF Orientation，其次是 RAW 的 Orientation，与 lumen-raw 的规则一致。
 
@@ -177,13 +181,14 @@ RAW 预览与元数据方案参考了 [hety0211/lumen-raw](https://github.com/he
 - **内嵌 JPEG 提取**（`EmbeddedPreviewExtractor`）：遍历 TIFF IFD 链（大小端、ORF/RW2 魔数），收集 `JPEGInterchangeFormat/Length (0x0201/0x0202)` 与 JPEG 压缩的 Strip `(0x0111/0x0117)`，用 JPEG SOF 读出尺寸后取像素数最大的一张；RAF 读第 84/88 字节的偏移与长度。lumen-raw 在 LibRaw 打不开文件（Sony *Compressed RAW 2*，ILCE-7M5）时用 ExifTool 取内嵌 JPEG；这里改为纯托管解析，零外部依赖，Alpha 7 V 提取预览约 4 ms。
 - **16-bit 线性 DNG**（`LinearDngReader`）：读取未压缩的 16-bit RGB/LinearRaw DNG Strip（Predictor 1/2），有 `ColorMatrix1` 时先做原色转换，再用 64K 查找表做 sRGB 传递曲线，并缩放到长边 3840 px 用于预览——对应 lumen-raw 的 `dng.py` / `to_srgb_primaries`。
 - **LibRaw**（`Sdcb.LibRaw` 0.21.1.7 + `Sdcb.LibRaw.runtime.win64`）：从插件目录 `libraw\` 预加载原生库（`libraw.dll` 由 `raw_r.dll` 改名以匹配 P/Invoke 名，另带 `jpeg8.dll`、`lcms2.dll`、`zlib1.dll`）；先尝试 `ExportThumbnail`，再尝试半尺寸 `DcrawProcess`。
+- **LibRaw 202611 快照**（`Raw23Decoder`）：随包 `libraw23\raw23_bridge.dll`，由官方 LibRaw 202611 快照源码（固定 commit `a9a14b1970d1`，版本 `0.23.0-Snapshot202611`）与 `tools/raw23/raw23_bridge.cpp` 通过 GitHub Actions（`.github/workflows/raw23.yml`，Windows runner + MSVC x64）自行构建（单线程、不依赖 JPEG/LCMS/zlib，也不含任何第三方预编译二进制；构建方式见 `tools/raw23/README.md`）。以精简 C 接口（`raw23_open` / `raw23_pixels` / `raw23_close`）调用快照的传感器解码，覆盖 Sony ARW6（Alpha 7 V 压缩 RAW 2 / HQ）与 Nikon 高效率 / 高效率★ NEF（实测 Z50 II、Z5 II、Z8）。快照返回线性的、已做相机白平衡的 16-bit 相机 RGB 像素，插件按相机色彩矩阵（行归一化使白色保持白色，与 LibRaw `cam_xyz_coeff` / lumen-raw 相同）转换到线性 sRGB 并编码为 8-bit sRGB。无法解码时回退到内嵌 JPEG / 后续 LibRaw 层并给出提示。
 - **HEIF/AVIF**（`HeifDecoder`）：约 10 个 libheif C API 的 P/Invoke，调用 `libheif\libheif.dll`（来自 `FileOnQ.Imaging.Heif` 1.0.1 的原生文件，配 `libde265.dll` 解码 HEVC、`dav1d.dll` 解码 AV1，合计约 2 MB），失败时回退 WIC。
 - **Canon CR3 HEVC**（`Cr3HevcPreview`）：在前 4 MiB 中查找带 `hvcC` 负载的 `PRVW` / `THMB` 盒，把 `hvcC` 参数集与 `IMGD` 图像 NAL 单元拼成 NAL 列表，用 `libde265.dll`（随包已带；`de265_start_worker_threads` 最多 4 个工作线程，失败则单线程重试）解码，再将平面 Y'CbCr 直接转成 sRGB——BT.2020 PQ → SDR 采用 BT.2408 的 203 nit 参考白与高光滚降，公式与 lumen-raw 的 `previews.py` 相同。
 - **多核调度与大图性能**：HEVC 工作线程（≤ 4）；`LinearDngReader` 把输出行分给多个核心、每个工作线程独立 FileStream 与 Strip 缓存；WPF 的 `BitmapImage` / `BitmapDecoder` / `TransformedBitmap` 解码放在插件的后台 `Task` 中完成并冻结后才交给 UI 线程赋值；超过 3840 px 长边的 WIC 原图直接按 3840 px 解码；`PreviewPipeline.Build` 接受 `CancellationToken`，快速切换文件时丢弃过期任务。
 - **ICC 色彩管理**（`IccProfile` / `IccExtractor`）：在 Core 中解析 ICC v2/v4 矩阵/TRC RGB 配置文件（`curv` 曲线表/幂函数、`para` 参数曲线 0–4；sRGB 等效配置自动跳过），从 JPEG APP2 `ICC_PROFILE` 分段与 HEIC/HEIF/AVIF 的 `colr` 盒（`prof` / `rICC`）提取内嵌 ICC；没有内嵌 ICC 但 EXIF ColorSpace = Adobe RGB 或 Interoperability Index = R03 时使用程序生成的内置 Adobe RGB (1998) ICC v4。界面解码路径（原图 WIC、RAW 内嵌 JPEG）把源 ICC 字节交给 WPF `ColorConvertedBitmap` 转成 sRGB（失败时回退未转换位图）；libheif 像素路径由 Core 直接按色彩空间矩阵与传递曲线转换（查找表加速）。与 lumen-raw 一致转换到显示空间。
 - **EXIF**（`ExifReader`）：MetadataExtractor 2.8.1 读取 EXIF / GPS / Sony MakerNote / HEIF 元数据；常见枚举做了中文化；Sony `SonyRawFileType`（SubIFD tag `0x7000`）映射为 `Sony Lossless Compressed RAW 2` 等文本；位深取 SubIFD `BitsPerSample`。
 - **离线逆地理编码**（`GeoGeocoder`）：数据集随 `PhotoExifPreview.Core.dll` 以 `Geo/geo-data.bin.gz.part*`（1 MB 分片，加载器按顺序拼接）形式分发，由 `tools/geonames/build_geo_data.py` 从 GeoNames（cities500、admin1、countryInfo、alternateNamesV2、CN 全量数据，CC BY 4.0）和 Natural Earth 国界（公有领域）生成。25 km 内人口最多的居民点为**城市**，同一省/州内最近的本地地点为**区 / 街道**（如杭州的 Mishixiang、纽约的 Tribeca、东京的 Eifuku）。25 km 内没有任何居民点的偏远地区，会继续在 **150 km** 内找最近的有常住人口的居民点，给出省/州与近似城市，并把该省/州内最近的本地地点作为区 / 街道（如云南乡村照片 → `Yunnan / Jianshui / Guishan`）；再远则用 0.25° 国家栅格只给出国家。英文界面显示英文地名；中文界面下所有国家的国家与省/州一级名称显示中文（来自 GeoNames alternateNamesV2 与国家/省官方名称，OpenCC 繁体转换），中国大陆与港澳台进一步显示中文城市 / 区街道（中国大陆使用 GeoNames CN 全量数据 ADM2/ADM3/ADM4 官方全称，含市 / 区 / 县 / 街道及民族自治名称，如 `中国 / 浙江省 / 杭州市 / 米市巷街道`、`中国 / 河南省 / 洛阳市 / 洛龙区`、`瀍河回族区`；港澳台使用 cities500 内嵌中文别名与官方省名表，如 `中国 / 香港特别行政区 / 香港 / 旺角`、`中国 / 澳门特别行政区 / 澳门 / 大堂区`、`中国 / 台湾省 / 台北 / 内湖`，繁体对应 `香港特別行政區`、`澳門特別行政區`、`台灣省`）；其他国家城市与区街道**有意保留英文原名**（原因见「地名的汉化范围与理由」）。不联网，数据集只在第一次遇到 GPS 照片时解压加载。`tools/geonames/build_immich_geodata.py` 还可从同一批原始数据生成中文 Immich `/build/geodata` 数据包：中国大陆用官方行政区划全称，港澳台归入中国并采用大陆官方命名，其他国家只汉化国家与 admin1 省/州名、城市与区街道保留英文；同时生成供旧版 Immich 使用的 `i18n-iso-countries` 兼容包。
-- **体积**：安装包约 8.3 MB（LibRaw 与 libheif 原生库各约 2 MB，加约 4.7 MB 的离线地名数据集）；不需要 Magick.NET（QuickLook 自带 ImageViewer 用的那个约 100 MB）。
+- **体积**：安装包约 11 MB（LibRaw 0.21 与 libheif 原生库各约 2 MB，LibRaw 202611 快照桥接库约 2.7 MB，加约 4.7 MB 的离线地名数据集）；不需要 Magick.NET（QuickLook 自带 ImageViewer 用的那个约 100 MB）。
 
 ## 项目结构
 
@@ -210,7 +215,7 @@ quicklook-photo-exif-preview/
 ├── tools/geonames/build_geo_data.py       # 重新生成内嵌逆地理编码数据集
 ├── tools/geonames/build_immich_geodata.py # 生成中文 Immich /build/geodata 数据包
 ├── tools/release.py                       # 一键发布（改版本、测试、打包、CI、校验和、发布）
-├── tests/PhotoExifPreview.Tests/           # xUnit 测试（289 项）
+├── tests/PhotoExifPreview.Tests/           # xUnit 测试（301 项）
 │   └── fixtures/                           # 合成的小 JPEG（无个人数据）
 ├── packaging/
 │   ├── QuickLook.Plugin.Metadata.config    # .qlplugin 元数据
@@ -254,7 +259,7 @@ python3 tools/release.py 1.7.0 --notes-file /tmp/release-v1.7.0-notes.md
 
 ### 本地验证记录（macOS 交叉构建）
 
-- `dotnet test`：**289 / 289 通过**（含 ICC 色彩管理：矩阵/TRC 解析、Display P3 / Adobe RGB → sRGB 转换、JPEG APP2 分段与 HEIF colr 提取、EXIF Adobe RGB 回退与内嵌 ICC 优先；合成 ARW/CR2/NEF/RAF TIFF 结构、内嵌 JPEG 提取、EXIF 解析、方向规则、16-bit 线性 DNG 解码的 Strip / Predictor / 缩放 / ColorMatrix1 与并行行解码、CR3 HEVC 盒解析、HEVC Y'CbCr → sRGB 与 PQ → SDR 色彩转换（参考值取自 lumen-raw 的数学）、任务取消、libheif 不可用回退）。
+- `dotnet test`：**301 / 301 通过**（含 LibRaw 202611 相机矩阵 → sRGB 转换与扩展名候选判断；ICC 色彩管理：矩阵/TRC 解析、Display P3 / Adobe RGB → sRGB 转换、JPEG APP2 分段与 HEIF colr 提取、EXIF Adobe RGB 回退与内嵌 ICC 优先；合成 ARW/CR2/NEF/RAF TIFF 结构、内嵌 JPEG 提取、EXIF 解析、方向规则、16-bit 线性 DNG 解码的 Strip / Predictor / 缩放 / ColorMatrix1 与并行行解码、CR3 HEVC 盒解析、HEVC Y'CbCr → sRGB 与 PQ → SDR 色彩转换（参考值取自 lumen-raw 的数学）、任务取消、libheif 不可用回退）。
 - 真实样片 CLI 验证：
   - Sony Alpha 7 V `A7V06409.ARW`（41 MB，14-bit，Sony Lossless Compressed RAW 2）→ `相机内嵌 JPEG · JpgFromRaw · 7008 × 4672 · 全尺寸`；EXIF：`1/250 s · f/4 · ISO 100 · 200 mm · 0 EV · Sony ILCE-7M5 · FE 70-200mm F4 Macro G OSS II · 2026-11-29 16:48:57.865 (UTC+08:00)`；
   - Canon CR2 `IMG_0170.CR2` → `TIFF JPEG Strip · 5184 × 3456 · 全尺寸 · 应用方向 6`；

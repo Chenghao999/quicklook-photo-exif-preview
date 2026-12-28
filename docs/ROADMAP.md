@@ -217,6 +217,16 @@ monopolise the CPU.
 
 ## P1 / P2 — Format and metadata depth
 
+- ✅ **LibRaw 202611 snapshot (implemented 2026-12-28; real Windows check pending)**: new `Raw23Decoder` runs at RAW
+  pipeline layer 1d for the LibRaw 202611 snapshot's sensor decode, supporting Sony Alpha 7 V compressed RAW 2 / HQ
+  (ARW6) and Nikon High Efficiency / High Efficiency★ NEF (tested: Z50 II, Z5 II, Z8). The bridge
+  `libraw23/raw23_bridge.dll` is built from the official LibRaw 202611 source (commit `a9a14b1970d1`, version
+  `0.23.0-Snapshot202611`) + `tools/raw23/raw23_bridge.cpp` by GitHub Actions `.github/workflows/raw23.yml`
+  (Windows runner + MSVC x64, single-threaded, no third-party prebuilt binary). The snapshot returns linear,
+  camera-white-balanced 16-bit camera RGB; the plugin applies the camera colour matrix with row normalisation
+  (same as LibRaw `cam_xyz_coeff` / lumen-raw) and encodes sRGB. When decoding fails it falls back to the embedded
+  JPEG / later LibRaw layers with a note. 12 new tests (301 total); disk cache format version bumped to 8.
+  README / SUPPORT list the tested models.
 - ⬜ Collect real samples for the unverified brands (Nikon NEF incl. High Efficiency, Fujifilm RAF, Olympus ORF,
   Panasonic RW2, Pentax PEF, Samsung SRW, Leica RWL, Hasselblad 3FR/FFF, Phase One IIQ, Leaf MOS, Mamiya MEF,
   Epson ERF, Minolta RW, Kodak DCR/KDC, Canon CR3) and fix whatever the raw files reveal; mark each row in

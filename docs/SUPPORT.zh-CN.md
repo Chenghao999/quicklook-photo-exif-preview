@@ -33,6 +33,7 @@ RAW 的预览分层管线（所有 RAW 都按这个顺序尝试）：
 | 1 | 直接解析容器取内嵌 JPEG：TIFF IFD 链的 `0x0201/0x0202`（JpgFromRaw / PreviewImage）与 `0x0111/0x0117` JPEG Strip（Compression 6/7）；Fujifilm RAF 头（第 84 字节 JPEG 偏移、第 88 字节长度）；Canon CR3 在 CRX 容器内的 `PRVW` 盒 payload 为 JPEG（`FF D8 …`）时直接提取。按像素数取最大的一张。 | Sony ARW/SR2/SRF、Canon CR2、**带 JPEG 预览的 Canon CR3（任意机型）**、Nikon NEF/NRW、Pentax PEF、Samsung SRW、Leica RWL、Hasselblad 3FR/FFF、Epson ERF、Kodak DCR/KDC、DNG、Fujifilm RAF |
 | 1b | 内置 `LinearDngReader`：未压缩 16-bit RGB / LinearRaw DNG（3 × 16-bit 采样、Predictor 1/2、Strip），线性 → sRGB 传递曲线，`ColorMatrix1` 原色 → sRGB。输出行按核心并行解码。 | LUMEN RAW 导出的线性 DNG、其他线性 RGB DNG 导出 |
 | 1c | `Cr3HevcPreview`：对 `.cr3` 解析 `PRVW` / `THMB` 盒（`hvcC` + `IMGD` + `colr`），用随包的 `libde265`（最多 4 个工作线程）解码 HEVC 码流，平面 Y'CbCr → sRGB；BT.2020 **HDR PQ → SDR** 色调映射与 lumen-raw（`previews.py`）一致 | 以 HDR PQ 拍摄的 Canon CR3（如 EOS R5 Mark II HDR 模式） |
+| 1d | `Raw23Decoder`：随包的 **LibRaw 202611 快照**桥接库 `raw23_bridge.dll`（由官方 LibRaw 202611 源码自行构建，见 `tools/raw23/`）半尺寸传感器解码，输出线性相机 RGB → 按相机色彩矩阵转换到 sRGB；只接受 ARW6（`sony_arw6_load_raw`）与尼康高效率（`nikon_he_load_raw`）；无法解码时回退内嵌 JPEG / 后续层并提示 | Sony Alpha 7 V 压缩 RAW 2 / HQ（ARW6）；Nikon 高效率 / 高效率★ NEF（实测 Z50 II、Z5 II、Z8） |
 | 2 | LibRaw 0.21.1（`Sdcb.LibRaw`）内嵌缩略图（`ExportThumbnail`，在索引 0–3 中取最大） | Canon CR3 / CRW、Olympus ORF、Panasonic RW2、Minolta MRW、Phase One IIQ、Leaf MOS、Mamiya MEF，以及没有标准 TIFF 预览的 RAW |
 | 3 | LibRaw 半尺寸传感器解码（相机白平衡、8-bit sRGB） | 没有可用内嵌预览的 RAW |
 | 4 | Windows WIC 直接解码原始文件 | 已安装 Microsoft Raw Image Extension 时，或 TIFF 可读的 RAW 容器 |
@@ -43,9 +44,9 @@ RAW 的预览分层管线（所有 RAW 都按这个顺序尝试）：
 
 | 品牌 | 扩展名 | 主要预览路径 | 状态 |
 | --- | --- | --- | --- |
-| **Sony** | `.arw` `.sr2` `.srf` | 内嵌 JPEG（JpgFromRaw / PreviewImage）→ LibRaw → WIC | ✅ **Alpha 7 V / ILCE-7M5 真实样片验证**：14-bit、`Sony Lossless Compressed RAW 2`、JpgFromRaw 7008 × 4672。有损 `Compressed RAW 2`（ARW 6.0）走同一条内嵌 JPEG 路径（不依赖 LibRaw）。其他 Sony 机身同一路径，未逐一验证。 |
+| **Sony** | `.arw` `.sr2` `.srf` | 内嵌 JPEG（JpgFromRaw / PreviewImage）→ LibRaw 202611 快照（ARW6）→ LibRaw 0.21 → WIC | ✅ **Alpha 7 V / ILCE-7M5 真实样片验证**：14-bit、`Sony Lossless Compressed RAW 2`、JpgFromRaw 7008 × 4672。有损 `Compressed RAW 2`（ARW 6.0）优先走全尺寸内嵌 JPEG；内嵌预览不可用时由 LibRaw 202611 快照解码 ARW6 传感器数据（压缩 RAW 2 / HQ）。其他 Sony 机身同一路径，未逐一验证。 |
 | **Canon** | `.cr2` `.cr3` `.crw` | CR2：TIFF JPEG Strip → LibRaw。CR3：JPEG `PRVW` 盒直接提取 → 有 HEVC 预览时走 libde265 → 否则 LibRaw 缩略图 → 半尺寸解码。CRW：LibRaw | ✅ CR2 用真实样片验证（5184 × 3456、方向 6；v1.2.1 也在 Windows 上验证正常）。✅ CR3 JPEG `PRVW` 用真实样片验证（32.3 MP，1620 × 1080 预览，方向 8）。✅ CR3 HEVC HDR-PQ 解码已实现并有单元测试（盒解析、PQ→SDR 参考值）；待真实 HDR-PQ CR3 样片验证。 |
-| **Nikon** | `.nef` `.nrw` | 内嵌 JPEG → LibRaw → WIC | 高效率 / 高效率★ NEF 即使 LibRaw 无法解码传感器数据，也能用全尺寸内嵌 JPEG 预览。尚未用样片逐一验证。 |
+| **Nikon** | `.nef` `.nrw` | 内嵌 JPEG → LibRaw 202611 快照（高效率 / 高效率★）→ LibRaw 0.21 → WIC | 高效率 / 高效率★ NEF 由 LibRaw 202611 快照解码传感器数据并转换到 sRGB，**实测 Z50 II、Z5 II、Z8**；无法解码时回退全尺寸内嵌 JPEG 并提示。其他机型尚未逐一验证。 |
 | **Fujifilm** | `.raf` | RAF 头部内嵌 JPEG → LibRaw | 含 X-Trans 机型（同一内嵌 JPEG 路径）。尚未逐一验证。 |
 | **Panasonic** | `.rw2` `.raw` | LibRaw 缩略图 → 半尺寸解码 → WIC | 预览在 Panasonic 厂商注释里，由 LibRaw 处理。尚未逐一验证。 |
 | **Olympus / OM System** | `.orf` | LibRaw 缩略图 → 半尺寸解码 → WIC | 路由与 TIFF 读取器识别 ORF 魔数（`IIRO`/`IIRS`/`MMOR`）。尚未逐一验证。 |

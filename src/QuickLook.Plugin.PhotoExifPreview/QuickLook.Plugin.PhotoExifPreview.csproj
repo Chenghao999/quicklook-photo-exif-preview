@@ -47,6 +47,14 @@
     <None Include="$(PkgFileOnQ_Imaging_Heif)\runtimes\win-x64\native\heif.dll" Link="libheif\libheif.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
     <None Include="$(PkgFileOnQ_Imaging_Heif)\runtimes\win-x64\native\libde265.dll" Link="libheif\libde265.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
     <None Include="$(PkgFileOnQ_Imaging_Heif)\runtimes\win-x64\native\dav1d.dll" Link="libheif\dav1d.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <!-- LibRaw 202611 snapshot bridge (Sony ARW6 / Nikon HE NEF). Built from the official LibRaw
+         snapshot source (commit a9a14b1970d1) + tools/raw23/raw23_bridge.cpp by
+         .github/workflows/raw23.yml; see tools/raw23/README.md. Licences are shipped next to it. -->
+    <None Include="native\raw23\raw23_bridge.dll" Link="libraw23\raw23_bridge.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="native\raw23\COPYRIGHT" Link="libraw23\COPYRIGHT" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="native\raw23\LICENSE.LGPL" Link="libraw23\LICENSE.LGPL" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="native\raw23\LICENSE.CDDL" Link="libraw23\LICENSE.CDDL" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="native\raw23\BUILD-INFO.txt" Link="libraw23\BUILD-INFO.txt" CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
 
 </Project>

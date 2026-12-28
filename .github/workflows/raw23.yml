@@ -1,0 +1,69 @@
+name: build-raw23
+
+# Builds raw23_bridge.dll from the official LibRaw 202611 snapshot source and our own
+# tools/raw23/raw23_bridge.cpp. The resulting artifact is vendored into
+# src/QuickLook.Plugin.PhotoExifPreview/native/raw23/ (see tools/raw23/README.md).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  LIBRAW_COMMIT: a9a14b1970d188c25dade81f8326ff00a6e33649
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download LibRaw 202611 snapshot source
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path libraw-src | Out-Null
+          $url = "https://codeload.github.com/LibRaw/LibRaw/tar.gz/$env:LIBRAW_COMMIT"
+          Invoke-WebRequest -Uri $url -OutFile libraw-src\libraw.tar.gz
+          tar.exe -xzf libraw-src\libraw.tar.gz -C libraw-src
+          $src = Get-ChildItem -Path libraw-src -Directory | Select-Object -First 1
+          if (-not $src) { throw 'LibRaw source directory not found' }
+          $version = Get-Content (Join-Path $src.FullName 'libraw\libraw_version.h') -Raw
+          if ($version -notmatch 'LIBRAW_MINOR_VERSION\s+23' -or $version -notmatch 'Snapshot202611') {
+            throw "Unexpected LibRaw version header (expected 0.23.0-Snapshot202611)"
+          }
+          Write-Host "LibRaw source: $($src.Name)"
+
+      - name: Build raw23_bridge.dll
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $src = Get-ChildItem -Path libraw-src -Directory | Select-Object -First 1
+          $out = Join-Path $PWD 'raw23-artifact'
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          & .\tools\raw23\build_windows.ps1 -SourceDir $src.FullName -OutDir $out
+
+      - name: Smoke test and dependency check
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dll = Join-Path $PWD 'raw23-artifact\raw23_bridge.dll'
+          python tools/raw23/smoke_test.py $dll
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $vsPath = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          $dumpbin = Get-ChildItem (Join-Path $vsPath 'VC\Tools\MSVC') -Recurse -Filter dumpbin.exe |
+            Where-Object { $_.FullName -match 'Hostx64\\x64' } | Select-Object -First 1
+          if (-not $dumpbin) { throw 'dumpbin.exe not found' }
+          $deps = & $dumpbin.FullName /nologo /dependents $dll
+          $deps | Write-Host
+          if (($deps -join "`n") -match '(?i)libomp|lumen|libraw') {
+            throw 'raw23_bridge.dll has unexpected non-system dependencies'
+          }
+
+      - name: Upload raw23-bridge artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: raw23-bridge
+          path: raw23-artifact/
+          if-no-files-found: error

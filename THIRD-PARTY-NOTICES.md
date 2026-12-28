@@ -10,6 +10,7 @@
 | [XmpCore](https://github.com/drewnoakes/xmp-core-dotnet) 6.1.10.1 | MetadataExtractor 的 XMP 依赖 | BSD-3-Clause | 随包分发托管库 |
 | [Sdcb.LibRaw](https://github.com/sdcb/Sdcb.LibRaw) 0.21.1.7 | .NET 侧的 LibRaw 封装 | MIT | 随包分发托管库 |
 | [LibRaw](https://www.libraw.org/) 0.21.1（`Sdcb.LibRaw.runtime.win64`） | RAW 解码（缩略图、半尺寸传感器解码） | LGPL-2.1-only 或 CDDL-1.0（二选一） | 以独立 DLL 形式动态链接（`libraw/libraw.dll`，源自 `raw_r.dll`），附 `jpeg8.dll`、`lcms2.dll`、`zlib1.dll` |
+| [LibRaw](https://www.libraw.org/) 0.23.0-Snapshot202611（官方源码 <https://github.com/LibRaw/LibRaw>，commit `a9a14b1970d1`） | 桥接库 `libraw23/raw23_bridge.dll` 内静态链接的 LibRaw 202611 快照，用于 Sony ARW6（Alpha 7 V 压缩 RAW 2 / HQ）与 Nikon 高效率 / 高效率★ NEF 的传感器解码 | LGPL-2.1-only 或 CDDL-1.0（二选一） | 由本仓库 `tools/raw23/raw23_bridge.cpp` + `.github/workflows/raw23.yml` 在 GitHub Actions `windows-latest`（MSVC x64）自行构建，不含第三方预编译二进制；许可文件 `COPYRIGHT`、`LICENSE.LGPL`、`LICENSE.CDDL` 与 `BUILD-INFO.txt`（含 SHA-256）随包放在 `libraw23/` |
 | [libheif](https://github.com/strukturag/libheif) / [libde265](https://github.com/strukturag/libde265) / [dav1d](https://code.videolan.org/videolan/dav1d)（取自 `FileOnQ.Imaging.Heif` 1.0.1 的 win-x64 原生文件） | HEIC / HEIF / AVIF 解码 | libheif LGPL-3.0-or-later；libde265 LGPL-3.0-or-later；dav1d BSD-2-Clause | 以独立 DLL 形式动态链接（`libheif/libheif.dll`、`libde265.dll`、`dav1d.dll`） |
 | .NET Standard 支持库（`netstandard.dll`、`System.Memory`、`System.Text.Encoding.CodePages` 等） | .NET Framework 4.6.2 运行 netstandard2.0 库所需 | MIT | 随包分发托管库 |
 | [GeoNames](https://www.geonames.org/) 地名数据（`cities500`、`admin1CodesASCII.txt`、`countryInfo.txt`） | 离线逆地理编码（GPS 坐标 → 英文城市 / 省州 / 国家） | CC BY 4.0 | 由 `tools/geonames/build_geo_data.py` 预处理为紧凑二进制，内嵌在 `PhotoExifPreview.Core.dll` 中；数据 © GeoNames |
@@ -24,5 +25,6 @@
 - LibRaw 的完整源码可从 <https://www.libraw.org/download> 获取；libheif 的完整源码可从
   <https://github.com/strukturag/libheif> 获取；`Sdcb.LibRaw.runtime.win64` 与 `FileOnQ.Imaging.Heif`
   的二进制构建信息见各自 NuGet 包说明。
-- 本项目的 RAW 预览分层策略参考了 [hety0211/lumen-raw](https://github.com/hety0211/lumen-raw) 的实现思路
-  （未复制其代码；lumen-raw 为独立项目）。
+- 本项目的 RAW 预览分层策略与色彩转换（`camera_to_srgb` 的行归一化方式）参考了 [hety0211/lumen-raw](https://github.com/hety0211/lumen-raw) 的实现思路；
+  `libraw23/raw23_bridge.dll` 为本仓库基于官方 LibRaw 202611 快照源码自行构建的桥接库（`tools/raw23/raw23_bridge.cpp`，构建流程见 `.github/workflows/raw23.yml`），
+  不使用任何第三方预编译二进制。LibRaw 202611 快照的完整源码可从 <https://github.com/LibRaw/LibRaw> 获取（commit `a9a14b1970d1`）。

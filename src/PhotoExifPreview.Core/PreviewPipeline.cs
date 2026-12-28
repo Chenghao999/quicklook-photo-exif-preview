@@ -23,6 +23,8 @@ namespace PhotoExifPreview.Core
         LinearDng,
         /// <summary>HEVC preview embedded in a Canon CR3 (HDR PQ or SDR), decoded with libde265.</summary>
         Cr3Hevc,
+        /// <summary>Sensor data decoded by the LibRaw 202611 snapshot bridge (Sony ARW6 / Nikon HE NEF).</summary>
+        Raw23Sensor,
     }
 
     public sealed class PreviewResult
@@ -95,8 +97,10 @@ namespace PhotoExifPreview.Core
     ///
     /// RAW:   camera embedded JPEG (JpgFromRaw, parsed directly, no native dependency)
     ///        -> 16-bit linear RGB DNG reader
-    ///        -> LibRaw embedded thumbnail
-    ///        -> LibRaw half-size sensor decode
+    ///        -> Canon CR3 HEVC preview (libde265)
+    ///        -> LibRaw 202611 snapshot bridge (Sony ARW6 / Nikon HE / HE★ NEF, half-size)
+    ///        -> LibRaw 0.21 embedded thumbnail
+    ///        -> LibRaw 0.21 half-size sensor decode
     ///        -> Windows WIC / RAW Image Extension fallback
     /// HEIF:  bundled libheif -> WIC fallback (when Windows codecs are installed)
     /// Other: original file decoded by WIC, EXIF panel on top.
@@ -300,6 +304,30 @@ namespace PhotoExifPreview.Core
                 }
                 if (IsRealLibRawError(hevcError))
                     extraRawError = hevcError;
+            }
+
+            // 1d. LibRaw 202611 snapshot bridge: Sony Alpha 7 V compressed RAW 2 / HQ (ARW6) and
+            //     Nikon High Efficiency / High Efficiency★ NEF. Only decodes those formats; other
+            //     RAW files are rejected quickly and continue to the bundled LibRaw 0.21 layers.
+            if (Raw23Decoder.IsCandidate(path))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                string raw23Error;
+                var raw23 = Raw23Decoder.TryDecode(path, lang, out raw23Error);
+                if (raw23 != null)
+                {
+                    result.Source = PreviewSourceKind.Raw23Sensor;
+                    result.SourceLabel = raw23.Source;
+                    result.SourceDetail = raw23.Detail;
+                    result.RgbPixels = raw23.RgbPixels;
+                    result.PixelWidth = raw23.Width;
+                    result.PixelHeight = raw23.Height;
+                    result.Orientation = 1;
+                    result.ApplyOrientation = false;
+                    return;
+                }
+                if (IsRealLibRawError(raw23Error))
+                    extraRawError = raw23Error;
             }
 
             // 2. LibRaw: camera thumbnail, then sensor decode (half size).
