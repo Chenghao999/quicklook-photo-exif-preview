@@ -58,7 +58,7 @@ RAW23_API void *raw23_open(const wchar_t *path, int sony, int half, Raw23Frame *
         if (!decoder || std::strcmp(decoder, expected) != 0)
             return nullptr;
 
-        const libraw_sizes_t &sizes = raw->imgdata.sizes;
+        const libraw_image_sizes_t &sizes = raw->imgdata.sizes;
         if (!sizes.width || !sizes.height || raw->imgdata.idata.colors != 3)
             return nullptr;
         if ((size_t)sizes.raw_width * (size_t)sizes.raw_height > 120000000u)
