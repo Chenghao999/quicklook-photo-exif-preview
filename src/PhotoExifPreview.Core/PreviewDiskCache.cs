@@ -20,7 +20,7 @@ namespace PhotoExifPreview.Core
     {
         // No practical limit: the disk cache keeps history until this very large safety cap is hit.
         public const long DefaultMaxBytes = 20L * 1024 * 1024 * 1024; // 20 GB safety cap
-        private const int FormatVersion = 6;
+        private const int FormatVersion = 7;
         private const long MaxEntryBytes = 256L * 1024 * 1024;
         private const string EntryExtension = ".qlpc";
         private static readonly byte[] Magic = { (byte)'Q', (byte)'L', (byte)'P', (byte)'C' };
@@ -303,6 +303,8 @@ namespace PhotoExifPreview.Core
             writer.Write(result.IsOriginalFile);
             writer.Write(result.Orientation);
             writer.Write(result.ApplyOrientation);
+            WriteString(writer, result.ColorProfileName);
+            WriteBytes(writer, result.SourceIccProfile);
             WriteString(writer, result.ErrorMessage);
             WriteString(writer, result.Warning);
             writer.Write(result.ElapsedMs);
@@ -327,6 +329,8 @@ namespace PhotoExifPreview.Core
             result.IsOriginalFile = reader.ReadBoolean();
             result.Orientation = reader.ReadInt32();
             result.ApplyOrientation = reader.ReadBoolean();
+            result.ColorProfileName = ReadString(reader);
+            result.SourceIccProfile = ReadBytes(reader);
             result.ErrorMessage = ReadString(reader);
             result.Warning = ReadString(reader);
             result.ElapsedMs = reader.ReadInt64();
@@ -356,6 +360,10 @@ namespace PhotoExifPreview.Core
             WriteString(writer, meta.DateTimeDisplay);
             WriteString(writer, meta.RawInfo);
             WriteString(writer, meta.ColorSpace);
+            WriteNullableInt(writer, meta.ColorSpaceValue);
+            WriteString(writer, meta.InteropIndex);
+            writer.Write(meta.ExifColorSpaceAdobeRgb);
+            WriteString(writer, meta.IccProfile);
             WriteString(writer, meta.Software);
             WriteNullableInt(writer, meta.Rating);
             writer.Write(meta.Width);
@@ -398,6 +406,10 @@ namespace PhotoExifPreview.Core
             meta.DateTimeDisplay = ReadString(reader);
             meta.RawInfo = ReadString(reader);
             meta.ColorSpace = ReadString(reader);
+            meta.ColorSpaceValue = ReadNullableInt(reader);
+            meta.InteropIndex = ReadString(reader);
+            meta.ExifColorSpaceAdobeRgb = reader.ReadBoolean();
+            meta.IccProfile = ReadString(reader);
             meta.Software = ReadString(reader);
             meta.Rating = ReadNullableInt(reader);
             meta.Width = reader.ReadInt32();

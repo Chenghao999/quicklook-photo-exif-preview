@@ -2,7 +2,7 @@
 
 [English](ROADMAP.md) | **简体中文**
 
-状态：v1.6.4（2026-12-25）。与[支持说明](SUPPORT.zh-CN.md)、[测试计划](TESTING.zh-CN.md)配套阅读。
+状态：v1.6.4（2026-12-28）。与[支持说明](SUPPORT.zh-CN.md)、[测试计划](TESTING.zh-CN.md)配套阅读。
 优先级：**P0** = 阻碍可信发布；**P1** = 下一个功能版本；**P2** = 有空再做。⬜ 未开始，✅ 已完成。
 
 ## P0 — Windows 验证与修复
@@ -127,10 +127,12 @@ lumen-raw 对 HDR PQ 拍摄的 CR3（如 EOS R5 Mark II）用 FFmpeg 解码内�
 
 - ⬜ 征集未验证品牌的真实样片（Nikon NEF 含高效率、Fujifilm RAF、Olympus ORF、Panasonic RW2、Pentax PEF、Samsung SRW、Leica RWL、Hasselblad 3FR/FFF、Phase One IIQ、Leaf MOS、Mamiya MEF、Epson ERF、Minolta MRW、Kodak DCR/KDC、Canon CR3），修复样片暴露的问题；在[支持说明](SUPPORT.zh-CN.md)里逐行标为已验证。
 - ⬜ 用样片确认 Phase One / Leaf 预览方向处理（lumen-raw 2.3.3 用同一套 `thumb_flip` 逻辑修复，本插件已实现该逻辑）。
-- ⬜ 标准图片的内嵌 ICC 配置文件色彩管理（Display P3、Adobe RGB）以及 EXIF 标记为 Adobe RGB 的相机 JPEG——lumen-raw 会转换到显示色彩空间。
+- ✅ **内嵌 ICC 色彩管理（2026-12-28 已实现，待 Windows 实机确认颜色）**：Core 新增 `IccProfile`（解析 ICC v2/v4 矩阵/TRC RGB 配置文件：`curv` / `para`，自动判定 sRGB 等效，Display P3、Adobe RGB 等按色彩空间矩阵 + 传递曲线转换到 sRGB）与 `IccExtractor`（JPEG APP2 `ICC_PROFILE` 分段；HEIC/HEIF/AVIF 的 `colr` 盒 `prof` / `rICC`）。界面解码路径（原图 WIC、RAW 内嵌 JPEG）由管线把源 ICC 字节附在 `PreviewResult.SourceIccProfile`，WPF 用 `ColorConvertedBitmap` 转成 sRGB 再旋转/显示（失败时回退未转换位图）；libheif 像素路径由 Core 直接 `ConvertToSrgb`。没有内嵌 ICC 但 EXIF ColorSpace = Adobe RGB（或 Interoperability Index R03）时使用内置生成的 Adobe RGB (1998) 配置文件（自建 ICC v4，macOS ColorSync / ExifTool 验证可识别）；内嵌 ICC 优先于 EXIF 标记。面板「图像与文件」新增「ICC 配置文件」行（无 ICC 但 EXIF 标记 Adobe RGB 时显示 `Adobe RGB（EXIF 标记）`），来源徽标追加 `Display P3 → sRGB` / `Adobe RGB → sRGB`；CLI 报告新增 ICC 配置文件 / 色彩管理行；磁盘缓存格式版本升到 7（旧缓存自动失效重建）。新增 14 项测试（共 289 项）；真实 iPhone HEIC 已确认识别 Display P3（`Display P3 → sRGB`），A7M5 ARW/JPG（sRGB）不做转换。Windows 实机上 iPhone HEIC 与 Adobe RGB 相机 JPEG 的实际颜色待确认。
 - ⬜ 更多元数据：Sony 数字 `LensID` → 镜头名映射表、IPTC、GPS 目标/方向字段。
 - ✅ **读取 XMP 星级评分**：从照片旁边的 Lightroom 风格 `.xmp` 附件（`IMG_0001.CR3` 对应 `IMG_0001.xmp`，也支持 `IMG_0001.CR3.xmp`；附件优先，照片本身无法解析时也能读到）或文件内嵌 XMP（JPEG APP1 XMP、DNG / CR3 / ARW 内的 XMP 包）读取 `xmp:Rating`（0–5）。面板在文件名下方显示 `评分` 与 ★★☆☆☆ 和 `n/5`，CLI 报告同样输出，并写入磁盘缓存（缓存格式版本 2）。损坏的附件文件会被忽略。新增 7 项单元测试（共 220 项）；已用真实 Sony ARW + Lightroom 附件验证（评分 3 → ★★★☆☆）。
 - ⬜ HEIC/AVIF：用真实手机样片验证 10-bit 与 grid 图；确认 libheif 的 irot/imir 变换。
+- ⬜ **HDR HEIC 支持（下一步）**：调研 iPhone HDR 照片（10-bit HEVC + PQ/HLG，或 gain map 辅助图）在 libheif 1.12 下的解码结果（是否偏灰/过曝），决定是否做 PQ/HLG → SDR 色调映射并把 gain map 应用到 SDR 预览；需要真实 HDR HEIC 样片。
+- ⬜ **逆地理编码国界精度（下一步）**：引入国界多边形校验（Natural Earth 10m）与飞地/边境判断，替代只靠最近点的国家归属（如梵蒂冈、圣马力诺、摩纳哥、珠海/澳门、深圳/香港等），配套单元测试与新版数据集。
 - ⬜ GoPro GPR / Sigma X3F / ARRI RAW 在没有可靠解码方案前保持不支持（与 lumen-raw 相同）。
 
 ## P1 / P2 — 性能与缓存 — v1.2.8 已实现

@@ -39,6 +39,8 @@ RAW 的预览分层管线（所有 RAW 都按这个顺序尝试）：
 
 方向规则：优先用内嵌 JPEG 自带的 EXIF Orientation；没有时用 RAW 的 Orientation，但若预览形状已经和竖直后的照片一致则不重复旋转（与 lumen-raw 的 `thumb_flip` / `already_upright` 等价）。
 
+色彩管理：内嵌 ICC 配置文件（JPEG APP2 `ICC_PROFILE` 分段、HEIC/HEIF/AVIF `colr` 盒 `prof` / `rICC`）优先；没有内嵌 ICC 但 EXIF ColorSpace = Adobe RGB（或 Interoperability Index = R03）时使用内置生成的 Adobe RGB (1998) ICC v4。支持 ICC v2/v4 矩阵/TRC RGB 配置文件（`curv` / `para`），sRGB 等效的配置跳过转换，LUT 类（A2B）配置暂不转换。可见预览统一转换到 sRGB 显示：界面解码路径（原图 WIC、RAW 内嵌 JPEG）由 WPF `ColorConvertedBitmap` 转换，libheif 像素路径由 Core 转换；来源徽标追加 `Display P3 → sRGB` / `Adobe RGB → sRGB`。
+
 | 品牌 | 扩展名 | 主要预览路径 | 状态 |
 | --- | --- | --- | --- |
 | **Sony** | `.arw` `.sr2` `.srf` | 内嵌 JPEG（JpgFromRaw / PreviewImage）→ LibRaw → WIC | ✅ **Alpha 7 V / ILCE-7M5 真实样片验证**：14-bit、`Sony Lossless Compressed RAW 2`、JpgFromRaw 7008 × 4672。有损 `Compressed RAW 2`（ARW 6.0）走同一条内嵌 JPEG 路径（不依赖 LibRaw）。其他 Sony 机身同一路径，未逐一验证。 |
@@ -78,7 +80,7 @@ RAW 的预览分层管线（所有 RAW 都按这个顺序尝试）：
 - **参数卡片**：快门速度、光圈、ISO、焦距、曝光补偿。
 - **拍摄参数**：曝光程序、曝光模式、测光模式、闪光灯、白平衡 / 光源、35mm 等效焦距、最大光圈、亮度值（APEX）、快门速度值（APEX）、光圈值（APEX）、数字变焦、场景拍摄类型、自定义处理、对比度 / 饱和度 / 锐度。
 - **器材**：相机品牌与型号、镜头、镜头制造商 / 规格 / 序列号、机身序列号、相机所有者。
-- **图像与文件**：像素尺寸（MP）、位深、Sony RAW 压缩类型、色彩空间、方向、软件 / 固件、文件格式、文件大小、EXIF 版本。
+- **图像与文件**：像素尺寸（MP）、位深、Sony RAW 压缩类型、色彩空间、ICC 配置文件（无内嵌 ICC 但 EXIF 标记 Adobe RGB 时显示 `Adobe RGB（EXIF 标记）`）、方向、软件 / 固件、文件格式、文件大小、EXIF 版本。
 - **时间**：拍摄时间（含亚秒与时区）、数字化时间、EXIF 修改时间、时区。
 - **位置**：由 GPS 坐标离线解析的国家、省/州、城市与区 / 街道（见下）：英文界面显示英文；简体 / 繁体中文界面下**所有国家的国家与省/州一级显示中文**，中国大陆与港澳台进一步显示中文城市 / 区街道（台湾 = 台湾省 / 台灣省，香港 = 香港特别行政区 / 香港特別行政區，澳门 = 澳门特别行政区 / 澳門特別行政區，均归属 中国）；其他国家城市 / 区街道有意保留英文原名（字面翻译与当地人、游客、中文网络习惯叫法不符，如 Auckland City、Mission Bay）。另含纬度、经度、海拔（有 GPS 时）。
 - **作者与版权**：作者、版权、图像描述、用户注释。

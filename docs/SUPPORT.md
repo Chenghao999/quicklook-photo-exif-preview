@@ -43,6 +43,13 @@ Preview pipeline for RAW (same order for every RAW file):
 Orientation: preview's own EXIF orientation wins; otherwise the RAW's orientation is applied, unless the preview
 shape already matches the upright picture (same rules as lumen-raw `thumb_flip` / `already_upright`).
 
+Colour management: an embedded ICC profile wins (JPEG APP2 `ICC_PROFILE` segments; HEIC/HEIF/AVIF `colr`
+boxes `prof` / `rICC`); without one, EXIF ColorSpace = Adobe RGB (or Interoperability Index = R03) selects a
+generated built-in Adobe RGB (1998) ICC v4. ICC v2/v4 matrix/TRC RGB profiles (`curv` / `para`) are supported,
+sRGB-equivalent profiles are skipped, LUT-based (A2B) profiles are left unconverted for now. Visible previews are
+converted to sRGB: WPF `ColorConvertedBitmap` for UI-decoded previews (original files via WIC, RAW embedded
+JPEGs) and Core conversion for libheif pixels; the source badge appends `Display P3 → sRGB` / `Adobe RGB → sRGB`.
+
 | Brand | Extensions | Primary preview path | Status |
 | --- | --- | --- | --- |
 | **Sony** | `.arw` `.sr2` `.srf` | Embedded JPEG (JpgFromRaw / PreviewImage) → LibRaw → WIC | ✅ **Verified on real Alpha 7 V / ILCE-7M5 files**: 14-bit, `Sony Lossless Compressed RAW 2`, JpgFromRaw 7008 × 4672. Lossy `Compressed RAW 2` (ARW 6.0) uses the same embedded JPEG path (no LibRaw needed). Other Sony bodies use the same path — not individually verified. |
@@ -85,8 +92,9 @@ Extension set is identical to lumen-raw's RAW list (`arw sr2 srf crw cr2 cr3 nef
   equivalent, max aperture, brightness (APEX), shutter speed (APEX), aperture (APEX), digital zoom, scene capture
   type, custom rendered, contrast / saturation / sharpness.
 - **Gear**: camera make & model, lens, lens make/specification/serial, body serial, camera owner.
-- **Image & file**: pixel dimensions (MP), bit depth, Sony RAW compression type, colour space, orientation,
-  software / firmware, file format, file size, EXIF version.
+- **Image & file**: pixel dimensions (MP), bit depth, Sony RAW compression type, colour space, ICC profile
+  (`Adobe RGB (EXIF tag)` when only the EXIF tag is present), orientation, software / firmware, file format,
+  file size, EXIF version.
 - **Time**: date taken (with sub-seconds and UTC offset), date digitized, EXIF date modified, time zone.
 - **Location**: country, region, city and suburb resolved offline from the GPS coordinates (see below): English in
   English UI; **Chinese** in Simplified / Traditional Chinese UI for mainland China and Hong Kong / Macao / Taiwan

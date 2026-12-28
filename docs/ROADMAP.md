@@ -2,7 +2,7 @@
 
 **English** | [简体中文](ROADMAP.zh-CN.md)
 
-Status: v1.6.4 (2026-12-25). Companion to [Support matrix](SUPPORT.md) and [Testing plan](TESTING.md).
+Status: v1.6.4 (2026-12-28). Companion to [Support matrix](SUPPORT.md) and [Testing plan](TESTING.md).
 Priorities: **P0** = blocks a trustworthy release, **P1** = next feature release, **P2** = nice to have.
 Items marked ⬜ are not started; ✅ done.
 
@@ -223,8 +223,20 @@ monopolise the CPU.
   [SUPPORT](SUPPORT.md) as verified.
 - ⬜ Confirm Phase One / Leaf upright-preview handling against samples (lumen-raw 2.3.3 fixed this with the same
   `thumb_flip` logic already implemented here).
-- ⬜ Embedded ICC profile colour management for standard images (Display P3, Adobe RGB) and camera JPEGs flagged as
-  Adobe RGB in EXIF — lumen-raw converts these to the display space.
+- ✅ **Embedded ICC colour management (implemented 2026-12-28; real Windows colours to be confirmed)**: Core adds
+  `IccProfile` (parses ICC v2/v4 matrix/TRC RGB profiles: `curv` / `para`; detects sRGB-equivalent profiles and
+  converts Display P3 / Adobe RGB etc. to sRGB via colourant matrix + tone curves) and `IccExtractor` (JPEG APP2
+  `ICC_PROFILE` segments; HEIC/HEIF/AVIF `colr` boxes `prof` / `rICC`). For UI-decoded previews (original files via
+  WIC, RAW embedded JPEGs) the pipeline attaches the source ICC bytes in `PreviewResult.SourceIccProfile` and WPF
+  converts with `ColorConvertedBitmap` to sRGB before rotation/display (falls back to the unconverted bitmap on
+  failure); for libheif pixel output Core converts with `ConvertToSrgb`. When there is no embedded ICC but EXIF
+  ColorSpace = Adobe RGB (or Interoperability Index R03), a built-in generated Adobe RGB (1998) ICC profile is used
+  (self-built ICC v4, recognised by macOS ColorSync / ExifTool); an embedded ICC always wins over the EXIF tag. The
+  panel's Image & file section gains an "ICC profile" row (`Adobe RGB (EXIF tag)` when only EXIF is present) and the
+  source badge appends `Display P3 → sRGB` / `Adobe RGB → sRGB`. CLI report gains ICC profile / colour management
+  lines; disk cache format version bumped to 7 (old entries rebuilt). 14 new tests (289 total); a real iPhone HEIC
+  is detected as Display P3 (`Display P3 → sRGB`), A7 V ARW/JPG (sRGB) are left untouched. Actual colours on Windows
+  for iPhone HEIC and Adobe RGB camera JPEGs still need confirmation.
 - ⬜ Additional metadata: numeric Sony `LensID` → lens-name table, IPTC, GPS destination/direction fields.
 - ✅ **Star rating from XMP**: `xmp:Rating` (0–5) is read from a Lightroom-style sidecar `.xmp` next to the photo
   (`IMG_0001.xmp` for `IMG_0001.CR3`, or `IMG_0001.CR3.xmp`; the sidecar wins and is used even when the photo
@@ -233,6 +245,12 @@ monopolise the CPU.
   prints it too, and it is stored in the disk cache (format version 2). Broken sidecar files are ignored.
   7 new unit tests (220 total); verified on real Sony ARW + Lightroom sidecars (rating 3 → ★★★☆☆).
 - ⬜ HEIC/AVIF: verify 10-bit and grid images with real phone samples; confirm irot/imir transforms with libheif.
+- ⬜ **HDR HEIC support (next)**: investigate iPhone HDR photos (10-bit HEVC + PQ/HLG, or gain-map auxiliary image)
+  under libheif 1.12 (washed out / overexposed?), decide on PQ/HLG → SDR tone mapping and applying the gain map
+  to the SDR preview; needs real HDR HEIC samples.
+- ⬜ **Reverse-geocoding border accuracy (next)**: add country-border polygon validation (Natural Earth 10m) with
+  enclave/border handling instead of relying only on the nearest place (Vatican, San Marino, Monaco, Zhuhai/Macau,
+  Shenzhen/Hong Kong, ...), with unit tests and a new dataset version.
 - ⬜ GoPro GPR / Sigma X3F / ARRI RAW remain unsupported unless a reliable decoder path is found (same as lumen-raw).
 
 ## P1 / P2 — Performance and caching — implemented in v1.2.8

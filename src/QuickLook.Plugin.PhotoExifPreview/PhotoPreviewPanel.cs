@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Security.Cryptography;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -1085,8 +1086,9 @@ namespace QuickLook.Plugin.PhotoExifPreview
         internal static BitmapSource RenderBitmap(PreviewResult result)
         {
             int orientation = result.ApplyOrientation ? result.Orientation : 1;
+            byte[] sourceIcc = result.SourceIccProfile;
             if (result.JpegBytes != null)
-                return LoadJpeg(result.JpegBytes, result.PixelWidth, result.PixelHeight, orientation);
+                return LoadJpeg(result.JpegBytes, result.PixelWidth, result.PixelHeight, orientation, sourceIcc);
 
             if (result.RgbPixels != null && result.PixelWidth > 0 && result.PixelHeight > 0)
                 return FromRgb(result.RgbPixels, result.PixelWidth, result.PixelHeight, orientation);
@@ -1095,7 +1097,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
             {
                 int width = result.Metadata != null ? result.Metadata.Width : 0;
                 int height = result.Metadata != null ? result.Metadata.Height : 0;
-                return LoadOriginal(result.FilePath, orientation, width, height);
+                return LoadOriginal(result.FilePath, orientation, width, height, sourceIcc);
             }
 
             return null;
@@ -1241,7 +1243,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
         // bitmap helpers
         // ------------------------------------------------------------------------------------
 
-        private static BitmapSource LoadJpeg(byte[] data, int width, int height, int orientation)
+        private static BitmapSource LoadJpeg(byte[] data, int width, int height, int orientation, byte[] sourceIcc)
         {
             var image = new BitmapImage();
             using (var stream = new MemoryStream(data, false))
@@ -1262,7 +1264,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
                 image.EndInit();
             }
             image.Freeze();
-            return ApplyOrientation(image, orientation);
+            return ApplyOrientation(ApplyColorProfile(image, sourceIcc), orientation);
         }
 
         private static BitmapSource FromRgb(byte[] rgb, int width, int height, int orientation)
@@ -1276,7 +1278,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
             return ApplyOrientation(source, orientation);
         }
 
-        private static BitmapSource LoadOriginal(string path, int orientation, int width, int height)
+        private static BitmapSource LoadOriginal(string path, int orientation, int width, int height, byte[] sourceIcc)
         {
             // Very large originals (e.g. 33 MP JPEG / TIFF) are decoded straight to the preview
             // size through WIC when the dimensions are known; orientation rotation is applied after.
@@ -1298,7 +1300,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
                     image.EndInit();
                 }
                 image.Freeze();
-                return ApplyOrientation(image, orientation);
+                return ApplyOrientation(ApplyColorProfile(image, sourceIcc), orientation);
             }
             catch (Exception) when (width > 0 && height > 0 && Math.Max(width, height) > MaxDecodeEdge)
             {
@@ -1317,7 +1319,80 @@ namespace QuickLook.Plugin.PhotoExifPreview
             var frame = decoder.Frames[0];
             if (frame.CanFreeze)
                 frame.Freeze();
-            return ApplyOrientation(frame, orientation);
+            return ApplyOrientation(ApplyColorProfile(frame, sourceIcc), orientation);
+        }
+
+        private static readonly object IccFileGate = new object();
+
+        /// <summary>
+        /// Converts a decoded bitmap from a wide-gamut ICC profile (Display P3, Adobe RGB) to sRGB
+        /// before display. WPF's BitmapImage ignores embedded ICC profiles, which would otherwise
+        /// make iPhone P3 photos and Adobe RGB camera JPEGs look washed out / oversaturated.
+        /// Returns the source unchanged when there is no profile or WIC cannot apply it.
+        /// </summary>
+        private static BitmapSource ApplyColorProfile(BitmapSource source, byte[] iccBytes)
+        {
+            if (source == null || iccBytes == null || iccBytes.Length < 132)
+                return source;
+            try
+            {
+                string iccPath = EnsureIccFile(iccBytes);
+                if (iccPath == null)
+                    return source;
+                var sourceContext = new ColorContext(new Uri(iccPath));
+                ColorContext destinationContext;
+                try
+                {
+                    string system = Environment.GetFolderPath(Environment.SpecialFolder.System);
+                    destinationContext = new ColorContext(
+                        new Uri(Path.Combine(system, @"spool\drivers\color\sRGB Color Space Profile.icm")));
+                }
+                catch
+                {
+                    destinationContext = new ColorContext(PixelFormats.Bgr32);
+                }
+                var converted = new ColorConvertedBitmap(source, sourceContext, destinationContext, PixelFormats.Bgra32);
+                converted.Freeze();
+                return converted;
+            }
+            catch
+            {
+                // If WIC cannot apply the profile, show the unconverted bitmap rather than failing.
+                return source;
+            }
+        }
+
+        private static string EnsureIccFile(byte[] iccBytes)
+        {
+            lock (IccFileGate)
+            {
+                try
+                {
+                    string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                    string dir = Path.Combine(root, "pooi.moe", "QuickLook", "PhotoExifPreviewCache", "icc");
+                    Directory.CreateDirectory(dir);
+                    string name;
+                    using (var sha = SHA256.Create())
+                    {
+                        byte[] hash = sha.ComputeHash(iccBytes);
+                        name = BitConverter.ToString(hash).Replace("-", string.Empty).ToLowerInvariant() + ".icc";
+                    }
+                    string path = Path.Combine(dir, name);
+                    if (!File.Exists(path) || new FileInfo(path).Length != iccBytes.Length)
+                    {
+                        string temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                        File.WriteAllBytes(temp, iccBytes);
+                        if (File.Exists(path))
+                            File.Delete(path);
+                        File.Move(temp, path);
+                    }
+                    return path;
+                }
+                catch
+                {
+                    return null;
+                }
+            }
         }
 
         /// <summary>

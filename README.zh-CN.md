@@ -39,7 +39,7 @@
 - **关键参数**：等效 35mm 焦距 + 光圈，快门 + ISO（顶部固定的 2 × 2 参数卡片）；
 - **拍摄参数**：曝光补偿、曝光程序 / 曝光模式、测光模式、闪光灯、白平衡、焦距、最大光圈、对比度 / 饱和度 / 锐度等；
 - **器材**：相机、镜头、镜头规格、镜头 / 机身序列号；
-- **图像与文件**：图像尺寸、位深、RAW 压缩格式、色彩空间、方向、固件版本、文件格式与大小；
+- **图像与文件**：图像尺寸、位深、RAW 压缩格式、色彩空间与 ICC 配置文件、方向、固件版本、文件格式与大小；
 - **时间、位置与署名**：拍摄 / 数字化 / 修改时间与时区；有 GPS 时显示经纬度与海拔，并根据坐标离线解析出**地名**（国家 / 省州 / 城市 / 区或街区）——默认英文；中文界面下**国家与省/州一级行政区显示中文**，中国大陆与港澳台显示中文地名（港澳台按大陆官方命名），其他国家的城市与区 / 街道保留英文（原因见[地名的汉化范围与理由](#地名的汉化范围与理由)）；作者、版权、图像描述与用户注释；
 - **星级评分**：来自 XMP 的 `xmp:Rating`（Lightroom 风格的 `.xmp` 附件或文件内嵌 XMP），显示在面板和照片左上角，可按 `Ctrl` + `0`–`5` 或点击星星修改，改动保存到 `.xmp` 附件；
 - **全部 EXIF 标签**：可展开查看文件里的每一个标签。
@@ -56,6 +56,7 @@ Sony ARW 和其他品牌的 RAW 走同一套预览管线（见[支持的格式](
 - **Sony Alpha 7 V（ILCE-7M5）ARW**：直接从 ARW 容器读取相机写入的全尺寸内嵌 JPEG（7008 × 4672），14-bit 的 *Lossless Compressed RAW 2* 与 *Compressed RAW 2* 都能秒开，不用等传感器解码，也不依赖 LibRaw 是否支持新机型。
 - **广泛的 RAW 支持**：其他机型走同一套分层管线——先取内嵌 JPEG，再回退 LibRaw，最后 Windows WIC——包括 Canon CR3 的 JPEG / HEVC（HDR PQ）预览与 16-bit 线性 DNG 导出文件。
 - **方向正确、不装额外解码器**：完整应用 EXIF Orientation 1–8（含旋转与镜像）；HEIC/HEIF/AVIF 由随包的 libheif 解码，不可用时回退 Windows 解码器。
+- **色彩管理**：读取内嵌 ICC 配置文件（如 iPhone 的 Display P3、相机的 Adobe RGB）或 EXIF 色彩空间标记（Adobe RGB / Interoperability Index R03），把宽色域预览转换到 sRGB 再显示，避免偏色、发灰；面板「图像与文件」显示 ICC 配置文件，来源徽标注明 `Display P3 → sRGB` 等。
 - **翻看飞快**：最近看过的照片、解码位图和磁盘缓存都会保留，同文件夹的前后各两张会在后台预取，方向键连续翻看几乎无等待。
 - **顺手的小操作**：按 `I` 隐藏 / 显示面板，按 `H` 显示 / 隐藏面板中机型与镜头下方的直方图（表头可切换「彩色」/「纯白」），按 `R` / `Shift+R` 顺时针 / 逆时针旋转预览 90°（`Ctrl+R` 重置，不修改文件），按 `1` 或 Ctrl + 滚轮缩放，放大后可拖动平移，还可以把窗口置顶，方便边看边操作。
 - **三语界面**：跟随 Windows 显示语言，支持 English、简体中文、繁體中文。
@@ -179,6 +180,7 @@ RAW 预览与元数据方案参考了 [hety0211/lumen-raw](https://github.com/he
 - **HEIF/AVIF**（`HeifDecoder`）：约 10 个 libheif C API 的 P/Invoke，调用 `libheif\libheif.dll`（来自 `FileOnQ.Imaging.Heif` 1.0.1 的原生文件，配 `libde265.dll` 解码 HEVC、`dav1d.dll` 解码 AV1，合计约 2 MB），失败时回退 WIC。
 - **Canon CR3 HEVC**（`Cr3HevcPreview`）：在前 4 MiB 中查找带 `hvcC` 负载的 `PRVW` / `THMB` 盒，把 `hvcC` 参数集与 `IMGD` 图像 NAL 单元拼成 NAL 列表，用 `libde265.dll`（随包已带；`de265_start_worker_threads` 最多 4 个工作线程，失败则单线程重试）解码，再将平面 Y'CbCr 直接转成 sRGB——BT.2020 PQ → SDR 采用 BT.2408 的 203 nit 参考白与高光滚降，公式与 lumen-raw 的 `previews.py` 相同。
 - **多核调度与大图性能**：HEVC 工作线程（≤ 4）；`LinearDngReader` 把输出行分给多个核心、每个工作线程独立 FileStream 与 Strip 缓存；WPF 的 `BitmapImage` / `BitmapDecoder` / `TransformedBitmap` 解码放在插件的后台 `Task` 中完成并冻结后才交给 UI 线程赋值；超过 3840 px 长边的 WIC 原图直接按 3840 px 解码；`PreviewPipeline.Build` 接受 `CancellationToken`，快速切换文件时丢弃过期任务。
+- **ICC 色彩管理**（`IccProfile` / `IccExtractor`）：在 Core 中解析 ICC v2/v4 矩阵/TRC RGB 配置文件（`curv` 曲线表/幂函数、`para` 参数曲线 0–4；sRGB 等效配置自动跳过），从 JPEG APP2 `ICC_PROFILE` 分段与 HEIC/HEIF/AVIF 的 `colr` 盒（`prof` / `rICC`）提取内嵌 ICC；没有内嵌 ICC 但 EXIF ColorSpace = Adobe RGB 或 Interoperability Index = R03 时使用程序生成的内置 Adobe RGB (1998) ICC v4。界面解码路径（原图 WIC、RAW 内嵌 JPEG）把源 ICC 字节交给 WPF `ColorConvertedBitmap` 转成 sRGB（失败时回退未转换位图）；libheif 像素路径由 Core 直接按色彩空间矩阵与传递曲线转换（查找表加速）。与 lumen-raw 一致转换到显示空间。
 - **EXIF**（`ExifReader`）：MetadataExtractor 2.8.1 读取 EXIF / GPS / Sony MakerNote / HEIF 元数据；常见枚举做了中文化；Sony `SonyRawFileType`（SubIFD tag `0x7000`）映射为 `Sony Lossless Compressed RAW 2` 等文本；位深取 SubIFD `BitsPerSample`。
 - **离线逆地理编码**（`GeoGeocoder`）：数据集随 `PhotoExifPreview.Core.dll` 以 `Geo/geo-data.bin.gz.part*`（1 MB 分片，加载器按顺序拼接）形式分发，由 `tools/geonames/build_geo_data.py` 从 GeoNames（cities500、admin1、countryInfo、alternateNamesV2、CN 全量数据，CC BY 4.0）和 Natural Earth 国界（公有领域）生成。25 km 内人口最多的居民点为**城市**，同一省/州内最近的本地地点为**区 / 街道**（如杭州的 Mishixiang、纽约的 Tribeca、东京的 Eifuku）。25 km 内没有任何居民点的偏远地区，会继续在 **150 km** 内找最近的有常住人口的居民点，给出省/州与近似城市，并把该省/州内最近的本地地点作为区 / 街道（如云南乡村照片 → `Yunnan / Jianshui / Guishan`）；再远则用 0.25° 国家栅格只给出国家。英文界面显示英文地名；中文界面下所有国家的国家与省/州一级名称显示中文（来自 GeoNames alternateNamesV2 与国家/省官方名称，OpenCC 繁体转换），中国大陆与港澳台进一步显示中文城市 / 区街道（中国大陆使用 GeoNames CN 全量数据 ADM2/ADM3/ADM4 官方全称，含市 / 区 / 县 / 街道及民族自治名称，如 `中国 / 浙江省 / 杭州市 / 米市巷街道`、`中国 / 河南省 / 洛阳市 / 洛龙区`、`瀍河回族区`；港澳台使用 cities500 内嵌中文别名与官方省名表，如 `中国 / 香港特别行政区 / 香港 / 旺角`、`中国 / 澳门特别行政区 / 澳门 / 大堂区`、`中国 / 台湾省 / 台北 / 内湖`，繁体对应 `香港特別行政區`、`澳門特別行政區`、`台灣省`）；其他国家城市与区街道**有意保留英文原名**（原因见「地名的汉化范围与理由」）。不联网，数据集只在第一次遇到 GPS 照片时解压加载。`tools/geonames/build_immich_geodata.py` 还可从同一批原始数据生成中文 Immich `/build/geodata` 数据包：中国大陆用官方行政区划全称，港澳台归入中国并采用大陆官方命名，其他国家只汉化国家与 admin1 省/州名、城市与区街道保留英文；同时生成供旧版 Immich 使用的 `i18n-iso-countries` 兼容包。
 - **体积**：安装包约 8.3 MB（LibRaw 与 libheif 原生库各约 2 MB，加约 4.7 MB 的离线地名数据集）；不需要 Magick.NET（QuickLook 自带 ImageViewer 用的那个约 100 MB）。
@@ -208,7 +210,7 @@ quicklook-photo-exif-preview/
 ├── tools/geonames/build_geo_data.py       # 重新生成内嵌逆地理编码数据集
 ├── tools/geonames/build_immich_geodata.py # 生成中文 Immich /build/geodata 数据包
 ├── tools/release.py                       # 一键发布（改版本、测试、打包、CI、校验和、发布）
-├── tests/PhotoExifPreview.Tests/           # xUnit 测试（275 项）
+├── tests/PhotoExifPreview.Tests/           # xUnit 测试（289 项）
 │   └── fixtures/                           # 合成的小 JPEG（无个人数据）
 ├── packaging/
 │   ├── QuickLook.Plugin.Metadata.config    # .qlplugin 元数据
@@ -252,7 +254,7 @@ python3 tools/release.py 1.6.4 --notes-file /tmp/release-v1.6.4-notes.md
 
 ### 本地验证记录（macOS 交叉构建）
 
-- `dotnet test`：**92 / 92 通过**（合成 ARW/CR2/NEF/RAF TIFF 结构、内嵌 JPEG 提取、EXIF 解析、方向规则、16-bit 线性 DNG 解码的 Strip / Predictor / 缩放 / ColorMatrix1 与并行行解码、CR3 HEVC 盒解析、HEVC Y'CbCr → sRGB 与 PQ → SDR 色彩转换（参考值取自 lumen-raw 的数学）、任务取消、libheif 不可用回退）。
+- `dotnet test`：**289 / 289 通过**（含 ICC 色彩管理：矩阵/TRC 解析、Display P3 / Adobe RGB → sRGB 转换、JPEG APP2 分段与 HEIF colr 提取、EXIF Adobe RGB 回退与内嵌 ICC 优先；合成 ARW/CR2/NEF/RAF TIFF 结构、内嵌 JPEG 提取、EXIF 解析、方向规则、16-bit 线性 DNG 解码的 Strip / Predictor / 缩放 / ColorMatrix1 与并行行解码、CR3 HEVC 盒解析、HEVC Y'CbCr → sRGB 与 PQ → SDR 色彩转换（参考值取自 lumen-raw 的数学）、任务取消、libheif 不可用回退）。
 - 真实样片 CLI 验证：
   - Sony Alpha 7 V `A7V06409.ARW`（41 MB，14-bit，Sony Lossless Compressed RAW 2）→ `相机内嵌 JPEG · JpgFromRaw · 7008 × 4672 · 全尺寸`；EXIF：`1/250 s · f/4 · ISO 100 · 200 mm · 0 EV · Sony ILCE-7M5 · FE 70-200mm F4 Macro G OSS II · 2026-11-29 16:48:57.865 (UTC+08:00)`；
   - Canon CR2 `IMG_0170.CR2` → `TIFF JPEG Strip · 5184 × 3456 · 全尺寸 · 应用方向 6`；

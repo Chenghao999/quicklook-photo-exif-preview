@@ -46,6 +46,17 @@ namespace PhotoExifPreview.Core
         public int Orientation { get; set; } = 1;
         public bool ApplyOrientation { get; set; }
 
+        /// <summary>Name of the colour profile the preview was converted from (e.g. "Display P3").</summary>
+        public string ColorProfileName { get; set; }
+
+        /// <summary>
+        /// ICC profile bytes describing the colour space of <see cref="JpegBytes"/> or the original
+        /// file the UI decodes with WIC, when that colour space is not sRGB and the UI must convert
+        /// it to sRGB for display. Null when no conversion is needed (sRGB or already converted by
+        /// the pipeline, e.g. the libheif pixel path).
+        /// </summary>
+        public byte[] SourceIccProfile { get; set; }
+
         /// <summary>Set when production of a preview failed.</summary>
         public string ErrorMessage { get; set; }
         /// <summary>Optional note (e.g. why LibRaw / libheif was unavailable).</summary>
@@ -172,12 +183,15 @@ namespace PhotoExifPreview.Core
                         break;
                     case PhotoKind.Heif:
                     case PhotoKind.Avif:
-                        BuildHeif(path, metadata, result, language);
+                        BuildHeif(path, kind, metadata, result, language);
                         break;
                     default:
                         BuildOriginal(metadata, result, language);
                         break;
                 }
+
+                if (string.IsNullOrEmpty(result.ErrorMessage))
+                    ApplyEncodedColorManagement(path, kind, metadata, result);
             }
             catch (Exception ex)
             {
@@ -344,7 +358,7 @@ namespace PhotoExifPreview.Core
             result.ApplyOrientation = false;
         }
 
-        private static void BuildHeif(string path, PhotoMetadata metadata, PreviewResult result, UiLanguage lang)
+        private static void BuildHeif(string path, PhotoKind kind, PhotoMetadata metadata, PreviewResult result, UiLanguage lang)
         {
             string heifError;
             var decoded = HeifDecoder.Decode(path, lang, out heifError);
@@ -353,6 +367,26 @@ namespace PhotoExifPreview.Core
                 result.Source = PreviewSourceKind.HeifDecoded;
                 result.SourceLabel = L.Pick(lang, "libheif 解码", "libheif decode");
                 result.SourceDetail = string.Format("{0} × {1} · HEVC/AV1", decoded.Width, decoded.Height);
+                // libheif decodes HEVC to RGB in the image's own primaries (iPhones store
+                // Display P3 in the ICC profile). Convert to sRGB here so the UI can show the
+                // RGB pixels directly.
+                var heifProfile = ResolveEncodedProfile(IccExtractor.TryExtractFromFile(path, kind), metadata);
+                if (heifProfile != null)
+                {
+                    result.ColorProfileName = heifProfile.Description;
+                    if (heifProfile.NeedsConversion)
+                    {
+                        try
+                        {
+                            heifProfile.ConvertToSrgb(decoded.RgbPixels, decoded.Width, decoded.Height);
+                            AppendSourceDetail(result, heifProfile.ShortName + " → sRGB");
+                        }
+                        catch
+                        {
+                            // Leave the pixels untouched if conversion fails.
+                        }
+                    }
+                }
                 result.RgbPixels = decoded.RgbPixels;
                 result.PixelWidth = decoded.Width;
                 result.PixelHeight = decoded.Height;
@@ -429,6 +463,47 @@ namespace PhotoExifPreview.Core
             }
 
             return 1;
+        }
+
+        /// <summary>
+        /// Colour management for previews whose pixels are interpreted by the UI: embedded JPEG
+        /// previews (RAW) and original files decoded by WIC (JPEG, PNG, TIFF, HEIC fallback...).
+        /// The embedded ICC profile wins; when there is none, EXIF ColorSpace = Adobe RGB (or
+        /// Interoperability Index R03) selects the built-in Adobe RGB profile. When the pixels are
+        /// not sRGB, the ICC bytes are attached to the result so the UI can convert the bitmap to
+        /// sRGB before display.
+        /// </summary>
+        private static void ApplyEncodedColorManagement(string path, PhotoKind kind, PhotoMetadata metadata, PreviewResult result)
+        {
+            byte[] iccBytes = null;
+            if (result.JpegBytes != null)
+                iccBytes = IccExtractor.TryExtractFromJpeg(result.JpegBytes);
+            else if (result.IsOriginalFile)
+                iccBytes = IccExtractor.TryExtractFromFile(path, kind);
+            else
+                return; // RGB pixels from the pipeline are already sRGB (or converted above)
+
+            var profile = ResolveEncodedProfile(iccBytes, metadata);
+            if (profile == null)
+                return;
+            result.ColorProfileName = profile.Description;
+            if (!profile.NeedsConversion || profile.RawBytes == null)
+                return;
+            result.SourceIccProfile = profile.RawBytes;
+            AppendSourceDetail(result, profile.ShortName + " → sRGB");
+        }
+
+        private static IccProfile ResolveEncodedProfile(byte[] iccBytes, PhotoMetadata metadata)
+        {
+            var profile = IccProfile.TryParse(iccBytes);
+            if ((profile == null || !profile.IsSupported) && metadata != null && metadata.ExifColorSpaceAdobeRgb)
+                return IccProfile.AdobeRgb;
+            return profile;
+        }
+
+        private static void AppendSourceDetail(PreviewResult result, string part)
+        {
+            result.SourceDetail = string.IsNullOrEmpty(result.SourceDetail) ? part : result.SourceDetail + " · " + part;
         }
 
         private static string DescribeOrigin(string origin)

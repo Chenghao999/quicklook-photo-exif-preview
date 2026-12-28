@@ -54,6 +54,7 @@ namespace PhotoExifPreview.Core
         private const int TagFocalLength = 0x920A;
         private const int TagSubSecOriginal = 0x9291;
         private const int TagSubSecDigitized = 0x9292;
+        private const int TagInteropIndex = 0x0001; // in the Interoperability IFD
         private const int TagColorSpace = 0xA001;
         private const int TagExifImageWidth = 0xA002;
         private const int TagExifImageHeight = 0xA003;
@@ -179,6 +180,34 @@ namespace PhotoExifPreview.Core
             var software = Str(ifd0, TagSoftware);
             meta.Software = software;
             meta.ColorSpace = FirstSub(subIfds, TagColorSpace);
+            meta.ColorSpaceValue = FirstSubInt(subIfds, TagColorSpace);
+            var interop = dirs.OfType<ExifInteropDirectory>().FirstOrDefault();
+            var interopText = Str(interop, TagInteropIndex);
+            if (!string.IsNullOrEmpty(interopText))
+            {
+                if (interopText.IndexOf("R98", StringComparison.OrdinalIgnoreCase) >= 0)
+                    meta.InteropIndex = "R98";
+                else if (interopText.IndexOf("R03", StringComparison.OrdinalIgnoreCase) >= 0)
+                    meta.InteropIndex = "R03";
+                else if (interopText.IndexOf("R04", StringComparison.OrdinalIgnoreCase) >= 0)
+                    meta.InteropIndex = "R04";
+                else
+                    meta.InteropIndex = interopText;
+            }
+            meta.ExifColorSpaceAdobeRgb = meta.ColorSpaceValue == 2 ||
+                (meta.InteropIndex == "R03" && meta.ColorSpaceValue != 1);
+            // Embedded ICC profile (the authoritative colour space of the pixels).
+            try
+            {
+                var iccBytes = IccExtractor.TryExtractFromFile(meta.FilePath, kind);
+                var icc = IccProfile.TryParse(iccBytes);
+                if (icc != null && !string.IsNullOrEmpty(icc.Description))
+                    meta.IccProfile = icc.Description;
+            }
+            catch
+            {
+                // ICC extraction is best-effort metadata; never fail EXIF reading because of it.
+            }
 
             // --- orientation & dimensions ------------------------------------------------------
             var orientation = Int(ifd0, TagOrientation);
@@ -360,6 +389,10 @@ namespace PhotoExifPreview.Core
                 Add(image, L.Pick(lang, "位深", "Bit depth"), meta.BitsPerSample.Value + " bit");
             Add(image, L.Pick(lang, "RAW 压缩格式", "RAW compression"), sonyRawType);
             Add(image, L.Pick(lang, "色彩空间", "Color space"), FirstSubEnum(subIfds, TagColorSpace, ColorSpaceNames, lang) ?? meta.ColorSpace);
+            string iccDisplay = meta.IccProfile;
+            if (string.IsNullOrEmpty(iccDisplay) && meta.ExifColorSpaceAdobeRgb)
+                iccDisplay = L.Pick(lang, "Adobe RGB（EXIF 标记）", "Adobe RGB (EXIF tag)");
+            Add(image, L.Pick(lang, "ICC 配置文件", "ICC profile"), iccDisplay);
             if (meta.Orientation != 1)
                 Add(image, L.Pick(lang, "方向", "Orientation"), "EXIF Orientation " + meta.Orientation);
             Add(image, L.Pick(lang, "软件 / 固件", "Software / firmware"), meta.Software);

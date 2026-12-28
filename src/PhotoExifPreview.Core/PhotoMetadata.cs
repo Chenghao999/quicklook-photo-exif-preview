@@ -52,6 +52,14 @@ namespace PhotoExifPreview.Core
         public string DateTimeDisplay { get; set; }
         public string RawInfo { get; set; }
         public string ColorSpace { get; set; }
+        /// <summary>Raw EXIF ColorSpace value (1 = sRGB, 2 = Adobe RGB, 65535 = uncalibrated).</summary>
+        public int? ColorSpaceValue { get; set; }
+        /// <summary>Interoperability Index, e.g. "R98" (sRGB) or "R03" (Adobe RGB).</summary>
+        public string InteropIndex { get; set; }
+        /// <summary>True when EXIF tags say the pixels are Adobe RGB (ColorSpace = 2 or InteropIndex R03).</summary>
+        public bool ExifColorSpaceAdobeRgb { get; set; }
+        /// <summary>Embedded ICC profile description, e.g. "Display P3" or "sRGB IEC61966-2.1".</summary>
+        public string IccProfile { get; set; }
         public string Software { get; set; }
 
         public int Width { get; set; }
