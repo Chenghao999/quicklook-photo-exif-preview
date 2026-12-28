@@ -25,7 +25,7 @@ video, SVG/PSD, …) are left to QuickLook's built-in plugins.
 | Runtime | .NET Framework 4.6.2+ | Windows 10/11 ship 4.8 |
 | VC++ runtime | Microsoft Visual C++ 2015–2022 x64 recommended | Needed only by the LibRaw / libheif native DLLs |
 | Package | `.qlplugin` (zip with `QuickLook.Plugin.Metadata.config`), ~3.8 MB | Double-click to install, or extract the `.zip` manually |
-| UI languages | English, 简体中文, 繁體中文 | Selected automatically from the Windows display language (`zh-CN` / `zh-SG` / `zh-Hans*` → 简体中文, `zh-TW` / `zh-HK` / `zh-MO` / `zh-Hant*` → 繁體中文, otherwise English; falls back to `InstalledUICulture` and Win32 `GetUserDefaultUILanguage()` when the host thread culture is not Chinese). Traditional Chinese is derived from the Simplified strings via the phrase + character table in `ChineseTraditional.cs`. See roadmap for alignment with QuickLook's 29-language `Translations.config` |
+| UI languages | 29 language blocks in the shipped `Translations.config` (same set as QuickLook); English / 简体中文 / 繁體中文 translated, other 26 blocks hold English placeholders for now; read via QuickLook.Common `TranslationHelper` with the plugin's own file path; fallback exact → parent → en → key; Chinese Windows fallback via `InstalledUICulture` / `GetUserDefaultUILanguage()` |
 
 ## 3. Camera RAW formats
 
@@ -145,7 +145,7 @@ Extension set is identical to lumen-raw's RAW list (`arw sr2 srf crw cr2 cr3 nef
 | Preview resolution | Display decode is capped at a 3840 px long edge (preview only; EXIF is unaffected) |
 | Missing VC++ 2015–2022 x64 runtime | LibRaw / libheif / libde265 paths fail with a message in the panel; embedded-JPEG paths still work |
 | Reverse-geocoding country accuracy | Country and region come from the nearest populated place / population rule within 25 km, not from real borders: enclaves and tiny countries (Vatican, San Marino, Monaco) and border areas can be attributed to the wrong country (e.g. the Vatican City point turns some Rome photos into Vatican); see the roadmap notes and Immich upstream issue #34509 |
-| UI languages | English, Simplified Chinese and Traditional Chinese (follows the Windows display language); other QuickLook UI languages fall back to English until the planned `Translations.config` alignment |
+| UI languages | 29 language blocks in the shipped `Translations.config` (English / 简体中文 / 繁體中文 translated, other 26 blocks currently English placeholders); read via QuickLook.Common `TranslationHelper` with explicit plugin path; fallback exact → parent → en → key |
 | Export / image editing | Out of scope — preview only; the only thing written is the star rating, saved to an `.xmp` sidecar next to the photo |
 
 ## 8. Performance and multi-core scheduling

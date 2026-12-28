@@ -62,7 +62,7 @@ namespace PhotoExifPreview.Core
         public static string MakeKey(string path, UiLanguage language)
         {
             string fileKey = MakeFileKey(path);
-            return fileKey == null ? null : fileKey + "|" + ((int)language).ToString(CultureInfo.InvariantCulture);
+            return fileKey == null ? null : fileKey + "|" + (language != null ? language.Locale : "en");
         }
 
         /// <summary>

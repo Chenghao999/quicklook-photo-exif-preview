@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
-using L = PhotoExifPreview.Core.Localized;
 
 namespace PhotoExifPreview.Core
 {
@@ -531,7 +530,7 @@ namespace PhotoExifPreview.Core
                 {
                     if (Environment.OSVersion.Platform != PlatformID.Win32NT)
                     {
-                        _error = L.Pick(language, "libde265 仅在 Windows 上可用", "libde265 is only available on Windows");
+                        _error = language.Get(LocKeys.T0001);
                         error = _error;
                         return false;
                     }
@@ -543,16 +542,14 @@ namespace PhotoExifPreview.Core
                     string dllPath = Path.Combine(dir, "libde265.dll");
                     if (!File.Exists(dllPath))
                     {
-                        _error = L.Pick(language, "未找到 libde265 运行库（libheif/libde265.dll）", "libde265 runtime not found (libheif/libde265.dll)");
+                        _error = language.Get(LocKeys.T0002);
                         error = _error;
                         return false;
                     }
 
                     if (LoadLibraryW(dllPath) == IntPtr.Zero)
                     {
-                        _error = L.Pick(language,
-                            "无法加载 libde265 运行库（Win32 错误 " + Marshal.GetLastWin32Error() + "；可能需要 x64 版 QuickLook 与 VC++ 2015–2022 x64 运行库）",
-                            "Failed to load the libde265 runtime (Win32 error " + Marshal.GetLastWin32Error() + "; an x64 QuickLook and the VC++ 2015–2022 x64 runtime may be required)");
+                        _error = string.Format(language.Get(LocKeys.T0237), Marshal.GetLastWin32Error());
                         error = _error;
                         return false;
                     }
@@ -563,7 +560,7 @@ namespace PhotoExifPreview.Core
                 }
                 catch (Exception ex)
                 {
-                    _error = L.Pick(language, "libde265 初始化失败：", "libde265 initialization failed: ") + ex.Message;
+                    _error = language.Get(LocKeys.T0003) + ex.Message;
                     error = _error;
                     return false;
                 }
@@ -615,7 +612,7 @@ namespace PhotoExifPreview.Core
                 ctx = De265Native.de265_new_decoder();
                 if (ctx == IntPtr.Zero)
                 {
-                    error = L.Pick(language, "libde265 创建解码器失败", "libde265 failed to create a decoder");
+                    error = language.Get(LocKeys.T0004);
                     return false;
                 }
 
@@ -626,7 +623,7 @@ namespace PhotoExifPreview.Core
                 {
                     if (De265Native.de265_push_NAL(ctx, nal, nal.Length, 0, IntPtr.Zero) != 0)
                     {
-                        error = L.Pick(language, "libde265 推送 NAL 失败", "libde265 failed to push a NAL unit");
+                        error = language.Get(LocKeys.T0005);
                         return false;
                     }
                 }
@@ -646,7 +643,7 @@ namespace PhotoExifPreview.Core
 
                 if (picture == IntPtr.Zero)
                 {
-                    error = L.Pick(language, "libde265 未解码出图像", "libde265 did not produce a picture");
+                    error = language.Get(LocKeys.T0006);
                     return false;
                 }
 
@@ -654,7 +651,7 @@ namespace PhotoExifPreview.Core
                 int height = De265Native.de265_get_image_height(picture, 0);
                 if (width <= 0 || height <= 0 || (long)width * height > 200L * 1000 * 1000)
                 {
-                    error = L.Pick(language, "HEVC 图像尺寸无效或过大", "Invalid or oversized HEVC image dimensions");
+                    error = language.Get(LocKeys.T0007);
                     return false;
                 }
 
@@ -693,7 +690,7 @@ namespace PhotoExifPreview.Core
 
                 if (yPtr == IntPtr.Zero || (chromaFormat != 0 && (cbPlane == null || crPlane == null)))
                 {
-                    error = L.Pick(language, "libde265 返回空像素平面", "libde265 returned an empty pixel plane");
+                    error = language.Get(LocKeys.T0008);
                     return false;
                 }
 
@@ -716,7 +713,7 @@ namespace PhotoExifPreview.Core
             catch (Exception ex)
             {
                 if (ex is DllNotFoundException || ex is BadImageFormatException || ex is EntryPointNotFoundException)
-                    error = L.Pick(language, "libde265 运行库不可用（仅支持 Windows x64）：", "libde265 runtime unavailable (Windows x64 only): ") + ex.Message;
+                    error = language.Get(LocKeys.T0009) + ex.Message;
                 else
                     error = ex.Message;
                 return false;

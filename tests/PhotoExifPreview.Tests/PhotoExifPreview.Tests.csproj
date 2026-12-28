@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <Content Include="..\fixtures\**\*" Link="fixtures\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\src\QuickLook.Plugin.PhotoExifPreview\Translations.config" Link="Translations.config" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

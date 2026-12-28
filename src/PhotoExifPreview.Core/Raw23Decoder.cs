@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
-using L = PhotoExifPreview.Core.Localized;
 
 namespace PhotoExifPreview.Core
 {
@@ -42,7 +41,7 @@ namespace PhotoExifPreview.Core
                 {
                     if (Environment.OSVersion.Platform != PlatformID.Win32NT)
                     {
-                        _error = L.Pick(language, "LibRaw 202611 仅在 Windows 上可用", "LibRaw 202611 is only available on Windows");
+                        _error = language.Get(LocKeys.T0105);
                         error = _error;
                         return false;
                     }
@@ -54,16 +53,14 @@ namespace PhotoExifPreview.Core
                     string bridgePath = Path.Combine(dir, "raw23_bridge.dll");
                     if (!File.Exists(bridgePath))
                     {
-                        _error = L.Pick(language, "未找到 LibRaw 202611 运行库（libraw23/raw23_bridge.dll）", "LibRaw 202611 runtime not found (libraw23/raw23_bridge.dll)");
+                        _error = language.Get(LocKeys.T0106);
                         error = _error;
                         return false;
                     }
 
                     if (LoadLibraryW(bridgePath) == IntPtr.Zero)
                     {
-                        _error = L.Pick(language,
-                            "无法加载 LibRaw 202611 运行库（Win32 错误 " + Marshal.GetLastWin32Error() + "；可能需要 x64 版 QuickLook 与 VC++ 2015–2022 x64 运行库）",
-                            "Failed to load the LibRaw 202611 runtime (Win32 error " + Marshal.GetLastWin32Error() + "; an x64 QuickLook and the VC++ 2015–2022 x64 runtime may be required)");
+                        _error = string.Format(language.Get(LocKeys.T0247), Marshal.GetLastWin32Error());
                         error = _error;
                         return false;
                     }
@@ -74,7 +71,7 @@ namespace PhotoExifPreview.Core
                 }
                 catch (Exception ex)
                 {
-                    _error = L.Pick(language, "LibRaw 202611 初始化失败：", "LibRaw 202611 initialization failed: ") + ex.Message;
+                    _error = language.Get(LocKeys.T0107) + ex.Message;
                     error = _error;
                     return false;
                 }
@@ -159,9 +156,7 @@ namespace PhotoExifPreview.Core
                 handle = raw23_open(path, sony, 1, ref frame);
                 if (handle == IntPtr.Zero)
                 {
-                    error = L.Pick(language,
-                        "LibRaw 202611：不是受支持的 ARW6 / 尼康高效率 NEF，或解码失败",
-                        "LibRaw 202611: not a supported ARW6 / Nikon HE NEF, or decoding failed");
+                    error = language.Get(LocKeys.T0108);
                     return null;
                 }
 
@@ -169,28 +164,28 @@ namespace PhotoExifPreview.Core
                 int rows = frame.rows;
                 if (cols <= 0 || rows <= 0 || (long)cols * rows > 80L * 1000 * 1000)
                 {
-                    error = L.Pick(language, "LibRaw 202611 返回的尺寸无效", "LibRaw 202611 returned invalid dimensions");
+                    error = language.Get(LocKeys.T0109);
                     return null;
                 }
 
                 long byteCount = (long)cols * rows * 6; // 3 channels x 16-bit
                 if (byteCount > int.MaxValue)
                 {
-                    error = L.Pick(language, "LibRaw 202611 返回的图像过大", "LibRaw 202611 returned an oversized image");
+                    error = language.Get(LocKeys.T0110);
                     return null;
                 }
                 var pixels = new byte[(int)byteCount];
                 int rc = raw23_pixels(handle, pixels, (UIntPtr)(ulong)byteCount);
                 if (rc != 0)
                 {
-                    error = L.Pick(language, "LibRaw 202611：读取像素失败", "LibRaw 202611: failed to read pixels");
+                    error = language.Get(LocKeys.T0111);
                     return null;
                 }
 
                 var rgb = ConvertLinearCameraToSrgb(pixels, cols, rows, frame.xyz);
                 if (rgb == null)
                 {
-                    error = L.Pick(language, "LibRaw 202611：缺少相机色彩矩阵，无法转换到 sRGB", "LibRaw 202611: missing camera colour matrix; cannot convert to sRGB");
+                    error = language.Get(LocKeys.T0112);
                     return null;
                 }
 
@@ -199,16 +194,14 @@ namespace PhotoExifPreview.Core
                     RgbPixels = rgb,
                     Width = cols,
                     Height = rows,
-                    Source = L.Pick(language, "LibRaw 202611 传感器解码", "LibRaw 202611 sensor decode"),
-                    Detail = L.Pick(language,
-                        string.Format("{0} × {1} · 半尺寸 · 相机白平衡 · 8-bit sRGB", cols, rows),
-                        string.Format("{0} × {1} · half size · camera white balance · 8-bit sRGB", cols, rows)),
+                    Source = language.Get(LocKeys.T0113),
+                    Detail = string.Format(language.Get(LocKeys.T0248), cols, rows),
                 };
             }
             catch (Exception ex)
             {
                 if (ex is DllNotFoundException || ex is BadImageFormatException || ex is EntryPointNotFoundException)
-                    error = L.Pick(language, "LibRaw 202611 运行库不可用（仅支持 Windows x64）：", "LibRaw 202611 runtime unavailable (Windows x64 only): ") + ex.Message;
+                    error = language.Get(LocKeys.T0114) + ex.Message;
                 else
                     error = ex.Message;
                 return null;

@@ -20,7 +20,7 @@ namespace PhotoExifPreview.Core
     {
         // No practical limit: the disk cache keeps history until this very large safety cap is hit.
         public const long DefaultMaxBytes = 20L * 1024 * 1024 * 1024; // 20 GB safety cap
-        private const int FormatVersion = 8;
+        private const int FormatVersion = 9;
         private const long MaxEntryBytes = 256L * 1024 * 1024;
         private const string EntryExtension = ".qlpc";
         private static readonly byte[] Magic = { (byte)'Q', (byte)'L', (byte)'P', (byte)'C' };
@@ -295,7 +295,7 @@ namespace PhotoExifPreview.Core
             writer.Write((int)result.Source);
             WriteString(writer, result.SourceLabel);
             WriteString(writer, result.SourceDetail);
-            writer.Write((int)result.Language);
+            WriteString(writer, result.Language != null ? result.Language.Locale : "en");
             WriteBytes(writer, result.JpegBytes);
             WriteBytes(writer, result.RgbPixels);
             writer.Write(result.PixelWidth);
@@ -321,7 +321,7 @@ namespace PhotoExifPreview.Core
             result.Source = (PreviewSourceKind)reader.ReadInt32();
             result.SourceLabel = ReadString(reader);
             result.SourceDetail = ReadString(reader);
-            result.Language = (UiLanguage)reader.ReadInt32();
+            result.Language = UiLanguage.FromLocale(ReadString(reader) ?? "en");
             result.JpegBytes = ReadBytes(reader);
             result.RgbPixels = ReadBytes(reader);
             result.PixelWidth = reader.ReadInt32();

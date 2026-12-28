@@ -14,4 +14,8 @@
     <ProjectReference Include="..\PhotoExifPreview.Core\PhotoExifPreview.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="..\QuickLook.Plugin.PhotoExifPreview\Translations.config" Link="Translations.config" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

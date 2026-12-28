@@ -55,6 +55,8 @@
     <None Include="native\raw23\LICENSE.LGPL" Link="libraw23\LICENSE.LGPL" CopyToOutputDirectory="PreserveNewest" Visible="false" />
     <None Include="native\raw23\LICENSE.CDDL" Link="libraw23\LICENSE.CDDL" CopyToOutputDirectory="PreserveNewest" Visible="false" />
     <None Include="native\raw23\BUILD-INFO.txt" Link="libraw23\BUILD-INFO.txt" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <!-- Plugin UI translations (all 29 QuickLook languages); shipped next to the plugin DLL. -->
+    <None Include="Translations.config" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

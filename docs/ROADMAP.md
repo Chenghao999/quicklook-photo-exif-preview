@@ -133,6 +133,8 @@ Why this order: finish real-machine regression and engineering guardrails (Windo
 
 ## P1 — Align localisation with QuickLook's own localisation system
 
+> ✅ **Implemented 2026-12-29 (v1.9.0)**: plugin ships `Translations.config` with 29 language blocks read via `QuickLook.Common.Helpers.TranslationHelper` with an explicit file path; Core no longer embeds UI text — every string is a `LocKeys` key looked up through an injected `UiLanguage.Get(key)`; `TranslationsConfigTests` checks all 29 blocks, every key non-empty, unknown-locale → en fallback and parent resolution; zh-CN / zh-TW / en are maintained translations, the other 26 blocks hold English placeholders awaiting community translations. CLI accepts any locale (`--lang ja` etc.).
+
 **Current state (v1.2.0 + next build):** the plugin detects the language with `UiLanguageDetector`
 (`CurrentUICulture` → `InstalledUICulture` → Win32 `GetUserDefaultUILanguage()`) and selects between hard-coded
 strings via `Localized.Pick(language, zh, en)`: `简体中文` (source), `繁體中文` (derived by `ChineseTraditional.cs`)

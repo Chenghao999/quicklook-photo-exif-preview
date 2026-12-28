@@ -60,7 +60,7 @@ Sony ARW 和其他品牌的 RAW 走同一套预览管线（见[支持的格式](
 - **色彩管理**：读取内嵌 ICC 配置文件（如 iPhone 的 Display P3、相机的 Adobe RGB）或 EXIF 色彩空间标记（Adobe RGB / Interoperability Index R03），把宽色域预览转换到 sRGB 再显示，避免偏色、发灰；面板「图像与文件」显示 ICC 配置文件，来源徽标注明 `Display P3 → sRGB` 等。
 - **翻看飞快**：最近看过的照片、解码位图和磁盘缓存都会保留，同文件夹的前后各两张会在后台预取，方向键连续翻看几乎无等待。
 - **顺手的小操作**：按 `I` 隐藏 / 显示面板，按 `H` 显示 / 隐藏面板中机型与镜头下方的直方图（表头可切换「彩色」/「纯白」），按 `R` / `Shift+R` 顺时针 / 逆时针旋转预览 90°（`Ctrl+R` 重置，不修改文件），按 `1` 或 Ctrl + 滚轮缩放，放大后可拖动平移，还可以把窗口置顶，方便边看边操作。
-- **三语界面**：跟随 Windows 显示语言，支持 English、简体中文、繁體中文。
+- **多语言界面**：随包 `Translations.config` 覆盖 QuickLook 全部 29 种语言块，经 QuickLook.Common `TranslationHelper` 读取；简体中文、繁體中文、English 已完成，其余 26 种暂以英文占位（欢迎补译）。跟随 Windows 显示语言，中文 Windows 保留回退检测。
 
 ## 支持的格式
 
@@ -115,9 +115,9 @@ RAW 扩展名集合与管线参考 [lumen-raw](https://github.com/hety0211/lumen
 | 软件 | 界面语言 |
 | --- | --- |
 | **QuickLook 4.6.0**（宿主） | 29 种语言：العربية、Català、Deutsch、Ελληνικά、English、Español、Français、עברית、हिन्दी、Magyar、Indonesia、Italiano、日本語、한국어、मराठी、Norsk bokmål、Nederlands、Polski、Português (Brasil)、Português (Portugal)、Română、Русский、Slovenčina、Svenska、Türkçe、Українська、Tiếng Việt、简体中文、繁體中文 |
-| **本插件**（v1.8.0） | **简体中文**、**繁體中文** 与 **English**——根据 Windows 显示语言自动选择（`zh-CN` / `zh-SG` / `zh-Hans*` → 简体中文，`zh-TW` / `zh-HK` / `zh-MO` / `zh-Hant*` → 繁體中文，其余语言 → English）；若宿主线程的界面语言在中文 Windows 上不是中文，还会回退检查 `InstalledUICulture` 与 Win32 `GetUserDefaultUILanguage()`。覆盖查看面板、参数卡片、EXIF 分组标题、枚举值（曝光程序、测光、闪光灯、白平衡…）、预览来源说明与错误提示。文档：[English](README.md) / [简体中文](README.zh-CN.md)。 |
+| **本插件**（v1.9.0） | **随包 `Translations.config`，覆盖 QuickLook 全部 29 种语言块**，通过 QuickLook.Common 的 `TranslationHelper` 读取插件自己的配置文件（显式路径；回退顺序与 QuickLook 一致：精确语言 → 父语言 → `en` → 键名）。**简体中文 / 繁體中文 / English** 为完整维护的翻译；其余 26 种语言块已齐备，当前暂以英文文本占位（欢迎社区补译）。语言检测沿用 Windows 显示语言，并在中文 Windows 宿主线程语言异常时回退 `InstalledUICulture` / `GetUserDefaultUILanguage()`。Core 不内嵌任何 UI 文本，只用 `LocKeys` 键 + 注入的 `UiLanguage.Get(key)`。文档：[English](README.md) / [简体中文](README.zh-CN.md)。 |
 
-欢迎为插件补充更多界面语言——需要翻译的字符串是 `ExifReader.cs`、`PreviewPipeline.cs`、`PhotoPreviewPanel.cs` 与两个解码器里的一小组 `Pick(zh, en)` 文本，添加一种语言就是一个很小的 Pull Request。
+欢迎为插件补充翻译——所有界面文字都在 `src/QuickLook.Plugin.PhotoExifPreview/Translations.config` 的对应语言块中（键名见 `src/PhotoExifPreview.Core/LocKeys.cs`）；把某个语言的英文占位替换为本地语言即可，`TranslationsConfigTests` 会检查 29 种语言块的键是否齐全。
 
 ### 地名的汉化范围与理由
 
@@ -186,6 +186,7 @@ RAW 预览与元数据方案参考了 [hety0211/lumen-raw](https://github.com/he
 - **Canon CR3 HEVC**（`Cr3HevcPreview`）：在前 4 MiB 中查找带 `hvcC` 负载的 `PRVW` / `THMB` 盒，把 `hvcC` 参数集与 `IMGD` 图像 NAL 单元拼成 NAL 列表，用 `libde265.dll`（随包已带；`de265_start_worker_threads` 最多 4 个工作线程，失败则单线程重试）解码，再将平面 Y'CbCr 直接转成 sRGB——BT.2020 PQ → SDR 采用 BT.2408 的 203 nit 参考白与高光滚降，公式与 lumen-raw 的 `previews.py` 相同。
 - **多核调度与大图性能**：HEVC 工作线程（≤ 4）；`LinearDngReader` 把输出行分给多个核心、每个工作线程独立 FileStream 与 Strip 缓存；WPF 的 `BitmapImage` / `BitmapDecoder` / `TransformedBitmap` 解码放在插件的后台 `Task` 中完成并冻结后才交给 UI 线程赋值；超过 3840 px 长边的 WIC 原图直接按 3840 px 解码；`PreviewPipeline.Build` 接受 `CancellationToken`，快速切换文件时丢弃过期任务。
 - **ICC 色彩管理**（`IccProfile` / `IccExtractor`）：在 Core 中解析 ICC v2/v4 矩阵/TRC RGB 配置文件（`curv` 曲线表/幂函数、`para` 参数曲线 0–4；sRGB 等效配置自动跳过），从 JPEG APP2 `ICC_PROFILE` 分段与 HEIC/HEIF/AVIF 的 `colr` 盒（`prof` / `rICC`）提取内嵌 ICC；没有内嵌 ICC 但 EXIF ColorSpace = Adobe RGB 或 Interoperability Index = R03 时使用程序生成的内置 Adobe RGB (1998) ICC v4。界面解码路径（原图 WIC、RAW 内嵌 JPEG）把源 ICC 字节交给 WPF `ColorConvertedBitmap` 转成 sRGB（失败时回退未转换位图）；libheif 像素路径由 Core 直接按色彩空间矩阵与传递曲线转换（查找表加速）。与 lumen-raw 一致转换到显示空间。
+- **多语言**（`UiLanguage` / `TranslationLoader` / 插件 `UiText` + `Translations.config`）：Core 不内嵌 UI 文本，所有文案是 `LocKeys` 常量键 + 注入的 `UiLanguage` 上下文（`Get(key)` 查找）；插件把 `Translations.config` 放在插件 DLL 旁并由 `QuickLook.Common.Helpers.TranslationHelper.Get(id, file, locale, failsafe)` 读取，回退顺序与 QuickLook 相同（精确语言 → 父语言 → `en` → 键名）；CLI / 测试使用 `TranslationLoader` 读取同一份 XML。
 - **EXIF**（`ExifReader`）：MetadataExtractor 2.8.1 读取 EXIF / GPS / Sony MakerNote / HEIF 元数据；常见枚举做了中文化；Sony `SonyRawFileType`（SubIFD tag `0x7000`）映射为 `Sony Lossless Compressed RAW 2` 等文本；位深取 SubIFD `BitsPerSample`。
 - **离线逆地理编码**（`GeoGeocoder`）：数据集随 `PhotoExifPreview.Core.dll` 以 `Geo/geo-data.bin.gz.part*`（1 MB 分片，加载器按顺序拼接）形式分发，由 `tools/geonames/build_geo_data.py` 从 GeoNames（cities500、admin1、countryInfo、alternateNamesV2、CN 全量数据，CC BY 4.0）和 Natural Earth 国界（公有领域）生成。25 km 内人口最多的居民点为**城市**，同一省/州内最近的本地地点为**区 / 街道**（如杭州的 Mishixiang、纽约的 Tribeca、东京的 Eifuku）。25 km 内没有任何居民点的偏远地区，会继续在 **150 km** 内找最近的有常住人口的居民点，给出省/州与近似城市，并把该省/州内最近的本地地点作为区 / 街道（如云南乡村照片 → `Yunnan / Jianshui / Guishan`）；再远则用 0.25° 国家栅格只给出国家。英文界面显示英文地名；中文界面下所有国家的国家与省/州一级名称显示中文（来自 GeoNames alternateNamesV2 与国家/省官方名称，OpenCC 繁体转换），中国大陆与港澳台进一步显示中文城市 / 区街道（中国大陆使用 GeoNames CN 全量数据 ADM2/ADM3/ADM4 官方全称，含市 / 区 / 县 / 街道及民族自治名称，如 `中国 / 浙江省 / 杭州市 / 米市巷街道`、`中国 / 河南省 / 洛阳市 / 洛龙区`、`瀍河回族区`；港澳台使用 cities500 内嵌中文别名与官方省名表，如 `中国 / 香港特别行政区 / 香港 / 旺角`、`中国 / 澳门特别行政区 / 澳门 / 大堂区`、`中国 / 台湾省 / 台北 / 内湖`，繁体对应 `香港特別行政區`、`澳門特別行政區`、`台灣省`）；其他国家城市与区街道**有意保留英文原名**（原因见「地名的汉化范围与理由」）。不联网，数据集只在第一次遇到 GPS 照片时解压加载。`tools/geonames/build_immich_geodata.py` 还可从同一批原始数据生成中文 Immich `/build/geodata` 数据包：中国大陆用官方行政区划全称，港澳台归入中国并采用大陆官方命名，其他国家只汉化国家与 admin1 省/州名、城市与区街道保留英文；同时生成供旧版 Immich 使用的 `i18n-iso-countries` 兼容包。
 - **体积**：安装包约 8.8 MB（LibRaw 0.21 与 libheif 原生库各约 2 MB，LibRaw 202611 快照桥接库约 1.2 MB，加约 4.7 MB 的离线地名数据集）；不需要 Magick.NET（QuickLook 自带 ImageViewer 用的那个约 100 MB）。
@@ -215,7 +216,7 @@ quicklook-photo-exif-preview/
 ├── tools/geonames/build_geo_data.py       # 重新生成内嵌逆地理编码数据集
 ├── tools/geonames/build_immich_geodata.py # 生成中文 Immich /build/geodata 数据包
 ├── tools/release.py                       # 一键发布（改版本、测试、打包、CI、校验和、发布）
-├── tests/PhotoExifPreview.Tests/           # xUnit 测试（301 项）
+├── tests/PhotoExifPreview.Tests/           # xUnit 测试（306 项）
 │   └── fixtures/                           # 合成的小 JPEG（无个人数据）
 ├── packaging/
 │   ├── QuickLook.Plugin.Metadata.config    # .qlplugin 元数据
@@ -259,7 +260,7 @@ python3 tools/release.py 1.8.0 --notes-file /tmp/release-v1.8.0-notes.md
 
 ### 本地验证记录（macOS 交叉构建）
 
-- `dotnet test`：**301 / 301 通过**（含 LibRaw 202611 相机矩阵 → sRGB 转换与扩展名候选判断；ICC 色彩管理：矩阵/TRC 解析、Display P3 / Adobe RGB → sRGB 转换、JPEG APP2 分段与 HEIF colr 提取、EXIF Adobe RGB 回退与内嵌 ICC 优先；合成 ARW/CR2/NEF/RAF TIFF 结构、内嵌 JPEG 提取、EXIF 解析、方向规则、16-bit 线性 DNG 解码的 Strip / Predictor / 缩放 / ColorMatrix1 与并行行解码、CR3 HEVC 盒解析、HEVC Y'CbCr → sRGB 与 PQ → SDR 色彩转换（参考值取自 lumen-raw 的数学）、任务取消、libheif 不可用回退）。
+- `dotnet test`：**306 / 306 通过**（含 `Translations.config` 29 种语言块 / 全部键非空 / 回退与注入本地化测试；LibRaw 202611 相机矩阵 → sRGB 转换与扩展名候选判断；ICC 色彩管理：矩阵/TRC 解析、Display P3 / Adobe RGB → sRGB 转换、JPEG APP2 分段与 HEIF colr 提取、EXIF Adobe RGB 回退与内嵌 ICC 优先；合成 ARW/CR2/NEF/RAF TIFF 结构、内嵌 JPEG 提取、EXIF 解析、方向规则、16-bit 线性 DNG 解码的 Strip / Predictor / 缩放 / ColorMatrix1 与并行行解码、CR3 HEVC 盒解析、HEVC Y'CbCr → sRGB 与 PQ → SDR 色彩转换（参考值取自 lumen-raw 的数学）、任务取消、libheif 不可用回退）。
 - 真实样片 CLI 验证：
   - Sony Alpha 7 V `A7V06409.ARW`（41 MB，14-bit，Sony Lossless Compressed RAW 2）→ `相机内嵌 JPEG · JpgFromRaw · 7008 × 4672 · 全尺寸`；EXIF：`1/250 s · f/4 · ISO 100 · 200 mm · 0 EV · Sony ILCE-7M5 · FE 70-200mm F4 Macro G OSS II · 2026-11-29 16:48:57.865 (UTC+08:00)`；
   - Canon CR2 `IMG_0170.CR2` → `TIFF JPEG Strip · 5184 × 3456 · 全尺寸 · 应用方向 6`；

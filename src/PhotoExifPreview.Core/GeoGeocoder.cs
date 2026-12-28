@@ -363,8 +363,8 @@ namespace PhotoExifPreview.Core
                 longitude = ((longitude + 180.0) % 360.0 + 360.0) % 360.0 - 180.0;
             }
 
-            bool chinese = language == UiLanguage.Chinese || language == UiLanguage.ChineseTraditional;
-            bool traditional = language == UiLanguage.ChineseTraditional;
+            bool chinese = language != null && (language.IsSimplifiedChinese || language.IsTraditionalChinese);
+            bool traditional = language != null && language.IsTraditionalChinese;
 
             // Latitude half-window that is guaranteed to cover maxDistanceKm (1 degree of latitude
             // is never shorter than ~110.57 km). Only cities in this band can be within range.

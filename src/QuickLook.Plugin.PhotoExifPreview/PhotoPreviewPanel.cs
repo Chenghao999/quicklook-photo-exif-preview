@@ -101,8 +101,9 @@ namespace QuickLook.Plugin.PhotoExifPreview
         private double _dragStartOffsetX;
         private double _dragStartOffsetY;
 
-        public PhotoPreviewPanel(ContextObject context, UiLanguage language = UiLanguage.Chinese)
+        public PhotoPreviewPanel(ContextObject context, UiLanguage language = null)
         {
+            language = language ?? UiLanguage.Chinese;
             _context = context;
             _language = language;
             Focusable = true;
@@ -144,12 +145,12 @@ namespace QuickLook.Plugin.PhotoExifPreview
             _imageHost.MouseMove += OnImageHostMouseMove;
             _imageHost.MouseLeftButtonUp += OnImageHostMouseLeftButtonUp;
 
-            _loadingText = Text(UiText.Pick(_language, "正在读取照片…", "Loading photo…"), 15, SecondaryBrush);
+            _loadingText = Text(_language.Get(LocKeys.T0115), 15, SecondaryBrush);
             _loadingText.HorizontalAlignment = HorizontalAlignment.Center;
             _loadingText.VerticalAlignment = VerticalAlignment.Center;
             _imageHost.Children.Add(_loadingText);
 
-            _errorTitle = Text(UiText.Pick(_language, "无法显示这张照片", "Cannot display this photo"), 17, PrimaryBrush, FontWeights.SemiBold, wrap: true);
+            _errorTitle = Text(_language.Get(LocKeys.T0116), 17, PrimaryBrush, FontWeights.SemiBold, wrap: true);
             _errorTitle.HorizontalAlignment = HorizontalAlignment.Center;
             _errorTitle.TextAlignment = TextAlignment.Center;
             _errorDetail = Text(string.Empty, 12.5, SecondaryBrush, wrap: true);
@@ -237,7 +238,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
                 HorizontalAlignment = HorizontalAlignment.Stretch,
             };
             var histogramHeader = new Grid { Margin = new Thickness(0, 0, 0, 4) };
-            histogramHeader.Children.Add(Text(UiText.Pick(_language, "直方图", "Histogram"), 10.5, MutedBrush));
+            histogramHeader.Children.Add(Text(_language.Get(LocKeys.T0117), 10.5, MutedBrush));
             _histogramModeLabel = Text(string.Empty, 10.5, PrimaryBrush);
             var histogramModeButton = new Border
             {
@@ -246,7 +247,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
                 Padding = new Thickness(7, 2, 7, 2),
                 HorizontalAlignment = HorizontalAlignment.Right,
                 Cursor = Cursors.Hand,
-                ToolTip = UiText.Pick(_language, "点击切换 RGB 三色 / 纯白", "Click to switch RGB / White"),
+                ToolTip = _language.Get(LocKeys.T0118),
                 Child = _histogramModeLabel,
             };
             histogramModeButton.MouseLeftButtonUp += (sender, args) =>
@@ -275,7 +276,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
             _histogramColorMode = PluginSettings.HistogramColor;
             _histogramView.ColorMode = _histogramColorMode;
             UpdateHistogramModeLabels();
-            _toggleLabel = Text(UiText.Pick(_language, "隐藏信息 (I)", "Hide info (I)"), 11.5, SecondaryBrush);
+            _toggleLabel = Text(_language.Get(LocKeys.T0119), 11.5, SecondaryBrush);
             var toggle = new Border
             {
                 Background = BadgeBrush,
@@ -291,7 +292,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
                 args.Handled = true;
             };
 
-            _rotationLabel = Text(UiText.Pick(_language, "旋转 (R)", "Rotate (R)"), 11.5, SecondaryBrush);
+            _rotationLabel = Text(_language.Get(LocKeys.T0120), 11.5, SecondaryBrush);
             var rotateButton = new Border
             {
                 Background = BadgeBrush,
@@ -307,7 +308,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
                 args.Handled = true;
             };
 
-            _histogramLabel = Text(UiText.Pick(_language, "直方图 (H)", "Histogram (H)"), 11.5, SecondaryBrush);
+            _histogramLabel = Text(_language.Get(LocKeys.T0121), 11.5, SecondaryBrush);
             var histogramButton = new Border
             {
                 Background = BadgeBrush,
@@ -325,7 +326,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
 
             // "Pin on top": toggles the QuickLook viewer window's Topmost flag and stores it in the
             // host's own Topmost setting, so QuickLook keeps the window on top after a restart too.
-            _pinLabel = Text(UiText.Pick(_language, "置顶", "Pin on top"), 11.5, SecondaryBrush);
+            _pinLabel = Text(_language.Get(LocKeys.T0122), 11.5, SecondaryBrush);
             var pinButton = new Border
             {
                 Background = BadgeBrush,
@@ -589,20 +590,18 @@ namespace QuickLook.Plugin.PhotoExifPreview
             {
                 _panelRatingNumeric.Text = rating > 0
                     ? rating + "/5"
-                    : UiText.Pick(_language, "未评分", "Unrated");
+                    : _language.Get(LocKeys.T0123);
             }
             if (_panelRatingHint != null)
             {
                 if (!string.IsNullOrEmpty(_ratingError))
                 {
-                    _panelRatingHint.Text = UiText.Pick(_language, "评分保存失败：", "Could not save rating: ") + _ratingError;
+                    _panelRatingHint.Text = _language.Get(LocKeys.T0124) + _ratingError;
                     _panelRatingHint.Foreground = ErrorBrush;
                 }
                 else
                 {
-                    _panelRatingHint.Text = UiText.Pick(_language,
-                        "按 Ctrl+0–5 或点击星星评分（0 为清除）",
-                        "Press Ctrl+0–5 or click a star to rate (0 clears)");
+                    _panelRatingHint.Text = _language.Get(LocKeys.T0125);
                     _panelRatingHint.Foreground = MutedBrush;
                 }
             }
@@ -654,8 +653,8 @@ namespace QuickLook.Plugin.PhotoExifPreview
             if (_pinLabel == null)
                 return;
             _pinLabel.Text = pinned
-                ? UiText.Pick(_language, "已置顶", "Pinned")
-                : UiText.Pick(_language, "置顶", "Pin on top");
+                ? _language.Get(LocKeys.T0126)
+                : _language.Get(LocKeys.T0122);
             _pinLabel.Foreground = pinned ? PrimaryBrush : SecondaryBrush;
         }
 
@@ -695,8 +694,8 @@ namespace QuickLook.Plugin.PhotoExifPreview
             if (_histogramModeLabel != null)
             {
                 _histogramModeLabel.Text = _histogramColorMode
-                    ? UiText.Pick(_language, "RGB 三色", "RGB")
-                    : UiText.Pick(_language, "纯白", "White");
+                    ? _language.Get(LocKeys.T0127)
+                    : _language.Get(LocKeys.T0128);
             }
         }
 
@@ -784,8 +783,8 @@ namespace QuickLook.Plugin.PhotoExifPreview
             _panelColumn.Width = _panelVisible ? new GridLength(PanelWidth) : new GridLength(0);
             _panelBorder.Visibility = _panelVisible ? Visibility.Visible : Visibility.Collapsed;
             _toggleLabel.Text = _panelVisible
-                ? UiText.Pick(_language, "隐藏信息 (I)", "Hide info (I)")
-                : UiText.Pick(_language, "显示信息 (I)", "Show info (I)");
+                ? _language.Get(LocKeys.T0119)
+                : _language.Get(LocKeys.T0129);
         }
 
         // ------------------------------------------------------------------------------------
@@ -856,7 +855,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
                 return;
             }
             int degrees = _rotationQuarter * 90;
-            _rotationBadgeText.Text = UiText.Pick(_language, "旋转 " + degrees + "°", "Rotated " + degrees + "°");
+            _rotationBadgeText.Text = string.Format(_language.Get(LocKeys.T0249), degrees);
             _rotationBadge.Visibility = Visibility.Visible;
         }
 
@@ -1123,21 +1122,21 @@ namespace QuickLook.Plugin.PhotoExifPreview
             if (!result.HasPreview)
             {
                 ShowError(
-                    UiText.Pick(_language, "无法生成预览", "Preview unavailable"),
-                    result.ErrorMessage ?? UiText.Pick(_language, "没有可用的预览来源。", "No preview source is available."));
+                    _language.Get(LocKeys.T0130),
+                    result.ErrorMessage ?? _language.Get(LocKeys.T0131));
                 return;
             }
 
             if (decodeError != null)
             {
-                ShowError(UiText.Pick(_language, "解码失败", "Decoding failed"), decodeError);
+                ShowError(_language.Get(LocKeys.T0132), decodeError);
                 return;
             }
 
             if (bitmap == null)
             {
-                ShowError(UiText.Pick(_language, "解码失败", "Decoding failed"),
-                    UiText.Pick(_language, "解码器没有返回图像。", "The decoder returned no image."));
+                ShowError(_language.Get(LocKeys.T0132),
+                    _language.Get(LocKeys.T0133));
                 return;
             }
 
@@ -1164,7 +1163,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
             if (_disposed)
                 return;
             _loadingText.Visibility = Visibility.Collapsed;
-            ShowError(UiText.Pick(_language, "预览失败", "Preview failed"), ex.Message);
+            ShowError(_language.Get(LocKeys.T0134), ex.Message);
         }
 
         private void ShowError(string title, string detail)
@@ -1213,12 +1212,8 @@ namespace QuickLook.Plugin.PhotoExifPreview
             {
                 bool heif = result.Kind == PhotoKind.Heif;
                 var message = heif
-                    ? UiText.Pick(language,
-                        "系统无法解码这个 HEIF/HEIC 文件（缺少 HEIF 图像扩展 / HEVC 视频扩展），并且插件内置的 libheif 不可用。",
-                        "Windows could not decode this HEIF/HEIC file (the HEIF Image Extension / HEVC Video Extension is missing) and the bundled libheif is unavailable.")
-                    : UiText.Pick(language,
-                        "系统无法解码这个 AVIF 文件（缺少 AV1 视频扩展），并且插件内置的 libheif 不可用。",
-                        "Windows could not decode this AVIF file (the AV1 Video Extension is missing) and the bundled libheif is unavailable.");
+                    ? language.Get(LocKeys.T0135)
+                    : language.Get(LocKeys.T0136);
                 if (!string.IsNullOrEmpty(result.Warning))
                     message += "\n" + result.Warning;
                 message += "\n" + ex.Message;
@@ -1227,9 +1222,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
 
             if (result.Kind == PhotoKind.Raw)
             {
-                var rawMessage = UiText.Pick(language,
-                    "无法解码此 RAW 文件：内嵌 JPEG、LibRaw 与系统 WIC 均不可用。",
-                    "Cannot decode this RAW file: the embedded JPEG, LibRaw and system WIC are all unavailable.");
+                var rawMessage = language.Get(LocKeys.T0137);
                 if (!string.IsNullOrEmpty(result.Warning))
                     rawMessage += "\n" + result.Warning;
                 rawMessage += "\n" + ex.Message;
@@ -1475,7 +1468,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
             _panelRatingNumeric = null;
             _panelRatingHint = null;
             var ratingRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
-            ratingRow.Children.Add(Text(UiText.Pick(_language, "评分", "Rating"), 11, MutedBrush));
+            ratingRow.Children.Add(Text(_language.Get(LocKeys.T0138), 11, MutedBrush));
             for (int i = 1; i <= 5; i++)
             {
                 int starValue = i;
@@ -1514,11 +1507,11 @@ namespace QuickLook.Plugin.PhotoExifPreview
 
                 string focal = !string.IsNullOrEmpty(meta.Focal35) ? meta.Focal35 : meta.Focal;
                 string focalCaption = !string.IsNullOrEmpty(meta.Focal35)
-                    ? UiText.Pick(_language, "等效焦距", "35mm equiv.")
-                    : UiText.Pick(_language, "焦距", "Focal length");
+                    ? _language.Get(LocKeys.T0139)
+                    : _language.Get(LocKeys.T0019);
                 AddChipCell(chips, focal, focalCaption, 0, 0);
-                AddChipCell(chips, meta.Aperture, UiText.Pick(_language, "光圈", "Aperture"), 0, 1);
-                AddChipCell(chips, meta.Shutter, UiText.Pick(_language, "快门", "Shutter"), 1, 0);
+                AddChipCell(chips, meta.Aperture, _language.Get(LocKeys.T0012), 0, 1);
+                AddChipCell(chips, meta.Shutter, _language.Get(LocKeys.T0140), 1, 0);
                 AddChipCell(chips, meta.Iso, "ISO", 1, 1);
                 _panelContent.Children.Add(chips);
             }
@@ -1540,14 +1533,14 @@ namespace QuickLook.Plugin.PhotoExifPreview
             }
             else if (!meta.HasShootingData)
             {
-                var hint = Text(UiText.Pick(_language, "未找到 EXIF 拍摄信息", "No EXIF shooting data found"), 12, MutedBrush, wrap: true);
+                var hint = Text(_language.Get(LocKeys.T0141), 12, MutedBrush, wrap: true);
                 hint.Margin = new Thickness(0, 14, 0, 0);
                 _panelContent.Children.Add(hint);
             }
 
             if (!string.IsNullOrEmpty(meta.Error))
             {
-                var error = Text(UiText.Pick(_language, "EXIF 读取提示：", "EXIF note: ") + meta.Error, 11.5, MutedBrush, wrap: true);
+                var error = Text(_language.Get(LocKeys.T0142) + meta.Error, 11.5, MutedBrush, wrap: true);
                 error.Margin = new Thickness(0, 10, 0, 0);
                 _panelContent.Children.Add(error);
             }
@@ -1567,7 +1560,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
 
             // Preview source footnote
             var sourceStack = new StackPanel();
-            sourceStack.Children.Add(Text(UiText.Pick(_language, "预览来源", "Preview source"), 10.5, MutedBrush));
+            sourceStack.Children.Add(Text(_language.Get(LocKeys.T0143), 10.5, MutedBrush));
             if (!string.IsNullOrEmpty(result.SourceLabel))
             {
                 var label = Text(result.SourceLabel, 12, SecondaryBrush);
@@ -1591,12 +1584,8 @@ namespace QuickLook.Plugin.PhotoExifPreview
             // All tags (collapsible, built once)
             if (meta.AllSections != null && meta.AllSections.Count > 0)
             {
-                string collapsedLabel = UiText.Pick(_language,
-                    "▸  全部 EXIF 标签（" + meta.AllTagCount + "）",
-                    "▸  All EXIF tags (" + meta.AllTagCount + ")");
-                string expandedLabel = UiText.Pick(_language,
-                    "▾  全部 EXIF 标签（" + meta.AllTagCount + "）",
-                    "▾  All EXIF tags (" + meta.AllTagCount + ")");
+                string collapsedLabel = string.Format(_language.Get(LocKeys.T0250), meta.AllTagCount);
+                string expandedLabel = string.Format(_language.Get(LocKeys.T0251), meta.AllTagCount);
                 var toggleLabel = Text(collapsedLabel, 12, SecondaryBrush, FontWeights.Medium);
                 var allStack = new StackPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 4, 0, 0) };
                 bool allBuilt = false;

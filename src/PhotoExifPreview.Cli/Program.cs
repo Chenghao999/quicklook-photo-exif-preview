@@ -1,6 +1,5 @@
 using System.Text;
 using PhotoExifPreview.Core;
-using L = PhotoExifPreview.Core.Localized;
 
 namespace PhotoExifPreview.Cli;
 
@@ -46,11 +45,12 @@ internal static class Program
                     if (value.StartsWith("en", StringComparison.OrdinalIgnoreCase))
                         language = UiLanguage.English;
                     else if (value.IndexOf("zh", StringComparison.OrdinalIgnoreCase) >= 0)
-                        language = UiLanguageDetector.TryGetChineseVariant(value, out var variant) && variant == UiLanguage.ChineseTraditional
-                            ? UiLanguage.ChineseTraditional
-                            : UiLanguage.Chinese;
+                    {
+                        var detected = UiLanguageDetector.TryGetChineseVariant(value, out var variant) ? variant : UiLanguage.Chinese;
+                        language = detected.IsTraditionalChinese ? UiLanguage.ChineseTraditional : UiLanguage.Chinese;
+                    }
                     else
-                        language = UiLanguage.Chinese;
+                        language = UiLanguage.FromLocale(value);
                     break;
                 default:
                     if (path == null)
@@ -59,11 +59,11 @@ internal static class Program
             }
         }
 
-        string T(string zh, string en) => L.Pick(language, zh, en);
+        string T(string key) => language.Get(key);
 
         if (path == null || !File.Exists(path))
         {
-            Console.Error.WriteLine(T("找不到文件：", "File not found: ") + path);
+            Console.Error.WriteLine(T(LocKeys.T0144) + path);
             return 2;
         }
 
@@ -74,59 +74,59 @@ internal static class Program
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine(T("预览流程异常：", "Preview pipeline error: ") + ex);
+            Console.Error.WriteLine(T(LocKeys.T0145) + ex);
             return 3;
         }
 
         var report = new StringBuilder();
-        report.AppendLine(Pad(T("文件", "File")) + ": " + Path.GetFileName(path));
-        report.AppendLine(Pad(T("格式", "Format")) + ": " + PhotoFormats.DescribeKind(result.Kind, path));
-        report.AppendLine(Pad(T("耗时", "Elapsed")) + ": " + result.ElapsedMs + " ms");
+        report.AppendLine(Pad(T(LocKeys.T0146)) + ": " + Path.GetFileName(path));
+        report.AppendLine(Pad(T(LocKeys.T0147)) + ": " + PhotoFormats.DescribeKind(result.Kind, path));
+        report.AppendLine(Pad(T(LocKeys.T0148)) + ": " + result.ElapsedMs + " ms");
         if (result.ErrorMessage != null)
-            report.AppendLine(Pad(T("预览失败", "Preview failed")) + ": " + result.ErrorMessage);
+            report.AppendLine(Pad(T(LocKeys.T0134)) + ": " + result.ErrorMessage);
         else
         {
-            report.AppendLine(Pad(T("预览来源", "Source")) + ": " + result.SourceLabel + " (" + result.Source + ")");
-            report.AppendLine(Pad(T("来源详情", "Detail")) + ": " + result.SourceDetail);
-            report.AppendLine(Pad(T("预览像素", "Preview pixels")) + ": " + result.PixelWidth + " × " + result.PixelHeight +
-                              (result.ApplyOrientation ? T(" · 应用方向 ", " · apply orientation ") + result.Orientation : string.Empty));
+            report.AppendLine(Pad(T(LocKeys.T0149)) + ": " + result.SourceLabel + " (" + result.Source + ")");
+            report.AppendLine(Pad(T(LocKeys.T0150)) + ": " + result.SourceDetail);
+            report.AppendLine(Pad(T(LocKeys.T0151)) + ": " + result.PixelWidth + " × " + result.PixelHeight +
+                              (result.ApplyOrientation ? T(LocKeys.T0152) + result.Orientation : string.Empty));
             if (result.JpegBytes != null)
-                report.AppendLine(Pad(T("JPEG 字节数", "JPEG bytes")) + ": " + result.JpegBytes.Length);
+                report.AppendLine(Pad(T(LocKeys.T0153)) + ": " + result.JpegBytes.Length);
             if (result.RgbPixels != null)
-                report.AppendLine(Pad(T("RGB 字节数", "RGB bytes")) + ": " + result.RgbPixels.Length);
+                report.AppendLine(Pad(T(LocKeys.T0154)) + ": " + result.RgbPixels.Length);
             if (result.IsOriginalFile)
-                report.AppendLine(Pad(T("显示方式", "Display")) + ": " + T("由界面直接解码原始文件 (WIC)", "original file decoded by the UI (WIC)"));
+                report.AppendLine(Pad(T(LocKeys.T0155)) + ": " + T(LocKeys.T0156));
         }
         if (result.Warning != null)
-            report.AppendLine(Pad(T("提示", "Note")) + ": " + result.Warning);
+            report.AppendLine(Pad(T(LocKeys.T0157)) + ": " + result.Warning);
 
         var meta = result.Metadata;
         report.AppendLine();
-        report.AppendLine("=== " + T("拍摄参数速览", "Shooting summary") + " ===");
-        report.AppendLine(Pad(T("相机", "Camera")) + ": " + meta.CameraDisplay);
-        report.AppendLine(Pad(T("镜头", "Lens")) + ": " + meta.LensDisplay);
-        report.AppendLine(Pad(T("快门", "Shutter")) + ": " + meta.Shutter);
-        report.AppendLine(Pad(T("光圈", "Aperture")) + ": " + meta.Aperture);
-        report.AppendLine(Pad(T("ISO", "ISO")) + ": " + meta.Iso);
-        report.AppendLine(Pad(T("焦距", "Focal")) + ": " + meta.Focal +
-                              (meta.Focal35 != null ? T(" (等效 ", " (35mm eq. ") + meta.Focal35 + ")" : string.Empty));
-        report.AppendLine(Pad(T("曝光补偿", "Exposure comp.")) + ": " + meta.ExposureComp);
-        report.AppendLine(Pad(T("拍摄时间", "Date taken")) + ": " + meta.DateTimeDisplay);
-        report.AppendLine(Pad(T("尺寸", "Dimensions")) + ": " + meta.DimensionsDisplay);
-        report.AppendLine(Pad(T("RAW 信息", "RAW info")) + ": " + meta.RawInfo);
-        report.AppendLine(Pad(T("色彩空间", "Color space")) + ": " + meta.ColorSpace);
+        report.AppendLine("=== " + T(LocKeys.T0158) + " ===");
+        report.AppendLine(Pad(T(LocKeys.T0032)) + ": " + meta.CameraDisplay);
+        report.AppendLine(Pad(T(LocKeys.T0034)) + ": " + meta.LensDisplay);
+        report.AppendLine(Pad(T(LocKeys.T0140)) + ": " + meta.Shutter);
+        report.AppendLine(Pad(T(LocKeys.T0012)) + ": " + meta.Aperture);
+        report.AppendLine(Pad(T(LocKeys.T0159)) + ": " + meta.Iso);
+        report.AppendLine(Pad(T(LocKeys.T0160)) + ": " + meta.Focal +
+                              (meta.Focal35 != null ? T(LocKeys.T0161) + meta.Focal35 + ")" : string.Empty));
+        report.AppendLine(Pad(T(LocKeys.T0162)) + ": " + meta.ExposureComp);
+        report.AppendLine(Pad(T(LocKeys.T0053)) + ": " + meta.DateTimeDisplay);
+        report.AppendLine(Pad(T(LocKeys.T0163)) + ": " + meta.DimensionsDisplay);
+        report.AppendLine(Pad(T(LocKeys.T0164)) + ": " + meta.RawInfo);
+        report.AppendLine(Pad(T(LocKeys.T0044)) + ": " + meta.ColorSpace);
         if (!string.IsNullOrEmpty(meta.IccProfile))
-            report.AppendLine(Pad(T("ICC 配置文件", "ICC profile")) + ": " + meta.IccProfile);
+            report.AppendLine(Pad(T(LocKeys.T0046)) + ": " + meta.IccProfile);
         if (!string.IsNullOrEmpty(result.ColorProfileName))
-            report.AppendLine(Pad(T("色彩管理", "Color management")) + ": " + result.ColorProfileName +
+            report.AppendLine(Pad(T(LocKeys.T0165)) + ": " + result.ColorProfileName +
                                   (result.SourceIccProfile != null ? " → sRGB" : string.Empty));
         if (meta.Rating.HasValue)
         {
             int r = Math.Max(0, Math.Min(5, meta.Rating.Value));
-            report.AppendLine(Pad(T("评分", "Rating")) + ": " + new string('★', r) + new string('☆', 5 - r) + " (" + r + "/5)");
+            report.AppendLine(Pad(T(LocKeys.T0138)) + ": " + new string('★', r) + new string('☆', 5 - r) + " (" + r + "/5)");
         }
         if (meta.Error != null)
-            report.AppendLine(Pad(T("EXIF 错误", "EXIF error")) + ": " + meta.Error);
+            report.AppendLine(Pad(T(LocKeys.T0166)) + ": " + meta.Error);
 
         foreach (var section in meta.Sections)
         {
@@ -139,7 +139,7 @@ internal static class Program
         if (allTags)
         {
             report.AppendLine();
-            report.AppendLine("=== " + T("全部 EXIF 标签", "All EXIF tags") + " (" + meta.AllTagCount + ") ===");
+            report.AppendLine("=== " + T(LocKeys.T0167) + " (" + meta.AllTagCount + ") ===");
             foreach (var section in meta.AllSections)
             {
                 report.AppendLine("[" + section.Title + "]");
@@ -160,19 +160,19 @@ internal static class Program
                 {
                     var jpegPath = Path.Combine(outDir, "preview.jpg");
                     File.WriteAllBytes(jpegPath, result.JpegBytes);
-                    Console.WriteLine(T("已写出预览：", "Preview written: ") + jpegPath);
+                    Console.WriteLine(T(LocKeys.T0168) + jpegPath);
                 }
                 else if (result.RgbPixels != null && result.PixelWidth > 0 && result.PixelHeight > 0)
                 {
                     var bmpPath = Path.Combine(outDir, "preview.bmp");
                     WriteBmp24(bmpPath, result.RgbPixels, result.PixelWidth, result.PixelHeight);
-                    Console.WriteLine(T("已写出预览：", "Preview written: ") + bmpPath);
+                    Console.WriteLine(T(LocKeys.T0168) + bmpPath);
                 }
             }
 
             var reportPath = Path.Combine(outDir, "report.txt");
             File.WriteAllText(reportPath, report.ToString(), new UTF8Encoding(false));
-            Console.WriteLine(T("已写出报告：", "Report written: ") + reportPath);
+            Console.WriteLine(T(LocKeys.T0169) + reportPath);
         }
 
         return result.ErrorMessage == null && result.HasPreview ? 0 : 1;

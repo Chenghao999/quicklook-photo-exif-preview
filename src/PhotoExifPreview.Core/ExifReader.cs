@@ -12,7 +12,6 @@ using MetadataExtractor.Formats.Xmp;
 using XmpCore;
 using XmpCore.Options;
 using MDirectory = MetadataExtractor.Directory;
-using L = PhotoExifPreview.Core.Localized;
 
 namespace PhotoExifPreview.Core
 {
@@ -89,8 +88,9 @@ namespace PhotoExifPreview.Core
             }
         }
 
-        public static PhotoMetadata Read(string path, UiLanguage language = UiLanguage.Chinese)
+        public static PhotoMetadata Read(string path, UiLanguage language = null)
         {
+            language = language ?? UiLanguage.Chinese;
             var meta = new PhotoMetadata
             {
                 FilePath = path,
@@ -338,100 +338,100 @@ namespace PhotoExifPreview.Core
             // --- curated sections ----------------------------------------------------------------
             var sections = new List<InfoSection>();
 
-            var shooting = new InfoSection(L.Pick(lang, "拍摄参数", "Shooting"));
-            Add(shooting, L.Pick(lang, "快门速度", "Shutter speed"), meta.Shutter);
-            Add(shooting, L.Pick(lang, "光圈", "Aperture"), meta.Aperture);
+            var shooting = new InfoSection(lang.Get(LocKeys.T0010));
+            Add(shooting, lang.Get(LocKeys.T0011), meta.Shutter);
+            Add(shooting, lang.Get(LocKeys.T0012), meta.Aperture);
             Add(shooting, "ISO", meta.Iso);
-            Add(shooting, L.Pick(lang, "曝光补偿", "Exposure compensation"), meta.ExposureComp);
-            Add(shooting, L.Pick(lang, "曝光程序", "Exposure program"), FirstSubEnum(subIfds, TagExposureProgram, ExposureProgramNames, lang));
-            Add(shooting, L.Pick(lang, "曝光模式", "Exposure mode"), FirstSubEnum(subIfds, TagExposureMode, ExposureModeNames, lang));
-            Add(shooting, L.Pick(lang, "测光模式", "Metering mode"), FirstSubEnum(subIfds, TagMeteringMode, MeteringModeNames, lang));
-            Add(shooting, L.Pick(lang, "闪光灯", "Flash"), FirstSubEnum(subIfds, TagFlash, FlashNames, lang));
-            Add(shooting, L.Pick(lang, "白平衡", "White balance"), FirstSubEnum(subIfds, TagWhiteBalanceMode, WhiteBalanceNames, lang) ?? FirstSubEnum(subIfds, TagLightSource, LightSourceNames, lang));
-            Add(shooting, L.Pick(lang, "焦距", "Focal length"), meta.Focal);
-            Add(shooting, L.Pick(lang, "35mm 等效焦距", "35mm equivalent"), meta.Focal35);
+            Add(shooting, lang.Get(LocKeys.T0013), meta.ExposureComp);
+            Add(shooting, lang.Get(LocKeys.T0014), FirstSubEnum(subIfds, TagExposureProgram, ExposureProgramNames, lang));
+            Add(shooting, lang.Get(LocKeys.T0015), FirstSubEnum(subIfds, TagExposureMode, ExposureModeNames, lang));
+            Add(shooting, lang.Get(LocKeys.T0016), FirstSubEnum(subIfds, TagMeteringMode, MeteringModeNames, lang));
+            Add(shooting, lang.Get(LocKeys.T0017), FirstSubEnum(subIfds, TagFlash, FlashNames, lang));
+            Add(shooting, lang.Get(LocKeys.T0018), FirstSubEnum(subIfds, TagWhiteBalanceMode, WhiteBalanceNames, lang) ?? FirstSubEnum(subIfds, TagLightSource, LightSourceNames, lang));
+            Add(shooting, lang.Get(LocKeys.T0019), meta.Focal);
+            Add(shooting, lang.Get(LocKeys.T0020), meta.Focal35);
             var maxAperture = FirstSubDouble(subIfds, TagMaxApertureValue);
             if (maxAperture.HasValue && maxAperture.Value > 0)
-                Add(shooting, L.Pick(lang, "最大光圈", "Max aperture"), "f/" + Num(maxAperture.Value));
+                Add(shooting, lang.Get(LocKeys.T0021), "f/" + Num(maxAperture.Value));
             var brightness = FirstSubDouble(subIfds, TagBrightnessValue);
             if (brightness.HasValue)
-                Add(shooting, L.Pick(lang, "亮度值 (APEX)", "Brightness (APEX)"), Num(brightness.Value));
+                Add(shooting, lang.Get(LocKeys.T0022), Num(brightness.Value));
             var shutterApex = FirstSubDouble(subIfds, TagShutterSpeedValue);
             if (shutterApex.HasValue)
-                Add(shooting, L.Pick(lang, "快门速度值 (APEX)", "Shutter speed (APEX)"), Num(shutterApex.Value));
+                Add(shooting, lang.Get(LocKeys.T0023), Num(shutterApex.Value));
             var apertureApex = FirstSubDouble(subIfds, TagApertureValue);
             if (apertureApex.HasValue)
-                Add(shooting, L.Pick(lang, "光圈值 (APEX)", "Aperture (APEX)"), Num(apertureApex.Value));
+                Add(shooting, lang.Get(LocKeys.T0024), Num(apertureApex.Value));
             var zoom = FirstSubDouble(subIfds, TagDigitalZoomRatio);
             if (zoom.HasValue && zoom.Value > 0 && Math.Abs(zoom.Value - 1.0) > 0.001)
-                Add(shooting, L.Pick(lang, "数字变焦", "Digital zoom"), Num(zoom.Value) + "×");
-            Add(shooting, L.Pick(lang, "场景拍摄类型", "Scene capture type"), FirstSubEnum(subIfds, TagSceneCaptureType, SceneCaptureTypeNames, lang));
-            Add(shooting, L.Pick(lang, "自定义处理", "Custom rendered"), FirstSubEnum(subIfds, TagCustomRendered, CustomRenderedNames, lang));
-            Add(shooting, L.Pick(lang, "对比度", "Contrast"), FirstSubEnum(subIfds, TagContrast, ToneNames, lang));
-            Add(shooting, L.Pick(lang, "饱和度", "Saturation"), FirstSubEnum(subIfds, TagSaturation, ToneNames, lang));
-            Add(shooting, L.Pick(lang, "锐度", "Sharpness"), FirstSubEnum(subIfds, TagSharpness, ToneNames, lang));
+                Add(shooting, lang.Get(LocKeys.T0025), Num(zoom.Value) + "×");
+            Add(shooting, lang.Get(LocKeys.T0026), FirstSubEnum(subIfds, TagSceneCaptureType, SceneCaptureTypeNames, lang));
+            Add(shooting, lang.Get(LocKeys.T0027), FirstSubEnum(subIfds, TagCustomRendered, CustomRenderedNames, lang));
+            Add(shooting, lang.Get(LocKeys.T0028), FirstSubEnum(subIfds, TagContrast, ToneNames, lang));
+            Add(shooting, lang.Get(LocKeys.T0029), FirstSubEnum(subIfds, TagSaturation, ToneNames, lang));
+            Add(shooting, lang.Get(LocKeys.T0030), FirstSubEnum(subIfds, TagSharpness, ToneNames, lang));
             AddSection(sections, shooting);
 
-            var gear = new InfoSection(L.Pick(lang, "器材", "Gear"));
-            Add(gear, L.Pick(lang, "相机", "Camera"), meta.CameraDisplay);
-            Add(gear, L.Pick(lang, "制造商", "Make"), makeRaw);
-            Add(gear, L.Pick(lang, "镜头", "Lens"), meta.LensDisplay);
-            Add(gear, L.Pick(lang, "镜头制造商", "Lens make"), meta.LensMake);
-            Add(gear, L.Pick(lang, "镜头规格", "Lens specification"), FirstLensSpecification(subIfds));
-            Add(gear, L.Pick(lang, "镜头序列号", "Lens serial number"), FirstSub(subIfds, TagLensSerialNumber));
-            Add(gear, L.Pick(lang, "机身序列号", "Body serial number"), FirstSub(subIfds, TagBodySerialNumber));
-            Add(gear, L.Pick(lang, "相机所有者", "Camera owner"), FirstSub(subIfds, TagCameraOwnerName));
+            var gear = new InfoSection(lang.Get(LocKeys.T0031));
+            Add(gear, lang.Get(LocKeys.T0032), meta.CameraDisplay);
+            Add(gear, lang.Get(LocKeys.T0033), makeRaw);
+            Add(gear, lang.Get(LocKeys.T0034), meta.LensDisplay);
+            Add(gear, lang.Get(LocKeys.T0035), meta.LensMake);
+            Add(gear, lang.Get(LocKeys.T0036), FirstLensSpecification(subIfds));
+            Add(gear, lang.Get(LocKeys.T0037), FirstSub(subIfds, TagLensSerialNumber));
+            Add(gear, lang.Get(LocKeys.T0038), FirstSub(subIfds, TagBodySerialNumber));
+            Add(gear, lang.Get(LocKeys.T0039), FirstSub(subIfds, TagCameraOwnerName));
             AddSection(sections, gear);
 
-            var image = new InfoSection(L.Pick(lang, "图像与文件", "Image & file"));
-            Add(image, L.Pick(lang, "图像尺寸", "Image size"), meta.DimensionsDisplay);
+            var image = new InfoSection(lang.Get(LocKeys.T0040));
+            Add(image, lang.Get(LocKeys.T0041), meta.DimensionsDisplay);
             if (meta.BitsPerSample.HasValue)
-                Add(image, L.Pick(lang, "位深", "Bit depth"), meta.BitsPerSample.Value + " bit");
-            Add(image, L.Pick(lang, "RAW 压缩格式", "RAW compression"), sonyRawType);
-            Add(image, L.Pick(lang, "色彩空间", "Color space"), FirstSubEnum(subIfds, TagColorSpace, ColorSpaceNames, lang) ?? meta.ColorSpace);
+                Add(image, lang.Get(LocKeys.T0042), meta.BitsPerSample.Value + " bit");
+            Add(image, lang.Get(LocKeys.T0043), sonyRawType);
+            Add(image, lang.Get(LocKeys.T0044), FirstSubEnum(subIfds, TagColorSpace, ColorSpaceNames, lang) ?? meta.ColorSpace);
             string iccDisplay = meta.IccProfile;
             if (string.IsNullOrEmpty(iccDisplay) && meta.ExifColorSpaceAdobeRgb)
-                iccDisplay = L.Pick(lang, "Adobe RGB（EXIF 标记）", "Adobe RGB (EXIF tag)");
-            Add(image, L.Pick(lang, "ICC 配置文件", "ICC profile"), iccDisplay);
+                iccDisplay = lang.Get(LocKeys.T0045);
+            Add(image, lang.Get(LocKeys.T0046), iccDisplay);
             if (meta.Orientation != 1)
-                Add(image, L.Pick(lang, "方向", "Orientation"), "EXIF Orientation " + meta.Orientation);
-            Add(image, L.Pick(lang, "软件 / 固件", "Software / firmware"), meta.Software);
-            Add(image, L.Pick(lang, "文件格式", "File format"), meta.FormatLabel);
-            Add(image, L.Pick(lang, "文件大小", "File size"), meta.FileSizeDisplay);
-            Add(image, L.Pick(lang, "EXIF 版本", "EXIF version"), FirstSub(subIfds, TagExifVersion));
+                Add(image, lang.Get(LocKeys.T0047), "EXIF Orientation " + meta.Orientation);
+            Add(image, lang.Get(LocKeys.T0048), meta.Software);
+            Add(image, lang.Get(LocKeys.T0049), meta.FormatLabel);
+            Add(image, lang.Get(LocKeys.T0050), meta.FileSizeDisplay);
+            Add(image, lang.Get(LocKeys.T0051), FirstSub(subIfds, TagExifVersion));
             AddSection(sections, image);
 
-            var time = new InfoSection(L.Pick(lang, "时间", "Time"));
-            Add(time, L.Pick(lang, "拍摄时间", "Date taken"), dateOriginal);
+            var time = new InfoSection(lang.Get(LocKeys.T0052));
+            Add(time, lang.Get(LocKeys.T0053), dateOriginal);
             if (dateDigitized != null && dateDigitized != dateOriginal)
-                Add(time, L.Pick(lang, "数字化时间", "Date digitized"), dateDigitized);
+                Add(time, lang.Get(LocKeys.T0054), dateDigitized);
             if (dateModified != null && dateModified != dateOriginal)
-                Add(time, L.Pick(lang, "文件修改时间", "Date modified"), dateModified);
-            Add(time, L.Pick(lang, "时区", "Time zone"), tz);
+                Add(time, lang.Get(LocKeys.T0055), dateModified);
+            Add(time, lang.Get(LocKeys.T0056), tz);
             AddSection(sections, time);
 
             if (meta.HasGps)
             {
-                var location = new InfoSection(L.Pick(lang, "位置", "Location"));
-                Add(location, L.Pick(lang, "国家", "Country"), meta.Country);
-                Add(location, L.Pick(lang, "省/州", "Region"), meta.Region);
-                Add(location, L.Pick(lang, "城市", "City"), meta.City);
-                Add(location, L.Pick(lang, "区 / 街道", "Suburb"), meta.Suburb);
+                var location = new InfoSection(lang.Get(LocKeys.T0057));
+                Add(location, lang.Get(LocKeys.T0058), meta.Country);
+                Add(location, lang.Get(LocKeys.T0059), meta.Region);
+                Add(location, lang.Get(LocKeys.T0060), meta.City);
+                Add(location, lang.Get(LocKeys.T0061), meta.Suburb);
                 if (meta.Latitude.HasValue && meta.Longitude.HasValue)
                 {
-                    Add(location, L.Pick(lang, "纬度", "Latitude"), FormatCoordinate(meta.Latitude.Value, true));
-                    Add(location, L.Pick(lang, "经度", "Longitude"), FormatCoordinate(meta.Longitude.Value, false));
+                    Add(location, lang.Get(LocKeys.T0062), FormatCoordinate(meta.Latitude.Value, true));
+                    Add(location, lang.Get(LocKeys.T0063), FormatCoordinate(meta.Longitude.Value, false));
                 }
                 if (meta.Altitude.HasValue)
-                    Add(location, L.Pick(lang, "海拔", "Altitude"), Num(meta.Altitude.Value) + " m");
+                    Add(location, lang.Get(LocKeys.T0064), Num(meta.Altitude.Value) + " m");
                 AddSection(sections, location);
             }
 
-            var credits = new InfoSection(L.Pick(lang, "作者与版权", "Author & copyright"));
-            Add(credits, L.Pick(lang, "作者", "Artist"), Str(ifd0, TagArtist));
-            Add(credits, L.Pick(lang, "版权", "Copyright"), CleanText(Str(ifd0, TagCopyright)));
-            Add(credits, L.Pick(lang, "图像描述", "Image description"), CleanText(Str(ifd0, TagImageDescription)));
-            Add(credits, L.Pick(lang, "用户注释", "User comment"), CleanUserComment(FirstSub(subIfds, 0x9286)));
+            var credits = new InfoSection(lang.Get(LocKeys.T0065));
+            Add(credits, lang.Get(LocKeys.T0066), Str(ifd0, TagArtist));
+            Add(credits, lang.Get(LocKeys.T0067), CleanText(Str(ifd0, TagCopyright)));
+            Add(credits, lang.Get(LocKeys.T0068), CleanText(Str(ifd0, TagImageDescription)));
+            Add(credits, lang.Get(LocKeys.T0069), CleanUserComment(FirstSub(subIfds, 0x9286)));
             AddSection(sections, credits);
 
             meta.Sections = sections;
@@ -630,16 +630,16 @@ namespace PhotoExifPreview.Core
             return null;
         }
 
-        private static string FirstSubEnum(List<MDirectory> dirs, int tag, Dictionary<int, string[]> names, UiLanguage lang)
+        private static string FirstSubEnum(List<MDirectory> dirs, int tag, Dictionary<int, string> names, UiLanguage lang)
         {
             foreach (var dir in dirs)
             {
                 var value = Int(dir, tag);
                 if (value.HasValue)
                 {
-                    string[] localized;
-                    if (names.TryGetValue(value.Value, out localized))
-                        return L.Pick(lang, localized[0], localized[1]);
+                    string key;
+                    if (names.TryGetValue(value.Value, out key))
+                        return lang.Get(key);
                     var description = Str(dir, tag);
                     if (description != null)
                         return description;
@@ -709,115 +709,115 @@ namespace PhotoExifPreview.Core
 
         // Each entry is { Chinese, English }.
 
-        private static readonly Dictionary<int, string[]> ExposureProgramNames = new Dictionary<int, string[]>
+        private static readonly Dictionary<int, string> ExposureProgramNames = new Dictionary<int, string>
         {
-            { 0, new[] { "未定义", "Not defined" } },
-            { 1, new[] { "手动 (M)", "Manual (M)" } },
-            { 2, new[] { "程序自动 (P)", "Normal program (P)" } },
-            { 3, new[] { "光圈优先 (A)", "Aperture priority (A)" } },
-            { 4, new[] { "快门优先 (S)", "Shutter priority (S)" } },
-            { 5, new[] { "创意程序", "Creative program" } },
-            { 6, new[] { "运动模式", "Action program" } },
-            { 7, new[] { "人像模式", "Portrait mode" } },
-            { 8, new[] { "风景模式", "Landscape mode" } },
-            { 9, new[] { "B 门", "Bulb" } },
+            { 0, LocKeys.T0170 },
+            { 1, LocKeys.T0171 },
+            { 2, LocKeys.T0172 },
+            { 3, LocKeys.T0173 },
+            { 4, LocKeys.T0174 },
+            { 5, LocKeys.T0175 },
+            { 6, LocKeys.T0176 },
+            { 7, LocKeys.T0177 },
+            { 8, LocKeys.T0178 },
+            { 9, LocKeys.T0179 },
         };
 
-        private static readonly Dictionary<int, string[]> ExposureModeNames = new Dictionary<int, string[]>
+        private static readonly Dictionary<int, string> ExposureModeNames = new Dictionary<int, string>
         {
-            { 0, new[] { "自动曝光", "Auto exposure" } },
-            { 1, new[] { "手动曝光", "Manual exposure" } },
-            { 2, new[] { "自动包围曝光", "Auto bracket" } },
+            { 0, LocKeys.T0180 },
+            { 1, LocKeys.T0181 },
+            { 2, LocKeys.T0182 },
         };
 
-        private static readonly Dictionary<int, string[]> MeteringModeNames = new Dictionary<int, string[]>
+        private static readonly Dictionary<int, string> MeteringModeNames = new Dictionary<int, string>
         {
-            { 0, new[] { "未知", "Unknown" } },
-            { 1, new[] { "平均测光", "Average" } },
-            { 2, new[] { "中央重点平均测光", "Center-weighted average" } },
-            { 3, new[] { "点测光", "Spot" } },
-            { 4, new[] { "多点测光", "Multi spot" } },
-            { 5, new[] { "多重测光（评价测光）", "Multi-segment / evaluative" } },
-            { 6, new[] { "局部测光", "Partial" } },
-            { 255, new[] { "其他", "Other" } },
+            { 0, LocKeys.T0183 },
+            { 1, LocKeys.T0184 },
+            { 2, LocKeys.T0185 },
+            { 3, LocKeys.T0186 },
+            { 4, LocKeys.T0187 },
+            { 5, LocKeys.T0188 },
+            { 6, LocKeys.T0189 },
+            { 255, LocKeys.T0190 },
         };
 
-        private static readonly Dictionary<int, string[]> FlashNames = new Dictionary<int, string[]>
+        private static readonly Dictionary<int, string> FlashNames = new Dictionary<int, string>
         {
-            { 0, new[] { "未闪光", "Flash did not fire" } },
-            { 1, new[] { "已闪光", "Flash fired" } },
-            { 5, new[] { "已闪光，未检测到回光", "Fired, return light not detected" } },
-            { 7, new[] { "已闪光，检测到回光", "Fired, return light detected" } },
-            { 8, new[] { "强制闪光（未闪光）", "On, did not fire" } },
-            { 9, new[] { "强制闪光", "On, fired" } },
-            { 13, new[] { "强制闪光，未检测到回光", "On, fired, return light not detected" } },
-            { 15, new[] { "强制闪光，检测到回光", "On, fired, return light detected" } },
-            { 16, new[] { "关闭（未闪光）", "Off, did not fire" } },
-            { 20, new[] { "关闭（未闪光）", "Off, did not fire" } },
-            { 24, new[] { "自动（未闪光）", "Auto, did not fire" } },
-            { 25, new[] { "自动闪光", "Auto, fired" } },
-            { 29, new[] { "自动闪光，未检测到回光", "Auto, fired, return light not detected" } },
-            { 31, new[] { "自动闪光，检测到回光", "Auto, fired, return light detected" } },
-            { 32, new[] { "无闪光功能", "No flash function" } },
+            { 0, LocKeys.T0191 },
+            { 1, LocKeys.T0192 },
+            { 5, LocKeys.T0193 },
+            { 7, LocKeys.T0194 },
+            { 8, LocKeys.T0195 },
+            { 9, LocKeys.T0196 },
+            { 13, LocKeys.T0197 },
+            { 15, LocKeys.T0198 },
+            { 16, LocKeys.T0199 },
+            { 20, LocKeys.T0199 },
+            { 24, LocKeys.T0200 },
+            { 25, LocKeys.T0201 },
+            { 29, LocKeys.T0202 },
+            { 31, LocKeys.T0203 },
+            { 32, LocKeys.T0204 },
         };
 
-        private static readonly Dictionary<int, string[]> WhiteBalanceNames = new Dictionary<int, string[]>
+        private static readonly Dictionary<int, string> WhiteBalanceNames = new Dictionary<int, string>
         {
-            { 0, new[] { "自动白平衡", "Auto white balance" } },
-            { 1, new[] { "手动白平衡", "Manual white balance" } },
+            { 0, LocKeys.T0205 },
+            { 1, LocKeys.T0206 },
         };
 
-        private static readonly Dictionary<int, string[]> LightSourceNames = new Dictionary<int, string[]>
+        private static readonly Dictionary<int, string> LightSourceNames = new Dictionary<int, string>
         {
-            { 0, new[] { "未知", "Unknown" } },
-            { 1, new[] { "日光", "Daylight" } },
-            { 2, new[] { "荧光灯", "Fluorescent" } },
-            { 3, new[] { "钨丝灯", "Tungsten (incandescent)" } },
-            { 4, new[] { "闪光灯", "Flash" } },
-            { 9, new[] { "晴天", "Fine weather" } },
-            { 10, new[] { "阴天", "Cloudy" } },
-            { 11, new[] { "阴影", "Shade" } },
-            { 12, new[] { "日光色荧光灯", "Daylight fluorescent" } },
-            { 13, new[] { "日白荧光灯", "Day white fluorescent" } },
-            { 14, new[] { "冷白荧光灯", "Cool white fluorescent" } },
-            { 15, new[] { "白荧光灯", "White fluorescent" } },
-            { 17, new[] { "标准光 A", "Standard light A" } },
-            { 18, new[] { "标准光 B", "Standard light B" } },
-            { 19, new[] { "标准光 C", "Standard light C" } },
-            { 20, new[] { "D55", "D55" } },
-            { 21, new[] { "D65", "D65" } },
-            { 22, new[] { "D75", "D75" } },
-            { 23, new[] { "D50", "D50" } },
-            { 24, new[] { "ISO 影棚钨丝灯", "ISO studio tungsten" } },
-            { 255, new[] { "其他", "Other" } },
+            { 0, LocKeys.T0183 },
+            { 1, LocKeys.T0207 },
+            { 2, LocKeys.T0208 },
+            { 3, LocKeys.T0209 },
+            { 4, LocKeys.T0017 },
+            { 9, LocKeys.T0210 },
+            { 10, LocKeys.T0211 },
+            { 11, LocKeys.T0212 },
+            { 12, LocKeys.T0213 },
+            { 13, LocKeys.T0214 },
+            { 14, LocKeys.T0215 },
+            { 15, LocKeys.T0216 },
+            { 17, LocKeys.T0217 },
+            { 18, LocKeys.T0218 },
+            { 19, LocKeys.T0219 },
+            { 20, LocKeys.T0220 },
+            { 21, LocKeys.T0221 },
+            { 22, LocKeys.T0222 },
+            { 23, LocKeys.T0223 },
+            { 24, LocKeys.T0224 },
+            { 255, LocKeys.T0190 },
         };
 
-        private static readonly Dictionary<int, string[]> SceneCaptureTypeNames = new Dictionary<int, string[]>
+        private static readonly Dictionary<int, string> SceneCaptureTypeNames = new Dictionary<int, string>
         {
-            { 0, new[] { "标准", "Standard" } },
-            { 1, new[] { "风景", "Landscape" } },
-            { 2, new[] { "人像", "Portrait" } },
-            { 3, new[] { "夜景", "Night scene" } },
+            { 0, LocKeys.T0225 },
+            { 1, LocKeys.T0226 },
+            { 2, LocKeys.T0227 },
+            { 3, LocKeys.T0228 },
         };
 
-        private static readonly Dictionary<int, string[]> CustomRenderedNames = new Dictionary<int, string[]>
+        private static readonly Dictionary<int, string> CustomRenderedNames = new Dictionary<int, string>
         {
-            { 0, new[] { "正常处理", "Normal process" } },
-            { 1, new[] { "自定义处理", "Custom process" } },
+            { 0, LocKeys.T0229 },
+            { 1, LocKeys.T0230 },
         };
 
-        private static readonly Dictionary<int, string[]> ToneNames = new Dictionary<int, string[]>
+        private static readonly Dictionary<int, string> ToneNames = new Dictionary<int, string>
         {
-            { 0, new[] { "标准", "Normal" } },
-            { 1, new[] { "低 / 柔和", "Low / soft" } },
-            { 2, new[] { "高 / 强烈", "High / hard" } },
+            { 0, LocKeys.T0231 },
+            { 1, LocKeys.T0232 },
+            { 2, LocKeys.T0233 },
         };
 
-        private static readonly Dictionary<int, string[]> ColorSpaceNames = new Dictionary<int, string[]>
+        private static readonly Dictionary<int, string> ColorSpaceNames = new Dictionary<int, string>
         {
-            { 1, new[] { "sRGB", "sRGB" } },
-            { 2, new[] { "Adobe RGB", "Adobe RGB" } },
-            { 65535, new[] { "未校准", "Uncalibrated" } },
+            { 1, LocKeys.T0234 },
+            { 2, LocKeys.T0235 },
+            { 65535, LocKeys.T0236 },
         };
 
         private static string FirstSonyString(IReadOnlyList<MDirectory> dirs, string tagName, bool skipNumeric)

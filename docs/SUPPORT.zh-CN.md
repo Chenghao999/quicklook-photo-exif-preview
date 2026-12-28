@@ -22,7 +22,7 @@
 | 运行时 | .NET Framework 4.6.2+ | Windows 10/11 自带 4.8 |
 | VC++ 运行库 | 建议安装 Microsoft Visual C++ 2015–2022 x64 | 仅 LibRaw / libheif 原生 DLL 需要 |
 | 安装包 | `.qlplugin`（含 `QuickLook.Plugin.Metadata.config` 的 zip），约 3.8 MB | 双击安装，或解压 `.zip` 手动安装 |
-| 界面语言 | 简体中文、繁體中文、English | 跟随 Windows 显示语言自动选择（`zh-CN` / `zh-SG` / `zh-Hans*` → 简体中文，`zh-TW` / `zh-HK` / `zh-MO` / `zh-Hant*` → 繁體中文，其余 → English；宿主线程语言不是中文时回退检查 `InstalledUICulture` 与 Win32 `GetUserDefaultUILanguage()`）。繁体中文由简体文案经 `ChineseTraditional.cs` 的短语 + 字符映射转换。与 QuickLook 29 种语言 `Translations.config` 的对齐见修改计划 |
+| UI languages | 29 language blocks in the shipped `Translations.config` (same set as QuickLook); English / 简体中文 / 繁體中文 translated, other 26 blocks hold English placeholders for now; read via QuickLook.Common `TranslationHelper` with the plugin's own file path; fallback exact → parent → en → key; Chinese Windows fallback via `InstalledUICulture` / `GetUserDefaultUILanguage()` |
 
 ## 3. 相机 RAW 格式
 
@@ -108,7 +108,7 @@ RAW 的预览分层管线（所有 RAW 都按这个顺序尝试）：
 | 预览分辨率 | 显示解码上限为 3840 px 长边（仅预览；不影响 EXIF 读取） |
 | 缺少 VC++ 2015–2022 x64 运行库 | LibRaw / libheif / libde265 路径失败并在面板提示；内嵌 JPEG 路径仍可用 |
 | 反向地理编码的国界精度 | 25 km 内按最近居民点 / 人口规则判断国家与省州，不是真实国界：飞地和小国（梵蒂冈、圣马力诺、摩纳哥）以及边境地区可能归错（例如梵蒂冈城点会把部分罗马照片识别为 Vatican）；详见路线图中的说明与 Immich 上游 issue #34509 |
-| 界面语言 | 简体中文、繁體中文与 English（跟随 Windows 显示语言）；QuickLook 其余界面语言暂时回退 English，等待 `Translations.config` 对齐计划 |
+| 界面语言 | 随包 `Translations.config` 的 29 个语言块（English / 简体中文 / 繁體中文已翻译，其余 26 种暂为英文占位）；经 QuickLook.Common `TranslationHelper` 显式路径读取；回退 精确 → 父语言 → en → 键名 |
 | 导出 / 图片编辑 | 不在范围内——只做预览；唯一会写入的是星级评分，保存到照片旁的 `.xmp` 附件 |
 
 ## 8. 性能与多核调度

@@ -2,7 +2,6 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
-using L = PhotoExifPreview.Core.Localized;
 
 namespace PhotoExifPreview.Core
 {
@@ -144,9 +143,10 @@ namespace PhotoExifPreview.Core
             return result;
         }
 
-        public static PreviewResult Build(string path, UiLanguage language = UiLanguage.Chinese,
+        public static PreviewResult Build(string path, UiLanguage language = null,
             CancellationToken cancellationToken = default(CancellationToken))
         {
+            language = language ?? UiLanguage.Chinese;
             var watch = Stopwatch.StartNew();
             var kind = PhotoFormats.GetKind(path);
             cancellationToken.ThrowIfCancellationRequested();
@@ -223,12 +223,12 @@ namespace PhotoExifPreview.Core
                     (long)embedded.Width * embedded.Height < 0.5 * metadata.Width * metadata.Height;
 
                 result.Source = PreviewSourceKind.EmbeddedJpeg;
-                result.SourceLabel = L.Pick(lang, "相机内嵌 JPEG", "Camera embedded JPEG");
+                result.SourceLabel = lang.Get(LocKeys.T0091);
                 result.SourceDetail = string.Format("{0} · {1} × {2}{3}",
                     DescribeOrigin(embedded.Origin), embedded.Width, embedded.Height,
                     smallComparedToFull
-                        ? L.Pick(lang, " · 预览尺寸", " · preview size")
-                        : L.Pick(lang, " · 全尺寸", " · full size"));
+                        ? lang.Get(LocKeys.T0092)
+                        : lang.Get(LocKeys.T0093));
                 result.JpegBytes = embedded.Data;
                 result.PixelWidth = embedded.Width;
                 result.PixelHeight = embedded.Height;
@@ -256,14 +256,12 @@ namespace PhotoExifPreview.Core
                 if (linear != null)
                 {
                     result.Source = PreviewSourceKind.LinearDng;
-                    result.SourceLabel = L.Pick(lang, "16-bit 线性 DNG", "16-bit linear DNG");
+                    result.SourceLabel = lang.Get(LocKeys.T0094);
                     var detail = string.Format("{0} × {1} · 16-bit RGB → sRGB", linear.SourceWidth, linear.SourceHeight);
                     if (linear.ConvertedPrimaries)
-                        detail += L.Pick(lang, " · 按 ColorMatrix1 转换到 sRGB", " · ColorMatrix1 → sRGB");
+                        detail += lang.Get(LocKeys.T0095);
                     if (linear.Downscaled)
-                        detail += L.Pick(lang,
-                            string.Format(" · 预览 {0} × {1}", linear.Width, linear.Height),
-                            string.Format(" · preview {0} × {1}", linear.Width, linear.Height));
+                        detail += string.Format(lang.Get(LocKeys.T0246), linear.Width, linear.Height);
                     result.SourceDetail = detail;
                     result.RgbPixels = linear.RgbPixels;
                     result.PixelWidth = linear.Width;
@@ -288,12 +286,12 @@ namespace PhotoExifPreview.Core
                     bool smallComparedToFull = metadata != null && metadata.HasDimensions &&
                         (long)hevc.Width * hevc.Height < 0.5 * metadata.Width * metadata.Height;
                     result.Source = PreviewSourceKind.Cr3Hevc;
-                    result.SourceLabel = L.Pick(lang, "CR3 HEVC 预览", "CR3 HEVC preview");
+                    result.SourceLabel = lang.Get(LocKeys.T0096);
                     result.SourceDetail = string.Format("{0} × {1} · {2} · {3}{4}",
                         hevc.Width, hevc.Height,
                         hevc.HdrPq ? "HDR PQ → SDR" : "SDR",
-                        L.Pick(lang, "libde265 解码", "libde265 decode"),
-                        smallComparedToFull ? L.Pick(lang, " · 预览尺寸", " · preview size") : string.Empty);
+                        lang.Get(LocKeys.T0097),
+                        smallComparedToFull ? lang.Get(LocKeys.T0092) : string.Empty);
                     result.RgbPixels = hevc.RgbPixels;
                     result.PixelWidth = hevc.Width;
                     result.PixelHeight = hevc.Height;
@@ -380,7 +378,7 @@ namespace PhotoExifPreview.Core
             result.Warning = BuildRawErrorMessage(librawThumbError, librawSensorError, extraRawError, lang);
             result.IsOriginalFile = true;
             result.Source = PreviewSourceKind.OriginalFile;
-            result.SourceLabel = L.Pick(lang, "系统 WIC / RAW 扩展（回退）", "System WIC / RAW extension (fallback)");
+            result.SourceLabel = lang.Get(LocKeys.T0098);
             result.SourceDetail = metadata != null && metadata.FormatLabel != null ? metadata.FormatLabel : "RAW";
             result.Orientation = 1;
             result.ApplyOrientation = false;
@@ -393,7 +391,7 @@ namespace PhotoExifPreview.Core
             if (decoded != null)
             {
                 result.Source = PreviewSourceKind.HeifDecoded;
-                result.SourceLabel = L.Pick(lang, "libheif 解码", "libheif decode");
+                result.SourceLabel = lang.Get(LocKeys.T0099);
                 result.SourceDetail = string.Format("{0} × {1} · HEVC/AV1", decoded.Width, decoded.Height);
                 // libheif decodes HEVC to RGB in the image's own primaries (iPhones store
                 // Display P3 in the ICC profile). Convert to sRGB here so the UI can show the
@@ -428,7 +426,7 @@ namespace PhotoExifPreview.Core
             result.Warning = heifError;
             result.IsOriginalFile = true;
             result.Source = PreviewSourceKind.OriginalFile;
-            result.SourceLabel = L.Pick(lang, "系统 WIC 解码", "System WIC decode");
+            result.SourceLabel = lang.Get(LocKeys.T0100);
             result.SourceDetail = metadata != null && metadata.FormatLabel != null ? metadata.FormatLabel : "HEIF";
             result.Orientation = 1;
             result.ApplyOrientation = false;
@@ -438,8 +436,8 @@ namespace PhotoExifPreview.Core
         {
             result.IsOriginalFile = true;
             result.Source = PreviewSourceKind.OriginalFile;
-            result.SourceLabel = L.Pick(lang, "原始文件解码", "Original file");
-            result.SourceDetail = metadata != null && metadata.FormatLabel != null ? metadata.FormatLabel : L.Pick(lang, "图像", "Image");
+            result.SourceLabel = lang.Get(LocKeys.T0101);
+            result.SourceDetail = metadata != null && metadata.FormatLabel != null ? metadata.FormatLabel : lang.Get(LocKeys.T0102);
             result.ApplyOrientation = result.Orientation > 1 && result.Orientation <= 8;
             if (metadata != null)
             {
@@ -548,19 +546,17 @@ namespace PhotoExifPreview.Core
 
         private static string BuildRawErrorMessage(string librawThumbError, string librawSensorError, string extraError, UiLanguage lang)
         {
-            var message = L.Pick(lang,
-                "无法解码此 RAW 文件：未找到可用的内嵌 JPEG 预览",
-                "Cannot decode this RAW file: no usable embedded JPEG preview was found");
+            var message = lang.Get(LocKeys.T0103);
             bool hasLibraw = false;
             if (IsRealLibRawError(librawThumbError))
             {
                 hasLibraw = true;
-                message += L.Pick(lang, "；", "; ") + librawThumbError;
+                message += lang.Get(LocKeys.T0104) + librawThumbError;
             }
             if (IsRealLibRawError(librawSensorError) && !hasLibraw)
-                message += L.Pick(lang, "；", "; ") + librawSensorError;
+                message += lang.Get(LocKeys.T0104) + librawSensorError;
             if (IsRealLibRawError(extraError))
-                message += L.Pick(lang, "；", "; ") + extraError;
+                message += lang.Get(LocKeys.T0104) + extraError;
             return message;
         }
 

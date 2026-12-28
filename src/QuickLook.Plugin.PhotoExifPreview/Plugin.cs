@@ -30,7 +30,8 @@ namespace QuickLook.Plugin.PhotoExifPreview
 
         public void Init()
         {
-            // Nothing to prepare: native libraries are loaded lazily on first use.
+            // Core's static language defaults (e.g. UiLanguage.English) read the same file the plugin uses.
+            TranslationLoader.ConfigPath = UiText.ConfigPath;
         }
 
         public bool CanHandle(string path)

@@ -53,17 +53,18 @@ public class UiLanguageTests
     // ---- signal 2: InstalledUICulture -----------------------------------------------------
 
     [Theory]
-    [InlineData("zh-CN", UiLanguage.Chinese)]
-    [InlineData("zh-SG", UiLanguage.Chinese)]
-    [InlineData("zh-TW", UiLanguage.ChineseTraditional)]
-    [InlineData("zh-HK", UiLanguage.ChineseTraditional)]
-    [InlineData("zh-Hant-TW", UiLanguage.ChineseTraditional)]
-    public void InstalledUICultureChinese_OverridesEnglishCurrentUICulture(string installed, UiLanguage expected)
+    [InlineData("zh-CN", "zh-CN")]
+    [InlineData("zh-SG", "zh-CN")]
+    [InlineData("zh-TW", "zh-TW")]
+    [InlineData("zh-HK", "zh-TW")]
+    [InlineData("zh-Hant-TW", "zh-TW")]
+    public void InstalledUICultureChinese_OverridesEnglishCurrentUICulture(string installed, string expected)
     {
+        UiLanguage want = expected == "zh-TW" ? UiLanguage.ChineseTraditional : UiLanguage.Chinese;
         // Chinese Windows installed as Chinese, but the thread reports en-US (the reported bug).
-        Assert.Equal(expected, UiLanguageDetector.Detect("en-US", installed, 0x0409));
-        Assert.Equal(expected, UiLanguageDetector.Detect(null, installed, null));
-        Assert.Equal(expected, UiLanguageDetector.Detect("", installed, null));
+        Assert.Equal(want, UiLanguageDetector.Detect("en-US", installed, 0x0409));
+        Assert.Equal(want, UiLanguageDetector.Detect(null, installed, null));
+        Assert.Equal(want, UiLanguageDetector.Detect("", installed, null));
     }
 
     [Fact]
@@ -78,16 +79,17 @@ public class UiLanguageTests
     // ---- signal 3: Win32 GetUserDefaultUILanguage LANGID ----------------------------------
 
     [Theory]
-    [InlineData(0x0804, UiLanguage.Chinese)]               // zh-CN
-    [InlineData(0x1004, UiLanguage.Chinese)]               // zh-SG
-    [InlineData(0x0404, UiLanguage.ChineseTraditional)]    // zh-TW
-    [InlineData(0x0C04, UiLanguage.ChineseTraditional)]    // zh-HK
-    [InlineData(0x1404, UiLanguage.ChineseTraditional)]    // zh-MO
-    public void ChineseUserDefaultUILanguageId_OverridesEnglishCultures(int langId, UiLanguage expected)
+    [InlineData(0x0804, "zh-CN")]               // zh-CN
+    [InlineData(0x1004, "zh-CN")]               // zh-SG
+    [InlineData(0x0404, "zh-TW")]    // zh-TW
+    [InlineData(0x0C04, "zh-TW")]    // zh-HK
+    [InlineData(0x1404, "zh-TW")]    // zh-MO
+    public void ChineseUserDefaultUILanguageId_OverridesEnglishCultures(int langId, string expected)
     {
-        Assert.Equal(expected, UiLanguageDetector.Detect("en-US", "en-US", langId));
-        Assert.Equal(expected, UiLanguageDetector.Detect(null, null, langId));
-        Assert.Equal(expected, UiLanguageDetector.Detect("", "", langId));
+        UiLanguage want = expected == "zh-TW" ? UiLanguage.ChineseTraditional : UiLanguage.Chinese;
+        Assert.Equal(want, UiLanguageDetector.Detect("en-US", "en-US", langId));
+        Assert.Equal(want, UiLanguageDetector.Detect(null, null, langId));
+        Assert.Equal(want, UiLanguageDetector.Detect("", "", langId));
     }
 
     [Theory]

@@ -73,6 +73,8 @@
 
 ## P1 — 多语言支持与 QuickLook 自身的多语言机制对齐
 
+> ✅ **2026-12-29 已实现（v1.9.0）**：插件随包 29 个语言块的 `Translations.config`，经 `QuickLook.Common.Helpers.TranslationHelper` 显式路径读取；Core 不再内嵌 UI 文本，全部改为 `LocKeys` + 注入的 `UiLanguage.Get(key)`；`TranslationsConfigTests` 校验 29 个语言块与全部键非空、未知语言回退 en、父语言解析；zh-CN / zh-TW / en 为正式翻译，其余 26 种暂以英文占位等待社区补译。CLI 支持任意 locale（`--lang ja` 等）。
+
 **现状（v1.2.0 + 下一个版本）**：插件用 `UiLanguageDetector` 检测语言（`CurrentUICulture` → `InstalledUICulture` → Win32 `GetUserDefaultUILanguage()`），用 `Localized.Pick(language, zh, en)` 在两套硬编码字符串间切换：`简体中文`（源文案）、`繁體中文`（由 `ChineseTraditional.cs` 转换）与 `English`；标签与 EXIF 枚举文本分散在 `ExifReader.cs`、`PreviewPipeline.cs`、`LibRawDecoder.cs`、`HeifDecoder.cs`、`Cr3HevcPreview.cs`、`PhotoPreviewPanel.cs`、`UiText.cs`。
 
 **目标：沿用 QuickLook 自身的本地化机制：**

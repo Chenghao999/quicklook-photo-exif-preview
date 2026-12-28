@@ -78,10 +78,10 @@ public class ChineseTraditionalTests
     }
 
     [Fact]
-    public void LocalizedPickSelectsVariant()
+    public void UiLanguageGetSelectsVariantFromTranslationsConfig()
     {
-        Assert.Equal("快门速度", Localized.Pick(UiLanguage.Chinese, "快门速度", "Shutter speed"));
-        Assert.Equal("快門速度", Localized.Pick(UiLanguage.ChineseTraditional, "快门速度", "Shutter speed"));
-        Assert.Equal("Shutter speed", Localized.Pick(UiLanguage.English, "快门速度", "Shutter speed"));
+        Assert.Equal("快门速度", UiLanguage.Chinese.Get(LocKeys.T0011));
+        Assert.Equal("快門速度", UiLanguage.ChineseTraditional.Get(LocKeys.T0011));
+        Assert.Equal("Shutter speed", UiLanguage.English.Get(LocKeys.T0011));
     }
 }
