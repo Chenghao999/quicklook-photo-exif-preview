@@ -249,7 +249,7 @@ monopolise the CPU.
   lines; disk cache format version bumped to 7 (old entries rebuilt). 14 new tests (289 total); a real iPhone HEIC
   is detected as Display P3 (`Display P3 → sRGB`), A7 V ARW/JPG (sRGB) are left untouched. Actual colours on Windows
   for iPhone HEIC and Adobe RGB camera JPEGs still need confirmation.
-- ⬜ Additional metadata: numeric Sony `LensID` → lens-name table, IPTC, GPS destination/direction fields.
+- ✅ **More metadata (implemented 2026-12-29, v1.11.0)**: `SonyLensIds` (ExifTool Sony/Minolta LensType table, 241 entries) maps the numeric Sony MakerNote Lens ID (0xB027, excluding 65535) to a lens name, used when EXIF `LensModel` is missing, and shows a `Lens ID (Sony)` row in Gear; new **IPTC** section (Title, Headline, Caption, Keywords, By-line, By-line title, Credit, Source, Copyright notice, Date created, Country, Province/State, City) from the IPTC directory (JPEG APP13 etc.); Location adds GPS image direction (`GPSImgDirection`), destination latitude/longitude/bearing/distance, track (`GPSTrack`) and speed (`GPSSpeed`), with true/magnetic north labels and km/h / mph / kn units. 22 new translation keys (273 keys × 29 languages), 4 new tests (311 total).
 - ✅ **Star rating from XMP**: `xmp:Rating` (0–5) is read from a Lightroom-style sidecar `.xmp` next to the photo
   (`IMG_0001.xmp` for `IMG_0001.CR3`, or `IMG_0001.CR3.xmp`; the sidecar wins and is used even when the photo
   itself cannot be parsed) or, when no sidecar rating exists, from XMP embedded in the file (JPEG APP1 XMP, DNG /

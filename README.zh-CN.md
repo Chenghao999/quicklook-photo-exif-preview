@@ -42,11 +42,14 @@
 - **图像与文件**：图像尺寸、位深、RAW 压缩格式、色彩空间与 ICC 配置文件、方向、固件版本、文件格式与大小；
 - **时间、位置与署名**：拍摄 / 数字化 / 修改时间与时区；有 GPS 时显示经纬度与海拔，并根据坐标离线解析出**地名**（国家 / 省州 / 城市 / 区或街区）——默认英文；中文界面下**国家与省/州一级行政区显示中文**，中国大陆与港澳台显示中文地名（港澳台按大陆官方命名），其他国家的城市与区 / 街道保留英文（原因见[地名的汉化范围与理由](#地名的汉化范围与理由)）；作者、版权、图像描述与用户注释；
 - **星级评分**：来自 XMP 的 `xmp:Rating`（Lightroom 风格的 `.xmp` 附件或文件内嵌 XMP），显示在面板和照片左上角，可按 `Ctrl` + `0`–`5` 或点击星星修改，改动保存到 `.xmp` 附件；
+- **更多元数据**：Sony 数字 Lens ID → 镜头名映射（缺少 `LensModel` 时使用，并在「器材」中显示 Lens ID）；**IPTC** 分组（标题、提要、说明、关键词、作者 / 署名、作者头衔、鸣谢、来源机构、版权声明、创作日期、国家 / 省州 / 城市）；GPS 拍摄方向、目标纬度 / 经度 / 方位 / 距离、轨迹方向与速度（标注真北 / 磁北与 km/h、mph、kn 单位）；
 - **全部 EXIF 标签**：可展开查看文件里的每一个标签。
 
 Sony ARW 和其他品牌的 RAW 走同一套预览管线（见[支持的格式](#支持的格式)）。这个插件首先是为我自己做的，也希望它能帮到有同样需求的人——就在 QuickLook 里快速预览、顺手把拍摄信息看全。
 
 **非常欢迎一起来完善它！** 如果你也有同样的需求，欢迎提供更多图片样本（其他机型、其他品牌的 RAW / HEIC / JPEG 都可以），协助扩展更多格式，提出更好的建议，或者直接参与进来，一起把它做得更好——参与前请先阅读[参与贡献指南](CONTRIBUTING.zh-CN.md)，欢迎更多摄影爱好者加入！
+
+> ⭐ **如果这个插件对你有帮助，欢迎给项目点个 Star，让更多用 QuickLook 看 RAW 的人看到它。** 也欢迎提供**测试样片**（其他机型 / 品牌 RAW、HEIC、JPEG）与**反馈**（Bug、功能建议、翻译修正、新机型支持）——样片和反馈能让支持列表更准确，也能帮助更多人。
 
 ## 功能特性
 
@@ -165,7 +168,7 @@ RAW 扩展名集合与管线参考 [lumen-raw](https://github.com/hety0211/lumen
 
 - 选中照片按 **空格**：左侧显示照片，右侧显示 EXIF 信息。
 - 面板顶部：文件名、格式、大小；快门 / 光圈 / ISO / 焦距 / 曝光补偿参数卡片；相机与镜头。
-- 中段分组：**拍摄参数**（曝光程序/模式、测光、闪光灯、白平衡、最大光圈、亮度值、对比度/饱和度/锐度等）、**器材**（机身与镜头序列号、镜头规格等）、**图像与文件**（有效像素尺寸、位深、RAW 压缩格式、色彩空间、固件、EXIF 版本）、**时间**（含亚秒与时区）、**位置**（相机 GPS 坐标、海拔，以及离线解析出的国家 / 省州 / 城市 / 区或街区；中文界面下国家与省/州显示中文，中国大陆与港澳台全部中文，其他国家城市 / 区街道保留英文）、**作者与版权**。
+- 中段分组：**拍摄参数**（曝光程序/模式、测光、闪光灯、白平衡、最大光圈、亮度值、对比度/饱和度/锐度等）、**器材**（机身与镜头序列号、镜头规格、Sony Lens ID 映射等）、**图像与文件**（有效像素尺寸、位深、RAW 压缩格式、色彩空间、ICC 配置文件、固件、EXIF 版本）、**时间**（含亚秒与时区）、**位置**（相机 GPS 坐标、海拔、拍摄方向 / 目标经纬度 / 目标方位 / 轨迹方向 / 速度等，以及离线解析出的国家 / 省州 / 城市 / 区或街区）、**作者与版权**、**IPTC**（标题、说明、关键词、作者、版权等）。
 - 底部「**全部 EXIF 标签（N）**」：点击展开 MetadataExtractor 读到的所有目录与标签（含 Sony MakerNote、GPS、文件信息等）。
 - 按 **`I`**（预览窗口需处于激活状态，例如点一下图片或面板）或点击右上角「隐藏信息」：收起右侧面板只看图。
 - 按 **`Ctrl` + `0`–`5`** 或点击面板里的星星打分（`0` 为清除），结果保存到照片旁的 `.xmp` 附件，并在面板和照片左上角显示。
@@ -216,7 +219,7 @@ quicklook-photo-exif-preview/
 ├── tools/geonames/build_geo_data.py       # 重新生成内嵌逆地理编码数据集
 ├── tools/geonames/build_immich_geodata.py # 生成中文 Immich /build/geodata 数据包
 ├── tools/release.py                       # 一键发布（改版本、测试、打包、CI、校验和、发布）
-├── tests/PhotoExifPreview.Tests/           # xUnit 测试（307 项）
+├── tests/PhotoExifPreview.Tests/           # xUnit 测试（311 项）
 │   └── fixtures/                           # 合成的小 JPEG（无个人数据）
 ├── packaging/
 │   ├── QuickLook.Plugin.Metadata.config    # .qlplugin 元数据
@@ -260,7 +263,7 @@ python3 tools/release.py 1.10.0 --notes-file /tmp/release-v1.10.0-notes.md
 
 ### 本地验证记录（macOS 交叉构建）
 
-- `dotnet test`：**307 / 307 通过**（含 `Translations.config` 29 种语言块 / 全部键非空且已翻译 / 回退与注入本地化测试；LibRaw 202611 相机矩阵 → sRGB 转换与扩展名候选判断；ICC 色彩管理：矩阵/TRC 解析、Display P3 / Adobe RGB → sRGB 转换、JPEG APP2 分段与 HEIF colr 提取、EXIF Adobe RGB 回退与内嵌 ICC 优先；合成 ARW/CR2/NEF/RAF TIFF 结构、内嵌 JPEG 提取、EXIF 解析、方向规则、16-bit 线性 DNG 解码的 Strip / Predictor / 缩放 / ColorMatrix1 与并行行解码、CR3 HEVC 盒解析、HEVC Y'CbCr → sRGB 与 PQ → SDR 色彩转换（参考值取自 lumen-raw 的数学）、任务取消、libheif 不可用回退）。
+- `dotnet test`：**311 / 311 通过**（含 `Translations.config` 29 种语言块 / 全部键非空且已翻译 / 回退与注入本地化测试；IPTC / GPS 方向与目标字段 / Sony Lens ID 映射测试；LibRaw 202611 相机矩阵 → sRGB 转换与扩展名候选判断；ICC 色彩管理：矩阵/TRC 解析、Display P3 / Adobe RGB → sRGB 转换、JPEG APP2 分段与 HEIF colr 提取、EXIF Adobe RGB 回退与内嵌 ICC 优先；合成 ARW/CR2/NEF/RAF TIFF 结构、内嵌 JPEG 提取、EXIF 解析、方向规则、16-bit 线性 DNG 解码的 Strip / Predictor / 缩放 / ColorMatrix1 与并行行解码、CR3 HEVC 盒解析、HEVC Y'CbCr → sRGB 与 PQ → SDR 色彩转换（参考值取自 lumen-raw 的数学）、任务取消、libheif 不可用回退）。
 - 真实样片 CLI 验证：
   - Sony Alpha 7 V `A7V06409.ARW`（41 MB，14-bit，Sony Lossless Compressed RAW 2）→ `相机内嵌 JPEG · JpgFromRaw · 7008 × 4672 · 全尺寸`；EXIF：`1/250 s · f/4 · ISO 100 · 200 mm · 0 EV · Sony ILCE-7M5 · FE 70-200mm F4 Macro G OSS II · 2026-11-29 16:48:57.865 (UTC+08:00)`；
   - Canon CR2 `IMG_0170.CR2` → `TIFF JPEG Strip · 5184 × 3456 · 全尺寸 · 应用方向 6`；

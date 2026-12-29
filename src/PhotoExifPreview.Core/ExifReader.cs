@@ -6,6 +6,8 @@ using System.Linq;
 using System.Text;
 using MetadataExtractor;
 using MetadataExtractor.Formats.Exif;
+using MetadataExtractor.Formats.Exif.Makernotes;
+using MetadataExtractor.Formats.Iptc;
 using MetadataExtractor.Formats.Jpeg;
 using MetadataExtractor.Formats.Png;
 using MetadataExtractor.Formats.Xmp;
@@ -75,6 +77,7 @@ namespace PhotoExifPreview.Core
         private const int TagLensModel = 0xA434;
         private const int TagLensSerialNumber = 0xA435;
         private const int TagSonyRawFileType = 0x7000; // in the SubIFD of Sony ARW files
+        private const int TagSonyLensId = 0xB027; // SonyType1Makernote Lens ID / LensType
 
         static ExifReader()
         {
@@ -163,6 +166,13 @@ namespace PhotoExifPreview.Core
                 meta.CameraDisplay = model;
 
             var lensModel = FirstSub(subIfds, TagLensModel);
+            // Numeric Sony Lens ID (MakerNote 0xB027) mapped through the Minolta/Sony lens table;
+            // used when the file has no LensModel (0xA434). 65535 means E-mount / no numeric ID.
+            var sonyMakernote = dirs.OfType<SonyType1MakernoteDirectory>().FirstOrDefault();
+            int? sonyLensId = sonyMakernote != null ? Int(sonyMakernote, TagSonyLensId) : null;
+            string sonyLensName = null;
+            if (sonyLensId.HasValue && sonyLensId.Value > 0 && sonyLensId.Value != 65535)
+                SonyLensIds.TryGetName(sonyLensId.Value, out sonyLensName);
             var lensMake = FirstSub(subIfds, TagLensMake);
             if (string.IsNullOrEmpty(lensMake))
                 lensMake = FirstSonyString(dirs, "Lens ID", true);
@@ -170,6 +180,8 @@ namespace PhotoExifPreview.Core
                 lensMake = null;
             meta.LensMake = lensMake;
             meta.LensDisplay = lensModel;
+            if (string.IsNullOrEmpty(meta.LensDisplay) && !string.IsNullOrEmpty(sonyLensName))
+                meta.LensDisplay = sonyLensName;
             if (string.IsNullOrEmpty(meta.LensDisplay))
             {
                 var spec = FirstLensSpecification(subIfds);
@@ -381,6 +393,11 @@ namespace PhotoExifPreview.Core
             Add(gear, lang.Get(LocKeys.T0037), FirstSub(subIfds, TagLensSerialNumber));
             Add(gear, lang.Get(LocKeys.T0038), FirstSub(subIfds, TagBodySerialNumber));
             Add(gear, lang.Get(LocKeys.T0039), FirstSub(subIfds, TagCameraOwnerName));
+            if (sonyLensId.HasValue && sonyLensId.Value > 0 && sonyLensId.Value != 65535)
+            {
+                string idText = sonyLensId.Value.ToString(CultureInfo.InvariantCulture);
+                Add(gear, lang.Get(LocKeys.T0273), !string.IsNullOrEmpty(sonyLensName) ? idText + " → " + sonyLensName : idText);
+            }
             AddSection(sections, gear);
 
             var image = new InfoSection(lang.Get(LocKeys.T0040));
@@ -410,7 +427,15 @@ namespace PhotoExifPreview.Core
             Add(time, lang.Get(LocKeys.T0056), tz);
             AddSection(sections, time);
 
-            if (meta.HasGps)
+            bool hasGpsExtras = gps != null &&
+                (RationalValue(gps, GpsDirectory.TagImgDirection).HasValue ||
+                 DmsValue(gps, GpsDirectory.TagDestLatitude).HasValue ||
+                 DmsValue(gps, GpsDirectory.TagDestLongitude).HasValue ||
+                 RationalValue(gps, GpsDirectory.TagDestBearing).HasValue ||
+                 RationalValue(gps, GpsDirectory.TagTrack).HasValue ||
+                 RationalValue(gps, GpsDirectory.TagSpeed).HasValue ||
+                 RationalValue(gps, GpsDirectory.TagDestDistance).HasValue);
+            if (meta.HasGps || hasGpsExtras)
             {
                 var location = new InfoSection(lang.Get(LocKeys.T0057));
                 Add(location, lang.Get(LocKeys.T0058), meta.Country);
@@ -424,6 +449,36 @@ namespace PhotoExifPreview.Core
                 }
                 if (meta.Altitude.HasValue)
                     Add(location, lang.Get(LocKeys.T0064), Num(meta.Altitude.Value) + " m");
+                if (gps != null)
+                {
+                    double? imgDirection = RationalValue(gps, GpsDirectory.TagImgDirection);
+                    if (imgDirection.HasValue)
+                        Add(location, lang.Get(LocKeys.T0264), FormatAngle(imgDirection.Value) + " · " + DirectionRefText(gps, GpsDirectory.TagImgDirectionRef, lang));
+                    double? destLatitude = DmsValue(gps, GpsDirectory.TagDestLatitude);
+                    if (destLatitude.HasValue)
+                    {
+                        double signed = string.Equals(gps.GetString(GpsDirectory.TagDestLatitudeRef), "S", StringComparison.OrdinalIgnoreCase) ? -destLatitude.Value : destLatitude.Value;
+                        Add(location, lang.Get(LocKeys.T0265), FormatCoordinate(signed, true));
+                    }
+                    double? destLongitude = DmsValue(gps, GpsDirectory.TagDestLongitude);
+                    if (destLongitude.HasValue)
+                    {
+                        double signed = string.Equals(gps.GetString(GpsDirectory.TagDestLongitudeRef), "W", StringComparison.OrdinalIgnoreCase) ? -destLongitude.Value : destLongitude.Value;
+                        Add(location, lang.Get(LocKeys.T0266), FormatCoordinate(signed, false));
+                    }
+                    double? destBearing = RationalValue(gps, GpsDirectory.TagDestBearing);
+                    if (destBearing.HasValue)
+                        Add(location, lang.Get(LocKeys.T0267), FormatAngle(destBearing.Value) + " · " + DirectionRefText(gps, GpsDirectory.TagDestBearingRef, lang));
+                    double? track = RationalValue(gps, GpsDirectory.TagTrack);
+                    if (track.HasValue)
+                        Add(location, lang.Get(LocKeys.T0269), FormatAngle(track.Value) + " · " + DirectionRefText(gps, GpsDirectory.TagTrackRef, lang));
+                    double? speed = RationalValue(gps, GpsDirectory.TagSpeed);
+                    if (speed.HasValue)
+                        Add(location, lang.Get(LocKeys.T0270), Num(speed.Value) + " " + SpeedOrDistanceUnit(gps.GetString(GpsDirectory.TagSpeedRef)));
+                    double? destDistance = RationalValue(gps, GpsDirectory.TagDestDistance);
+                    if (destDistance.HasValue)
+                        Add(location, lang.Get(LocKeys.T0268), Num(destDistance.Value) + " " + SpeedOrDistanceUnit(gps.GetString(GpsDirectory.TagDestDistanceRef)));
+                }
                 AddSection(sections, location);
             }
 
@@ -433,6 +488,32 @@ namespace PhotoExifPreview.Core
             Add(credits, lang.Get(LocKeys.T0068), CleanText(Str(ifd0, TagImageDescription)));
             Add(credits, lang.Get(LocKeys.T0069), CleanUserComment(FirstSub(subIfds, 0x9286)));
             AddSection(sections, credits);
+
+            var iptc = dirs.OfType<IptcDirectory>().FirstOrDefault();
+            if (iptc != null)
+            {
+                var iptcSection = new InfoSection(lang.Get(LocKeys.T0252));
+                Add(iptcSection, lang.Get(LocKeys.T0253), CleanText(Str(iptc, IptcDirectory.TagObjectName)));
+                Add(iptcSection, lang.Get(LocKeys.T0254), CleanText(Str(iptc, IptcDirectory.TagHeadline)));
+                Add(iptcSection, lang.Get(LocKeys.T0255), CleanText(Str(iptc, IptcDirectory.TagCaption)));
+                string keywords = CleanText(Str(iptc, IptcDirectory.TagKeywords));
+                if (!string.IsNullOrEmpty(keywords))
+                    keywords = keywords.Replace(";", ", ");
+                Add(iptcSection, lang.Get(LocKeys.T0256), keywords);
+                Add(iptcSection, lang.Get(LocKeys.T0257), CleanText(Str(iptc, IptcDirectory.TagByLine)));
+                Add(iptcSection, lang.Get(LocKeys.T0258), CleanText(Str(iptc, IptcDirectory.TagByLineTitle)));
+                Add(iptcSection, lang.Get(LocKeys.T0259), CleanText(Str(iptc, IptcDirectory.TagCredit)));
+                Add(iptcSection, lang.Get(LocKeys.T0260), CleanText(Str(iptc, IptcDirectory.TagSource)));
+                Add(iptcSection, lang.Get(LocKeys.T0261), CleanText(Str(iptc, IptcDirectory.TagCopyrightNotice)));
+                string dateCreated = CleanText(Str(iptc, IptcDirectory.TagDateCreated));
+                if (!string.IsNullOrEmpty(dateCreated))
+                    dateCreated = dateCreated.Replace(':', '-');
+                Add(iptcSection, lang.Get(LocKeys.T0262), dateCreated);
+                Add(iptcSection, lang.Get(LocKeys.T0058), CleanText(Str(iptc, IptcDirectory.TagCountryOrPrimaryLocationName)));
+                Add(iptcSection, lang.Get(LocKeys.T0263), CleanText(Str(iptc, IptcDirectory.TagProvinceOrState)));
+                Add(iptcSection, lang.Get(LocKeys.T0060), CleanText(Str(iptc, IptcDirectory.TagCity)));
+                AddSection(sections, iptcSection);
+            }
 
             meta.Sections = sections;
 
@@ -992,6 +1073,63 @@ namespace PhotoExifPreview.Core
                     text += "." + sub;
             }
             return text;
+        }
+
+        private static double? RationalValue(GpsDirectory gps, int tag)
+        {
+            try
+            {
+                object value = gps.GetObject(tag);
+                if (value is Rational)
+                    return ((Rational)value).ToDouble();
+                var array = value as Rational[];
+                if (array != null && array.Length > 0)
+                    return array[0].ToDouble();
+            }
+            catch
+            {
+                // Malformed GPS value: ignore.
+            }
+            return null;
+        }
+
+        private static double? DmsValue(GpsDirectory gps, int tag)
+        {
+            try
+            {
+                var array = gps.GetObject(tag) as Rational[];
+                if (array != null && array.Length >= 3)
+                    return array[0].ToDouble() + array[1].ToDouble() / 60.0 + array[2].ToDouble() / 3600.0;
+                object value = gps.GetObject(tag);
+                if (value is Rational)
+                    return ((Rational)value).ToDouble();
+            }
+            catch
+            {
+                // Malformed GPS value: ignore.
+            }
+            return null;
+        }
+
+        private static string FormatAngle(double degrees)
+        {
+            return Num(degrees) + "°";
+        }
+
+        private static string DirectionRefText(GpsDirectory gps, int tag, UiLanguage lang)
+        {
+            string reference = null;
+            try { reference = gps.GetString(tag); } catch { }
+            bool magnetic = string.Equals(reference != null ? reference.Trim() : null, "M", StringComparison.OrdinalIgnoreCase);
+            return magnetic ? lang.Get(LocKeys.T0272) : lang.Get(LocKeys.T0271);
+        }
+
+        private static string SpeedOrDistanceUnit(string reference)
+        {
+            string r = reference != null ? reference.Trim().ToUpperInvariant() : string.Empty;
+            if (r == "M") return "mph";
+            if (r == "N") return "kn";
+            return "km/h";
         }
 
         private static string FormatCoordinate(double value, bool latitude)

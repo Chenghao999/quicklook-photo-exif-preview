@@ -42,11 +42,14 @@ So I built this plugin for that exact habit: **press Space to preview a photo or
 - **Image & file**: dimensions, bit depth, RAW compression type, colour space and ICC profile, orientation, firmware, file format and size;
 - **Time, location and credits**: date taken / digitized / modified and time zone; GPS latitude, longitude and altitude when present, plus **offline place names** (country / region / city / suburb or district) resolved from the coordinates — English by default; in Chinese UI **country and admin1 region are Chinese**, mainland China and Hong Kong / Macao / Taiwan show Chinese place names (mainland official naming), and other countries keep city / suburb in English (see [Place-name localisation scope and rationale](#place-name-localisation-scope-and-rationale)); author, copyright, description and user comment;
 - **Star rating**: XMP `xmp:Rating` from a Lightroom-style `.xmp` sidecar or XMP embedded in the file — shown in the panel and the photo's corner, and editable with `Ctrl` + `0`–`5` or a click on a star; changes are saved to the `.xmp` sidecar;
+- **More metadata**: numeric Sony Lens ID → lens name (used when `LensModel` is missing, also shown in Gear); **IPTC** section (Title, Headline, Caption, Keywords, By-line, By-line title, Credit, Source, Copyright notice, Date created, Country / Province / City); GPS image direction, destination latitude / longitude / bearing / distance, track and speed (labelled true/magnetic north and km/h / mph / kn);
 - **All EXIF tags**: an expandable dump of every tag the file contains.
 
 Sony ARW and RAW files from other brands all go through the same preview pipeline (see [Supported formats](#supported-formats)). I made this plugin for myself first, and I hope it helps everyone who shares the same need — quick, no-fuss photo preview and shooting-info checks right inside QuickLook.
 
 **Contributions are very welcome!** If you share the same need, you can help by sharing photo samples (RAW / HEIC / JPEG from other cameras and brands), extending the plugin to more formats, suggesting ways to make it more useful, or joining in to improve it together — please read the [contributing guide](CONTRIBUTING.md) and open an issue or a pull request. More photography enthusiasts are always welcome!
+
+> ⭐ **If this plugin is useful to you, please give the project a Star so more people who preview RAW in QuickLook can find it.** Test **samples** (RAW / HEIC / JPEG from other cameras and brands) and **feedback** (bugs, feature ideas, translation fixes, new camera support) are equally welcome — samples and feedback keep the support list accurate and help everyone.
 
 ## Features
 
@@ -165,7 +168,7 @@ Literal translations of place names often differ from what people actually call 
 
 - Select a photo and press **Space**: photo on the left, EXIF panel on the right.
 - Panel top: file name, format, size; parameter chips for Shutter / Aperture / ISO / Focal length / Exposure compensation; camera and lens.
-- Grouped sections: **Shooting** (exposure program/mode, metering, flash, white balance, max aperture, brightness, contrast/saturation/sharpness…), **Gear** (body & lens serial numbers, lens specification…), **Image & file** (pixel dimensions, bit depth, RAW compression type, colour space, firmware, EXIF version), **Time** (with sub-seconds and UTC offset), **Location** (camera GPS coordinates, altitude and offline country / region / city / suburb; in Chinese UI country and region are Chinese, China / Hong Kong / Macao / Taiwan are fully Chinese, other countries keep English city / suburb), **Author & copyright**.
+- Grouped sections: **Shooting** (exposure program/mode, metering, flash, white balance, max aperture, brightness, contrast/saturation/sharpness…), **Gear** (body & lens serial numbers, lens specification, Sony Lens ID mapping…), **Image & file** (pixel dimensions, bit depth, RAW compression type, colour space, ICC profile, firmware, EXIF version), **Time** (with sub-seconds and UTC offset), **Location** (camera GPS coordinates, altitude, image direction / destination latitude, longitude, bearing / track / speed, and offline country / region / city / suburb), **Author & copyright**, **IPTC** (Title, Caption, Keywords, By-line, Copyright…).
 - **All EXIF tags (N)** at the bottom expands every directory and tag MetadataExtractor found (Sony maker notes, GPS, file metadata…).
 - Press **`I`** (the preview window needs keyboard focus — click the photo or panel once) or click **Hide info** at the top right to collapse the panel.
 - Press **`Ctrl` + `0`–`5`** or click a star in the panel to set the star rating (`0` clears); it is saved to the `.xmp` sidecar next to the photo and shown in the panel and the photo's top-left corner.
@@ -216,7 +219,7 @@ quicklook-photo-exif-preview/
 ├── tools/geonames/build_geo_data.py       # rebuilds the embedded reverse-geocoding dataset
 ├── tools/geonames/build_immich_geodata.py # builds a Chinese-localised Immich /build/geodata pack
 ├── tools/release.py                       # one-command release (bump, test, pack, CI, checksums, publish)
-├── tests/PhotoExifPreview.Tests/           # xUnit tests (307)
+├── tests/PhotoExifPreview.Tests/           # xUnit tests (311)
 │   └── fixtures/                           # synthetic JPEGs (no personal data)
 ├── packaging/
 │   ├── QuickLook.Plugin.Metadata.config    # .qlplugin metadata
@@ -260,7 +263,7 @@ libheif paths: `PHOTOEXIF_LIBRAW_DIR=...\libraw`, `PHOTOEXIF_LIBHEIF_DIR=...\lib
 
 ### Verification done locally (cross-built on macOS)
 
-- `dotnet test`: **307 / 307 pass** (`Translations.config` 29 language blocks / every key non-empty and translated / fallback and injected localizer tests; LibRaw 202611 camera-matrix → sRGB conversion and candidate extension checks; ICC colour management: matrix/TRC parsing, Display P3 / Adobe RGB → sRGB conversion, JPEG APP2 split segments and HEIF colr extraction, EXIF Adobe RGB fallback and embedded ICC precedence; format routing & magic numbers, synthetic ARW/CR2/NEF/RAF TIFF and CRX structures,
+- `dotnet test`: **311 / 311 pass** (`Translations.config` 29 language blocks / every key non-empty and translated / fallback and injected localizer tests; IPTC / GPS direction & destination fields / Sony Lens ID table tests; LibRaw 202611 camera-matrix → sRGB conversion and candidate extension checks; ICC colour management: matrix/TRC parsing, Display P3 / Adobe RGB → sRGB conversion, JPEG APP2 split segments and HEIF colr extraction, EXIF Adobe RGB fallback and embedded ICC precedence; format routing & magic numbers, synthetic ARW/CR2/NEF/RAF TIFF and CRX structures,
   embedded JPEG extraction, EXIF parsing, orientation rules, 16-bit linear DNG decoding with strips / predictor /
   downscaling / ColorMatrix1 and parallel rows, CR3 HEVC box parsing, HEVC Y'CbCr → sRGB and PQ → SDR colour
   conversion, caching / prefetching, XMP rating reading and sidecar writing, offline reverse geocoding (synthetic and

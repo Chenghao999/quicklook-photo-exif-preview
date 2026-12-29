@@ -104,6 +104,9 @@ Extension set is identical to lumen-raw's RAW list (`arw sr2 srf crw cr2 cr3 nef
   intentionally stay in English (literal translations often differ from names locals, tourists and the Chinese-language
   internet actually use, e.g. Auckland City, Mission Bay). Latitude, longitude, altitude when GPS is present.
 - **Author & copyright**: artist, copyright, image description, user comment.
+- **IPTC** (when an IPTC directory is present, e.g. JPEG APP13): title, headline, caption, keywords, by-line, by-line title, credit, source, copyright notice, date created, country, province/state, city.
+- **GPS direction / destination** (when GPS data is present): image direction (`GPSImgDirection`, labelled true/magnetic north), destination latitude / longitude, destination bearing (`GPSDestBearing`), destination distance, track (`GPSTrack`), speed (`GPSSpeed`, km/h / mph / kn).
+- **Sony Lens ID**: `SonyLensIds` maps the numeric MakerNote Lens ID (0xB027, excluding 65535) to a lens name (ExifTool Sony/Minolta LensType table); used as the lens only when `LensModel` is missing, and shown as `Lens ID (Sony)` in Gear.
 - **All EXIF tags (N)**: every directory/tag MetadataExtractor reports (including Sony maker notes, GPS, file
   metadata).
 - **Histogram**: shown in the EXIF panel **below the camera & lens lines**, sampled from the preview bitmap;

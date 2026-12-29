@@ -254,5 +254,27 @@ namespace PhotoExifPreview.Core
         public const string T0249 = "T0249";
         public const string T0250 = "T0250";
         public const string T0251 = "T0251";
+        public const string T0252 = "T0252";
+        public const string T0253 = "T0253";
+        public const string T0254 = "T0254";
+        public const string T0255 = "T0255";
+        public const string T0256 = "T0256";
+        public const string T0257 = "T0257";
+        public const string T0258 = "T0258";
+        public const string T0259 = "T0259";
+        public const string T0260 = "T0260";
+        public const string T0261 = "T0261";
+        public const string T0262 = "T0262";
+        public const string T0263 = "T0263";
+        public const string T0264 = "T0264";
+        public const string T0265 = "T0265";
+        public const string T0266 = "T0266";
+        public const string T0267 = "T0267";
+        public const string T0268 = "T0268";
+        public const string T0269 = "T0269";
+        public const string T0270 = "T0270";
+        public const string T0271 = "T0271";
+        public const string T0272 = "T0272";
+        public const string T0273 = "T0273";
     }
 }
