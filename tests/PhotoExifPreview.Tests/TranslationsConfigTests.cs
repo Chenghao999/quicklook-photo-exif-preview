@@ -60,6 +60,20 @@ public class TranslationsConfigTests
     }
 
     [Fact]
+    public void EveryNonSourceLanguageBlockIsActuallyTranslated()
+    {
+        var root = XDocument.Load(ConfigPath()).Root;
+        var en = root.Element("en").Elements().ToDictionary(e => e.Name.LocalName, e => e.Value);
+        foreach (var block in root.Elements())
+        {
+            string lang = block.Name.LocalName;
+            if (lang == "en") continue;
+            int translated = block.Elements().Count(e => e.Value != en[e.Name.LocalName]);
+            Assert.True(translated > 200, $"{lang}: only {translated} of {en.Count} keys differ from English (placeholder block?)");
+        }
+    }
+
+    [Fact]
     public void ChineseAndEnglishSourceTranslationsAreDistinctAndTraditionalUsesTraditionalWording()
     {
         Assert.Equal("快门速度", TranslationLoader.Translate("zh-CN", LocKeys.T0011, ConfigPath()));
@@ -74,7 +88,9 @@ public class TranslationsConfigTests
         // Same fallback order as QuickLook's TranslationHelper: exact → parent → en → key.
         string en = TranslationLoader.Translate("en", LocKeys.T0011, ConfigPath());
         Assert.Equal(en, TranslationLoader.Translate("xx-YY", LocKeys.T0011, ConfigPath()));
-        Assert.Equal(en, TranslationLoader.Translate("ja-JP", LocKeys.T0011, ConfigPath())); // parent "ja" block
+        string ja = TranslationLoader.Translate("ja", LocKeys.T0011, ConfigPath());
+        Assert.NotEqual(en, ja); // "ja" block is machine-translated
+        Assert.Equal(ja, TranslationLoader.Translate("ja-JP", LocKeys.T0011, ConfigPath())); // parent "ja" block
         Assert.Equal("T9999", TranslationLoader.Translate("en", "T9999", ConfigPath()));
     }
 

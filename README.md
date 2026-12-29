@@ -60,7 +60,7 @@ Sony ARW and RAW files from other brands all go through the same preview pipelin
 - **Colour management**: Reads the embedded ICC profile (Display P3 from iPhones, Adobe RGB from cameras) or the EXIF colour-space tag (Adobe RGB / Interoperability Index R03) and converts wide-gamut previews to sRGB before display; the panel shows the ICC profile and the source badge notes `Display P3 → sRGB` etc.
 - **Fast flipping**: Recently viewed photos, decoded bitmaps and a disk cache are kept, and the two previous / two next photos in the folder are prefetched in the background, so arrow-key browsing feels instant.
 - **Handy controls**: Press `I` to hide or show the panel, `H` to show / hide the histogram below the camera & lens lines in the panel (the header switches between `Color` RGB and `White` luminance-only), `R` / `Shift+R` to rotate the preview 90° clockwise / counter-clockwise (`Ctrl+R` resets; the file is never modified), `1` or Ctrl + mouse wheel to zoom, drag to pan when zoomed, and pin the window on top so it stays in front while you work.
-- **Localisation**: ships `Translations.config` with all 29 QuickLook language blocks, read via QuickLook.Common `TranslationHelper`; English, 简体中文 and 繁體中文 are translated, the other 26 blocks currently hold English placeholders (translations welcome). Follows the Windows display language with the Chinese Windows fallback detector.
+- **Localisation**: ships `Translations.config` with all 29 QuickLook language blocks, read via QuickLook.Common `TranslationHelper`; English, 简体中文 and 繁體中文 are translated, the other 26 languages are fully machine-translated (first pass; corrections welcome). Follows the Windows display language with the Chinese Windows fallback detector.
 
 ## Supported formats
 
@@ -115,9 +115,9 @@ The RAW extension set and pipeline are modelled after [lumen-raw](https://github
 | Software | UI languages |
 | --- | --- |
 | **QuickLook 4.6.0** (host) | 29 languages: العربية, Català, Deutsch, Ελληνικά, English, Español, Français, עברית, हिन्दी, Magyar, Indonesia, Italiano, 日本語, 한국어, मराठी, Norsk bokmål, Nederlands, Polski, Português (Brasil), Português (Portugal), Română, Русский, Slovenčina, Svenska, Türkçe, Українська, Tiếng Việt, 简体中文, 繁體中文 |
-| **This plugin** (v1.9.0) | **Ships its own `Translations.config` covering all 29 QuickLook language blocks**, read with QuickLook.Common's `TranslationHelper` using the plugin's own file path (same fallback order as QuickLook: exact locale → parent language → `en` → key). **English, 简体中文 and 繁體中文** are fully maintained; the other 26 language blocks are in place with English text as placeholders for now (community translations welcome). Language detection still follows the Windows display language, with the `InstalledUICulture` / `GetUserDefaultUILanguage()` fallback for Chinese Windows. Core contains no UI text: string keys (`LocKeys`) plus an injected `UiLanguage.Get(key)` localizer. Documentation: [English](README.md) / [简体中文](README.zh-CN.md). |
+| **This plugin** (v1.9.0) | **Ships its own `Translations.config` covering all 29 QuickLook language blocks**, read with QuickLook.Common's `TranslationHelper` using the plugin's own file path (same fallback order as QuickLook: exact locale → parent language → `en` → key). **English, 简体中文 and 繁體中文** are fully maintained; the other 26 languages have complete machine translations (first pass; native-speaker corrections welcome). Language detection still follows the Windows display language, with the `InstalledUICulture` / `GetUserDefaultUILanguage()` fallback for Chinese Windows. Core contains no UI text: string keys (`LocKeys`) plus an injected `UiLanguage.Get(key)` localizer. Documentation: [English](README.md) / [简体中文](README.zh-CN.md). |
 
-Translations are welcome — every UI string lives in the matching language block of `src/QuickLook.Plugin.PhotoExifPreview/Translations.config` (keys are listed in `src/PhotoExifPreview.Core/LocKeys.cs`); replace the English placeholder of a language with its translation, and `TranslationsConfigTests` checks that all keys exist in all 29 language blocks.
+Translations are welcome — every UI string lives in the matching language block of `src/QuickLook.Plugin.PhotoExifPreview/Translations.config` (keys are listed in `src/PhotoExifPreview.Core/LocKeys.cs`); machine or human translations are equally welcome, and `TranslationsConfigTests` checks that all keys exist in all 29 language blocks.
 
 ### Place-name localisation scope and rationale
 
@@ -216,7 +216,7 @@ quicklook-photo-exif-preview/
 ├── tools/geonames/build_geo_data.py       # rebuilds the embedded reverse-geocoding dataset
 ├── tools/geonames/build_immich_geodata.py # builds a Chinese-localised Immich /build/geodata pack
 ├── tools/release.py                       # one-command release (bump, test, pack, CI, checksums, publish)
-├── tests/PhotoExifPreview.Tests/           # xUnit tests (306)
+├── tests/PhotoExifPreview.Tests/           # xUnit tests (307)
 │   └── fixtures/                           # synthetic JPEGs (no personal data)
 ├── packaging/
 │   ├── QuickLook.Plugin.Metadata.config    # .qlplugin metadata
@@ -260,7 +260,7 @@ libheif paths: `PHOTOEXIF_LIBRAW_DIR=...\libraw`, `PHOTOEXIF_LIBHEIF_DIR=...\lib
 
 ### Verification done locally (cross-built on macOS)
 
-- `dotnet test`: **306 / 306 pass** (`Translations.config` 29 language blocks / every key non-empty / fallback and injected localizer tests; LibRaw 202611 camera-matrix → sRGB conversion and candidate extension checks; ICC colour management: matrix/TRC parsing, Display P3 / Adobe RGB → sRGB conversion, JPEG APP2 split segments and HEIF colr extraction, EXIF Adobe RGB fallback and embedded ICC precedence; format routing & magic numbers, synthetic ARW/CR2/NEF/RAF TIFF and CRX structures,
+- `dotnet test`: **307 / 307 pass** (`Translations.config` 29 language blocks / every key non-empty and translated / fallback and injected localizer tests; LibRaw 202611 camera-matrix → sRGB conversion and candidate extension checks; ICC colour management: matrix/TRC parsing, Display P3 / Adobe RGB → sRGB conversion, JPEG APP2 split segments and HEIF colr extraction, EXIF Adobe RGB fallback and embedded ICC precedence; format routing & magic numbers, synthetic ARW/CR2/NEF/RAF TIFF and CRX structures,
   embedded JPEG extraction, EXIF parsing, orientation rules, 16-bit linear DNG decoding with strips / predictor /
   downscaling / ColorMatrix1 and parallel rows, CR3 HEVC box parsing, HEVC Y'CbCr → sRGB and PQ → SDR colour
   conversion, caching / prefetching, XMP rating reading and sidecar writing, offline reverse geocoding (synthetic and
