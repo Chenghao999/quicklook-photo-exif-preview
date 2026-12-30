@@ -7,7 +7,7 @@ A photo preview plugin for [QuickLook](https://github.com/QL-Win/QuickLook) on W
 [![Release](https://img.shields.io/github/v/release/Chenghao999/quicklook-photo-exif-preview?label=release&color=blue)](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases)
 [![Downloads](https://img.shields.io/github/downloads/Chenghao999/quicklook-photo-exif-preview/total?label=downloads&color=brightgreen)](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases)
 [![Latest release downloads](https://img.shields.io/github/downloads/Chenghao999/quicklook-photo-exif-preview/latest/total?label=latest%20downloads&color=brightgreen)](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases/latest)
-[![Stars](https://img.shields.io/github/stars/Chenghao999/quicklook-photo-exif-preview?style=flat)](https://github.com/Chenghao999/quicklook-photo-exif-preview/stargazers)
+[![GitHub stars](https://img.shields.io/github/stars/Chenghao999/quicklook-photo-exif-preview.svg)](https://github.com/Chenghao999/quicklook-photo-exif-preview/stargazers)
 [![Forks](https://img.shields.io/github/forks/Chenghao999/quicklook-photo-exif-preview?style=flat)](https://github.com/Chenghao999/quicklook-photo-exif-preview/network/members)
 [![Issues](https://img.shields.io/github/issues/Chenghao999/quicklook-photo-exif-preview?style=flat)](https://github.com/Chenghao999/quicklook-photo-exif-preview/issues)
 [![License](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
