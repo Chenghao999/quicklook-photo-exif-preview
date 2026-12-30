@@ -30,19 +30,19 @@ namespace QuickLook.Plugin.PhotoExifPreview
         private const double HistogramWidth = 220;
         private const double HistogramHeight = 110;
 
-        // Palette (dark, photo-viewer style)
-        private static readonly SolidColorBrush BackgroundBrush = Brush(0xFF, 0x12, 0x13, 0x16);
-        private static readonly SolidColorBrush PanelBrush = Brush(0xFF, 0x1B, 0x1C, 0x20);
-        private static readonly SolidColorBrush DividerBrush = Brush(0x24, 0xFF, 0xFF, 0xFF);
-        private static readonly SolidColorBrush RowLineBrush = Brush(0x0F, 0xFF, 0xFF, 0xFF);
-        private static readonly SolidColorBrush PrimaryBrush = Brush(0xF2, 0xFF, 0xFF, 0xFF);
-        private static readonly SolidColorBrush SecondaryBrush = Brush(0xC8, 0xFF, 0xFF, 0xFF);
-        private static readonly SolidColorBrush MutedBrush = Brush(0x8A, 0xFF, 0xFF, 0xFF);
-        private static readonly SolidColorBrush ChipBrush = Brush(0x14, 0xFF, 0xFF, 0xFF);
-        private static readonly SolidColorBrush SubtleBrush = Brush(0x0E, 0xFF, 0xFF, 0xFF);
-        private static readonly SolidColorBrush BadgeBrush = Brush(0xB8, 0x10, 0x11, 0x14);
-        private static readonly SolidColorBrush StarBrush = Brush(0xFF, 0xF5, 0xC4, 0x51);
-        private static readonly SolidColorBrush ErrorBrush = Brush(0xFF, 0xF0, 0x8A, 0x8A);
+        // Palette — follows QuickLook's app theme (Auto / Light / Dark, see AppThemeHelper).
+        private readonly SolidColorBrush BackgroundBrush;
+        private readonly SolidColorBrush PanelBrush;
+        private readonly SolidColorBrush DividerBrush;
+        private readonly SolidColorBrush RowLineBrush;
+        private readonly SolidColorBrush PrimaryBrush;
+        private readonly SolidColorBrush SecondaryBrush;
+        private readonly SolidColorBrush MutedBrush;
+        private readonly SolidColorBrush ChipBrush;
+        private readonly SolidColorBrush SubtleBrush;
+        private readonly SolidColorBrush BadgeBrush;
+        private readonly SolidColorBrush StarBrush;
+        private readonly SolidColorBrush ErrorBrush;
 
         // YaHei / SimSun for Simplified Chinese, JhengHei for Traditional Chinese, Segoe UI elsewhere.
         private static readonly FontFamily UiFont = new FontFamily("Microsoft YaHei UI, Microsoft JhengHei UI, Segoe UI, Microsoft YaHei, Microsoft JhengHei, SimSun");
@@ -108,6 +108,48 @@ namespace QuickLook.Plugin.PhotoExifPreview
             _language = language;
             Focusable = true;
             SnapsToDevicePixels = true;
+
+            bool darkTheme = true;
+            try
+            {
+                // Follow QuickLook's app theme (Auto / Light / Dark), falling back to the Windows theme.
+                darkTheme = UiTheme.IsDark();
+            }
+            catch
+            {
+                darkTheme = true;
+            }
+            if (darkTheme)
+            {
+                BackgroundBrush = Brush(0xFF, 0x12, 0x13, 0x16);
+                PanelBrush = Brush(0xFF, 0x1B, 0x1C, 0x20);
+                DividerBrush = Brush(0x24, 0xFF, 0xFF, 0xFF);
+                RowLineBrush = Brush(0x0F, 0xFF, 0xFF, 0xFF);
+                PrimaryBrush = Brush(0xF2, 0xFF, 0xFF, 0xFF);
+                SecondaryBrush = Brush(0xC8, 0xFF, 0xFF, 0xFF);
+                MutedBrush = Brush(0x8A, 0xFF, 0xFF, 0xFF);
+                ChipBrush = Brush(0x14, 0xFF, 0xFF, 0xFF);
+                SubtleBrush = Brush(0x0E, 0xFF, 0xFF, 0xFF);
+                BadgeBrush = Brush(0xB8, 0x10, 0x11, 0x14);
+                StarBrush = Brush(0xFF, 0xF5, 0xC4, 0x51);
+                ErrorBrush = Brush(0xFF, 0xF0, 0x8A, 0x8A);
+            }
+            else
+            {
+                // Light / white theme: photo-viewer layout with a bright panel and dark text.
+                BackgroundBrush = Brush(0xFF, 0xF3, 0xF4, 0xF6);
+                PanelBrush = Brush(0xFF, 0xFF, 0xFF, 0xFF);
+                DividerBrush = Brush(0x24, 0x00, 0x00, 0x00);
+                RowLineBrush = Brush(0x12, 0x00, 0x00, 0x00);
+                PrimaryBrush = Brush(0xE6, 0x12, 0x13, 0x16);
+                SecondaryBrush = Brush(0xC8, 0x2A, 0x2D, 0x33);
+                MutedBrush = Brush(0x99, 0x5A, 0x60, 0x6A);
+                ChipBrush = Brush(0x0F, 0x00, 0x00, 0x00);
+                SubtleBrush = Brush(0x0A, 0x00, 0x00, 0x00);
+                BadgeBrush = Brush(0xE0, 0xFF, 0xFF, 0xFF);
+                StarBrush = Brush(0xFF, 0xE0, 0x9A, 0x00);
+                ErrorBrush = Brush(0xFF, 0xC6, 0x28, 0x28);
+            }
 
             var root = new Grid { Background = BackgroundBrush, ClipToBounds = true };
             root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -232,7 +274,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
             // RGB / luminance histogram in the EXIF panel, placed below the camera & lens lines.
             // Hidden by default; shown/hidden with the H key or the top-right button, and the header
             // offers a Color / White (luminance-only) switch.
-            _histogramView = new HistogramView
+            _histogramView = new HistogramView(darkTheme)
             {
                 Height = HistogramHeight,
                 HorizontalAlignment = HorizontalAlignment.Stretch,

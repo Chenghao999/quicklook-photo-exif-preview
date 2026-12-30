@@ -11,13 +11,49 @@ namespace QuickLook.Plugin.PhotoExifPreview
     /// </summary>
     internal sealed class HistogramView : FrameworkElement
     {
-        private static readonly Brush WhiteFill = FrozenBrush(0x70, 0xF2, 0xF2, 0xF2);
-        private static readonly Pen WhitePen = FrozenPen(0xE0, 0xFF, 0xFF, 0xFF, 1.2);
         private static readonly Brush RedFill = FrozenBrush(0x66, 0xFF, 0x5A, 0x5A);
         private static readonly Brush GreenFill = FrozenBrush(0x66, 0x5A, 0xDD, 0x6E);
         private static readonly Brush BlueFill = FrozenBrush(0x66, 0x5A, 0x96, 0xFF);
-        private static readonly Pen LuminancePen = FrozenPen(0xC0, 0xF2, 0xFF, 0xFF, 1.2);
-        private static readonly Pen GridPen = FrozenPen(0x26, 0xFF, 0xFF, 0xFF, 1.0);
+        private static readonly Brush LightRedFill = FrozenBrush(0x80, 0xE5, 0x39, 0x35);
+        private static readonly Brush LightGreenFill = FrozenBrush(0x80, 0x43, 0xA0, 0x47);
+        private static readonly Brush LightBlueFill = FrozenBrush(0x80, 0x1E, 0x88, 0xE5);
+
+        private readonly Brush WhiteFill;
+        private readonly Pen WhitePen;
+        private readonly Brush RedChannelFill;
+        private readonly Brush GreenChannelFill;
+        private readonly Brush BlueChannelFill;
+        private readonly Pen LuminancePen;
+        private readonly Pen GridPen;
+        private readonly Brush PlotBackground;
+        private readonly bool _darkTheme;
+
+        public HistogramView(bool darkTheme = true)
+        {
+            _darkTheme = darkTheme;
+            if (darkTheme)
+            {
+                WhiteFill = FrozenBrush(0x70, 0xF2, 0xF2, 0xF2);
+                WhitePen = FrozenPen(0xE0, 0xFF, 0xFF, 0xFF, 1.2);
+                RedChannelFill = RedFill;
+                GreenChannelFill = GreenFill;
+                BlueChannelFill = BlueFill;
+                LuminancePen = FrozenPen(0xC0, 0xF2, 0xFF, 0xFF, 1.2);
+                GridPen = FrozenPen(0x26, 0xFF, 0xFF, 0xFF, 1.0);
+                PlotBackground = FrozenBrush(0x33, 0x10, 0x11, 0x14);
+            }
+            else
+            {
+                WhiteFill = FrozenBrush(0x70, 0x30, 0x32, 0x38);
+                WhitePen = FrozenPen(0xE0, 0x20, 0x22, 0x28, 1.2);
+                RedChannelFill = LightRedFill;
+                GreenChannelFill = LightGreenFill;
+                BlueChannelFill = LightBlueFill;
+                LuminancePen = FrozenPen(0xC0, 0x20, 0x22, 0x28, 1.2);
+                GridPen = FrozenPen(0x26, 0x00, 0x00, 0x00, 1.0);
+                PlotBackground = FrozenBrush(0x22, 0x00, 0x00, 0x00);
+            }
+        }
 
         private HistogramData _data;
         private bool _colorMode = true;
@@ -53,8 +89,8 @@ namespace QuickLook.Plugin.PhotoExifPreview
             if (width <= 2 || height <= 2)
                 return;
 
-            // Very light plot background so the grid is readable on bright photos.
-            dc.DrawRectangle(FrozenBrush(0x33, 0x10, 0x11, 0x14), null, new Rect(0, 0, width, height));
+            // Translucent plot background so the grid stays readable on bright photos.
+            dc.DrawRectangle(PlotBackground, null, new Rect(0, 0, width, height));
 
             double top = 3;
             double bottom = height - 3;
@@ -85,9 +121,9 @@ namespace QuickLook.Plugin.PhotoExifPreview
             if (max <= 0)
                 return;
 
-            DrawChannel(dc, data.Blue, max, left, right, top, bottom, BlueFill, null);
-            DrawChannel(dc, data.Green, max, left, right, top, bottom, GreenFill, null);
-            DrawChannel(dc, data.Red, max, left, right, top, bottom, RedFill, null);
+            DrawChannel(dc, data.Blue, max, left, right, top, bottom, BlueChannelFill, null);
+            DrawChannel(dc, data.Green, max, left, right, top, bottom, GreenChannelFill, null);
+            DrawChannel(dc, data.Red, max, left, right, top, bottom, RedChannelFill, null);
             DrawLuminance(dc, data.Luminance, max, left, right, top, bottom);
         }
 
@@ -122,7 +158,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
             dc.DrawGeometry(fill, stroke, geometry);
         }
 
-        private static void DrawLuminance(DrawingContext dc, int[] bins, int max,
+        private void DrawLuminance(DrawingContext dc, int[] bins, int max,
             double left, double right, double top, double bottom)
         {
             var geometry = new StreamGeometry();

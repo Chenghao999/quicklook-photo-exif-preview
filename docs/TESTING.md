@@ -29,7 +29,10 @@ is the plan for that verification.
 | **T4 — Localisation** | Each release touching UI strings | Maintainer | Manual (§6) |
 | **T5 — Robustness / regression** | Each release | Maintainer | Manual (§7) |
 
-## 3. T1 — Windows smoke test (must pass, first priority)
+## 3. T1 — Windows smoke test
+
+- **Theme**: switch QuickLook to Light / Dark (or Windows apps light / dark mode) and re-open a preview: the image area, EXIF panel, chips, badges and histogram use the matching light (white background, dark text) or dark palette with readable contrast and no leftover dark/light blocks.
+ (must pass, first priority)
 
 Environment: Windows 10/11 x64, QuickLook 4.6.0 installed. Prepare one Sony Alpha 7 V ARW (lossless compressed),
 optionally a portrait ARW and a lossy *Compressed RAW* ARW, plus one JPEG.
