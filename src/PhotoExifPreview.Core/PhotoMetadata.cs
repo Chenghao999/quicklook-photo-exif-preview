@@ -60,6 +60,8 @@ namespace PhotoExifPreview.Core
         public bool ExifColorSpaceAdobeRgb { get; set; }
         /// <summary>Embedded ICC profile description, e.g. "Display P3" or "sRGB IEC61966-2.1".</summary>
         public string IccProfile { get; set; }
+        /// <summary>HDR gain map metadata summary, e.g. "HDR gain map · 5.300947× headroom".</summary>
+        public string HdrInfo { get; set; }
         public string Software { get; set; }
 
         public int Width { get; set; }

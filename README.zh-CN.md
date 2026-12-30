@@ -63,6 +63,7 @@ Sony ARW 和其他品牌的 RAW 走同一套预览管线（见[支持的格式](
 - **色彩管理**：读取内嵌 ICC 配置文件（如 iPhone 的 Display P3、相机的 Adobe RGB）或 EXIF 色彩空间标记（Adobe RGB / Interoperability Index R03），把宽色域预览转换到 sRGB 再显示，避免偏色、发灰；面板「图像与文件」显示 ICC 配置文件，来源徽标注明 `Display P3 → sRGB` 等。
 - **翻看飞快**：最近看过的照片、解码位图和磁盘缓存都会保留，同文件夹的前后各两张会在后台预取，方向键连续翻看几乎无等待。
 - **顺手的小操作**：按 `I` 隐藏 / 显示面板，按 `H` 显示 / 隐藏面板中机型与镜头下方的直方图（表头可切换「彩色」/「纯白」），按 `R` / `Shift+R` 顺时针 / 逆时针旋转预览 90°（`Ctrl+R` 重置，不修改文件），按 `1` 或 Ctrl + 滚轮缩放，放大后可拖动平移，还可以把窗口置顶，方便边看边操作。
+- **HDR HEIC**：支持 HDR HEIC —— 主图带 PQ / HLG 时按 BT.2408（203 nit 参考白 + 高光滚降）色调映射到 SDR；iPhone 的 Apple HDR gain map 照片显示其 SDR 基础图（SDR 显示下的正确渲染），并在面板显示 `HDR 元数据`（如 `HDR gain map · 5.301× headroom`）与来源徽标标注。
 - **深色 / 浅色主题**：跟随 QuickLook 自身主题（自动 / 浅色 / 深色）或 Windows 应用主题，自动切换图片区、EXIF 面板、徽标与直方图的深色 / 白色配色。
 - **多语言界面**：随包 `Translations.config` 覆盖 QuickLook 全部 29 种语言块，经 QuickLook.Common `TranslationHelper` 读取；简体中文、繁體中文、English 为源码翻译，其余 26 种为完整机器翻译（欢迎修正）。跟随 Windows 显示语言，中文 Windows 保留回退检测。
 
@@ -220,7 +221,7 @@ quicklook-photo-exif-preview/
 ├── tools/geonames/build_geo_data.py       # 重新生成内嵌逆地理编码数据集
 ├── tools/geonames/build_immich_geodata.py # 生成中文 Immich /build/geodata 数据包
 ├── tools/release.py                       # 一键发布（改版本、测试、打包、CI、校验和、发布）
-├── tests/PhotoExifPreview.Tests/           # xUnit 测试（311 项）
+├── tests/PhotoExifPreview.Tests/           # xUnit 测试（317 项）
 │   └── fixtures/                           # 合成的小 JPEG（无个人数据）
 ├── packaging/
 │   ├── QuickLook.Plugin.Metadata.config    # .qlplugin 元数据
@@ -264,7 +265,7 @@ python3 tools/release.py 1.12.0 --notes-file /tmp/release-v1.12.0-notes.md
 
 ### 本地验证记录（macOS 交叉构建）
 
-- `dotnet test`：**311 / 311 通过**（含 `Translations.config` 29 种语言块 / 全部键非空且已翻译 / 回退与注入本地化测试；IPTC / GPS 方向与目标字段 / Sony Lens ID 映射测试；LibRaw 202611 相机矩阵 → sRGB 转换与扩展名候选判断；ICC 色彩管理：矩阵/TRC 解析、Display P3 / Adobe RGB → sRGB 转换、JPEG APP2 分段与 HEIF colr 提取、EXIF Adobe RGB 回退与内嵌 ICC 优先；合成 ARW/CR2/NEF/RAF TIFF 结构、内嵌 JPEG 提取、EXIF 解析、方向规则、16-bit 线性 DNG 解码的 Strip / Predictor / 缩放 / ColorMatrix1 与并行行解码、CR3 HEVC 盒解析、HEVC Y'CbCr → sRGB 与 PQ → SDR 色彩转换（参考值取自 lumen-raw 的数学）、任务取消、libheif 不可用回退）。
+- `dotnet test`：**317 / 317 通过**（含 `Translations.config` 29 种语言块 / 全部键非空且已翻译 / 回退与注入本地化测试；IPTC / GPS 方向与目标字段 / Sony Lens ID 映射测试；HDR HEIC（gain map 元数据 / PQ·HLG → SDR）测试；LibRaw 202611 相机矩阵 → sRGB 转换与扩展名候选判断；ICC 色彩管理：矩阵/TRC 解析、Display P3 / Adobe RGB → sRGB 转换、JPEG APP2 分段与 HEIF colr 提取、EXIF Adobe RGB 回退与内嵌 ICC 优先；合成 ARW/CR2/NEF/RAF TIFF 结构、内嵌 JPEG 提取、EXIF 解析、方向规则、16-bit 线性 DNG 解码的 Strip / Predictor / 缩放 / ColorMatrix1 与并行行解码、CR3 HEVC 盒解析、HEVC Y'CbCr → sRGB 与 PQ → SDR 色彩转换（参考值取自 lumen-raw 的数学）、任务取消、libheif 不可用回退）。
 - 真实样片 CLI 验证：
   - Sony Alpha 7 V `A7V06409.ARW`（41 MB，14-bit，Sony Lossless Compressed RAW 2）→ `相机内嵌 JPEG · JpgFromRaw · 7008 × 4672 · 全尺寸`；EXIF：`1/250 s · f/4 · ISO 100 · 200 mm · 0 EV · Sony ILCE-7M5 · FE 70-200mm F4 Macro G OSS II · 2026-11-29 16:48:57.865 (UTC+08:00)`；
   - Canon CR2 `IMG_0170.CR2` → `TIFF JPEG Strip · 5184 × 3456 · 全尺寸 · 应用方向 6`；

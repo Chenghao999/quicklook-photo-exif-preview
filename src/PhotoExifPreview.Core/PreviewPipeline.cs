@@ -393,6 +393,10 @@ namespace PhotoExifPreview.Core
                 result.Source = PreviewSourceKind.HeifDecoded;
                 result.SourceLabel = lang.Get(LocKeys.T0099);
                 result.SourceDetail = string.Format("{0} × {1} · HEVC/AV1", decoded.Width, decoded.Height);
+                // HDR HEIC: PQ/HLG primary images were tone-mapped in HeifDecoder; Apple gain map
+                // files keep their SDR base and report the gain map metadata.
+                if (!string.IsNullOrEmpty(decoded.HdrInfo))
+                    AppendSourceDetail(result, decoded.HdrInfo);
                 // libheif decodes HEVC to RGB in the image's own primaries (iPhones store
                 // Display P3 in the ICC profile). Convert to sRGB here so the UI can show the
                 // RGB pixels directly.

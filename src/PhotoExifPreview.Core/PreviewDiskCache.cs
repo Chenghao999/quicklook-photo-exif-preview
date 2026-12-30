@@ -20,7 +20,7 @@ namespace PhotoExifPreview.Core
     {
         // No practical limit: the disk cache keeps history until this very large safety cap is hit.
         public const long DefaultMaxBytes = 20L * 1024 * 1024 * 1024; // 20 GB safety cap
-        private const int FormatVersion = 9;
+        private const int FormatVersion = 10;
         private const long MaxEntryBytes = 256L * 1024 * 1024;
         private const string EntryExtension = ".qlpc";
         private static readonly byte[] Magic = { (byte)'Q', (byte)'L', (byte)'P', (byte)'C' };
@@ -364,6 +364,7 @@ namespace PhotoExifPreview.Core
             WriteString(writer, meta.InteropIndex);
             writer.Write(meta.ExifColorSpaceAdobeRgb);
             WriteString(writer, meta.IccProfile);
+            WriteString(writer, meta.HdrInfo);
             WriteString(writer, meta.Software);
             WriteNullableInt(writer, meta.Rating);
             writer.Write(meta.Width);
@@ -410,6 +411,7 @@ namespace PhotoExifPreview.Core
             meta.InteropIndex = ReadString(reader);
             meta.ExifColorSpaceAdobeRgb = reader.ReadBoolean();
             meta.IccProfile = ReadString(reader);
+            meta.HdrInfo = ReadString(reader);
             meta.Software = ReadString(reader);
             meta.Rating = ReadNullableInt(reader);
             meta.Width = reader.ReadInt32();

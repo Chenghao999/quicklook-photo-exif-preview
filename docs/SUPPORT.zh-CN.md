@@ -72,7 +72,7 @@ RAW 的预览分层管线（所有 RAW 都按这个顺序尝试）：
 | BMP | `.bmp` | Windows WIC | ✅ |
 | GIF（仅第一帧） | `.gif` | Windows WIC | ✅ |
 | WebP | `.webp` | Windows WIC（WebP 图像扩展） | ✅ |
-| HEIC / HEIF | `.heic` `.heif` `.hif` | 内置 libheif（libde265）→ Windows WIC | ✅（真实 HEIC 的 EXIF 已验证） |
+| HEIC / HEIF | `.heic` `.heif` `.hif` | 内置 libheif（libde265）→ Windows WIC；HDR：PQ/HLG 主图 → SDR 色调映射，Apple HDR gain map 显示 SDR 基础图并报告 HDR 元数据 | ✅（真实 HEIC 的 EXIF 与 Apple HDR gain map 元数据已验证） |
 | AVIF | `.avif` | 内置 libheif + dav1d → Windows WIC | ✅ |
 | 无扩展名照片文件 | — | 魔数识别（JPEG/PNG/TIFF/ORF/RW2/RAF/HEIF/AVIF/CR3/WebP） | ✅ |
 

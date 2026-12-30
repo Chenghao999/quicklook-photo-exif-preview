@@ -258,9 +258,7 @@ monopolise the CPU.
   prints it too, and it is stored in the disk cache (format version 2). Broken sidecar files are ignored.
   7 new unit tests (220 total); verified on real Sony ARW + Lightroom sidecars (rating 3 → ★★★☆☆).
 - ⬜ HEIC/AVIF: verify 10-bit and grid images with real phone samples; confirm irot/imir transforms with libheif.
-- ⬜ **HDR HEIC support (next)**: investigate iPhone HDR photos (10-bit HEVC + PQ/HLG, or gain-map auxiliary image)
-  under libheif 1.12 (washed out / overexposed?), decide on PQ/HLG → SDR tone mapping and applying the gain map
-  to the SDR preview; needs real HDR HEIC samples.
+- ✅ **HDR HEIC support (implemented 2026-12-30, pending release)**: research on a real iPhone 15 Pro Max HDR HEIC: the primary image is 8-bit SDR HEVC (Display P3 ICC) with a `urn:com:apple:photo:2020:aux:hdrgainmap` auxiliary image and XMP `HDRGainMapHeadroom=5.300947`; libheif 1.12 decodes the primary = the correct SDR rendition (with ICC P3 → sRGB). New `HdrHeic`: parses Apple gain-map metadata (Headroom / Version / aux type) and tone-maps PQ (16) / HLG (18) primary images to SDR (BT.2408 203-nit reference white + highlight roll-off, BT.2020 → sRGB; `HeifDecoder` detects the transfer via libheif `nclx` and calls it); the panel's Image & file section gains an `HDR metadata` row (e.g. `HDR gain map · 5.301× headroom`) and HEIC badges append `HDR PQ → SDR` / `HDR HLG → SDR` / `HDR gain map 5.3× · SDR`; 6 new tests (317 total); disk cache format 10. Real iPhone HDR HEIC metadata confirmed; rendering through the Windows libheif path still to be verified on Windows.
 - ⬜ **Reverse-geocoding border accuracy (next)**: add country-border polygon validation (Natural Earth 10m) with
   enclave/border handling instead of relying only on the nearest place (Vatican, San Marino, Monaco, Zhuhai/Macau,
   Shenzhen/Hong Kong, ...), with unit tests and a new dataset version.

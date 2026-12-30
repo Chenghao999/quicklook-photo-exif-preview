@@ -276,5 +276,6 @@ namespace PhotoExifPreview.Core
         public const string T0271 = "T0271";
         public const string T0272 = "T0272";
         public const string T0273 = "T0273";
+        public const string T0274 = "T0274";
     }
 }

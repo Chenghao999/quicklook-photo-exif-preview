@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 
@@ -10,6 +11,9 @@ namespace PhotoExifPreview.Core
         public int Height { get; set; }
         /// <summary>RGB24, top-down.</summary>
         public byte[] RgbPixels { get; set; }
+
+        /// <summary>HDR handling note (e.g. "HDR PQ → SDR", "HDR gain map 5.3× · SDR"), null for SDR.</summary>
+        public string HdrInfo { get; set; }
     }
 
     /// <summary>
@@ -72,6 +76,22 @@ namespace PhotoExifPreview.Core
 
         [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
         private static extern void heif_image_release(IntPtr image);
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct NclxProfile
+        {
+            public byte version;
+            public int color_primaries;
+            public int transfer_characteristics;
+            public int matrix_coefficients;
+            public byte full_range_flag;
+        }
+
+        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+        private static extern HeifError heif_image_handle_get_nclx_color_profile(IntPtr handle, out IntPtr profile);
+
+        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+        private static extern void heif_nclx_color_profile_free(IntPtr profile);
 
         public static bool EnsureLoaded(UiLanguage language, out string error)
         {
@@ -208,7 +228,48 @@ namespace PhotoExifPreview.Core
                                 Marshal.Copy(plane + y * stride, rgb, y * rowBytes, rowBytes);
                             }
 
-                            return new DecodedImage { Width = width, Height = height, RgbPixels = rgb };
+                            // HDR handling: a PQ/HLG primary image is tone-mapped to SDR; Apple HDR
+                            // gain map files keep their SDR base image (the correct SDR rendition)
+                            // and report the gain map metadata.
+                            string hdrInfo = null;
+                            try
+                            {
+                                IntPtr nclxPtr;
+                                if (heif_image_handle_get_nclx_color_profile(handle, out nclxPtr).Code == 0 &&
+                                    nclxPtr != IntPtr.Zero)
+                                {
+                                    try
+                                    {
+                                        var nclx = (NclxProfile)Marshal.PtrToStructure(nclxPtr, typeof(NclxProfile));
+                                        if (HdrHeic.IsHdrTransfer(nclx.transfer_characteristics))
+                                        {
+                                            rgb = HdrHeic.ConvertToSdr(rgb, width, height, nclx.transfer_characteristics);
+                                            hdrInfo = nclx.transfer_characteristics == HdrHeic.TransferPq
+                                                ? "HDR PQ → SDR"
+                                                : "HDR HLG → SDR";
+                                        }
+                                    }
+                                    finally
+                                    {
+                                        heif_nclx_color_profile_free(nclxPtr);
+                                    }
+                                }
+                            }
+                            catch
+                            {
+                                // nclx lookup is best-effort.
+                            }
+                            if (hdrInfo == null)
+                            {
+                                double headroom;
+                                int gainVersion;
+                                if (HdrHeic.TryParseAppleGainMap(data, out headroom, out gainVersion))
+                                    hdrInfo = string.Format(CultureInfo.InvariantCulture, "HDR gain map {0:0.#}× · SDR", headroom);
+                                else if (HdrHeic.HasAppleGainMapAuxType(data))
+                                    hdrInfo = "HDR gain map · SDR";
+                            }
+
+                            return new DecodedImage { Width = width, Height = height, RgbPixels = rgb, HdrInfo = hdrInfo };
                         }
                         finally
                         {

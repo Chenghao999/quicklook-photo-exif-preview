@@ -82,7 +82,7 @@ Extension set is identical to lumen-raw's RAW list (`arw sr2 srf crw cr2 cr3 nef
 | BMP | `.bmp` | Windows WIC | ✅ |
 | GIF (first frame only) | `.gif` | Windows WIC | ✅ |
 | WebP | `.webp` | Windows WIC (WebP Image Extension) | ✅ |
-| HEIC / HEIF | `.heic` `.heif` `.hif` | Bundled libheif (libde265) → Windows WIC | ✅ (EXIF verified on a real HEIC) |
+| HEIC / HEIF | `.heic` `.heif` `.hif` | Bundled libheif (libde265) → Windows WIC; HDR: PQ/HLG primary → SDR tone mapping, Apple HDR gain map shows the SDR base and reports HDR metadata | ✅ (EXIF and Apple HDR gain map metadata verified on a real HEIC) |
 | AVIF | `.avif` | Bundled libheif + dav1d → Windows WIC | ✅ |
 | Extensionless photo files | — | Magic-number sniffing (JPEG/PNG/TIFF/ORF/RW2/RAF/HEIF/AVIF/CR3/WebP) | ✅ |
 

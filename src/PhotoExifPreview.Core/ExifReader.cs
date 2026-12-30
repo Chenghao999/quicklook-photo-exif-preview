@@ -208,6 +208,56 @@ namespace PhotoExifPreview.Core
             }
             meta.ExifColorSpaceAdobeRgb = meta.ColorSpaceValue == 2 ||
                 (meta.InteropIndex == "R03" && meta.ColorSpaceValue != 1);
+            // HDR gain map metadata (iPhones): XMP HDRGainMap headroom reported by MetadataExtractor.
+            try
+            {
+                foreach (var d in dirs)
+                {
+                    if (d == null) continue;
+                    foreach (var tag in d.Tags)
+                    {
+                        if (string.Equals(tag.Name, "HDR Gain Map Headroom", StringComparison.OrdinalIgnoreCase) &&
+                            !string.IsNullOrWhiteSpace(tag.Description))
+                        {
+                            meta.HdrInfo = "HDR gain map · " + tag.Description.Trim() + "× headroom";
+                            break;
+                        }
+                    }
+                    if (!string.IsNullOrEmpty(meta.HdrInfo)) break;
+                }
+            }
+            catch
+            {
+                // HDR metadata is best-effort.
+            }
+            // Apple HDR gain map metadata (XMP HDRGainMapHeadroom): scan the container bytes
+            // directly (MetadataExtractor's XMP directory does not expose the custom namespace).
+            if (string.IsNullOrEmpty(meta.HdrInfo) && (kind == PhotoKind.Heif || kind == PhotoKind.Avif))
+            {
+                try
+                {
+                    using (var fs = new FileStream(meta.FilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                    {
+                        int toRead = (int)Math.Min(fs.Length, 4L * 1024 * 1024);
+                        var buffer = new byte[toRead];
+                        int read = 0;
+                        while (read < toRead)
+                        {
+                            int n = fs.Read(buffer, read, toRead - read);
+                            if (n <= 0) break;
+                            read += n;
+                        }
+                        double headroom;
+                        int gainVersion;
+                        if (HdrHeic.TryParseAppleGainMap(buffer, out headroom, out gainVersion))
+                            meta.HdrInfo = string.Format(CultureInfo.InvariantCulture, "HDR gain map · {0:0.###}× headroom", headroom);
+                    }
+                }
+                catch
+                {
+                    // HDR metadata is best-effort.
+                }
+            }
             // Embedded ICC profile (the authoritative colour space of the pixels).
             try
             {
@@ -410,6 +460,7 @@ namespace PhotoExifPreview.Core
             if (string.IsNullOrEmpty(iccDisplay) && meta.ExifColorSpaceAdobeRgb)
                 iccDisplay = lang.Get(LocKeys.T0045);
             Add(image, lang.Get(LocKeys.T0046), iccDisplay);
+            Add(image, lang.Get(LocKeys.T0274), meta.HdrInfo);
             if (meta.Orientation != 1)
                 Add(image, lang.Get(LocKeys.T0047), "EXIF Orientation " + meta.Orientation);
             Add(image, lang.Get(LocKeys.T0048), meta.Software);
