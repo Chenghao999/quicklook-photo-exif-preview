@@ -14,9 +14,9 @@ namespace QuickLook.Plugin.PhotoExifPreview
         private static readonly Brush RedFill = FrozenBrush(0x66, 0xFF, 0x5A, 0x5A);
         private static readonly Brush GreenFill = FrozenBrush(0x66, 0x5A, 0xDD, 0x6E);
         private static readonly Brush BlueFill = FrozenBrush(0x66, 0x5A, 0x96, 0xFF);
-        private static readonly Brush LightRedFill = FrozenBrush(0x80, 0xE5, 0x39, 0x35);
-        private static readonly Brush LightGreenFill = FrozenBrush(0x80, 0x43, 0xA0, 0x47);
-        private static readonly Brush LightBlueFill = FrozenBrush(0x80, 0x1E, 0x88, 0xE5);
+        private static readonly Brush LightRedFill = FrozenBrush(0x55, 0xE5, 0x39, 0x35);
+        private static readonly Brush LightGreenFill = FrozenBrush(0x55, 0x43, 0xA0, 0x47);
+        private static readonly Brush LightBlueFill = FrozenBrush(0x55, 0x1E, 0x88, 0xE5);
 
         private readonly Brush WhiteFill;
         private readonly Pen WhitePen;
@@ -25,6 +25,9 @@ namespace QuickLook.Plugin.PhotoExifPreview
         private readonly Brush BlueChannelFill;
         private readonly Pen LuminancePen;
         private readonly Pen GridPen;
+        private readonly Pen RedChannelStroke;
+        private readonly Pen GreenChannelStroke;
+        private readonly Pen BlueChannelStroke;
         private readonly Brush PlotBackground;
         private readonly bool _darkTheme;
 
@@ -35,10 +38,13 @@ namespace QuickLook.Plugin.PhotoExifPreview
             {
                 WhiteFill = FrozenBrush(0x70, 0xF2, 0xF2, 0xF2);
                 WhitePen = FrozenPen(0xE0, 0xFF, 0xFF, 0xFF, 1.2);
-                RedChannelFill = RedFill;
-                GreenChannelFill = GreenFill;
-                BlueChannelFill = BlueFill;
-                LuminancePen = FrozenPen(0xC0, 0xF2, 0xFF, 0xFF, 1.2);
+                RedChannelFill = FrozenBrush(0x44, 0xFF, 0x5A, 0x5A);
+                GreenChannelFill = FrozenBrush(0x44, 0x5A, 0xDD, 0x6E);
+                BlueChannelFill = FrozenBrush(0x44, 0x5A, 0x96, 0xFF);
+                RedChannelStroke = FrozenPen(0xF0, 0xFF, 0x6B, 0x6B, 1.2);
+                GreenChannelStroke = FrozenPen(0xF0, 0x6B, 0xE0, 0x7D, 1.2);
+                BlueChannelStroke = FrozenPen(0xF0, 0x6B, 0xA4, 0xFF, 1.2);
+                LuminancePen = FrozenPen(0x90, 0xF2, 0xF2, 0xF2, 1.0);
                 GridPen = FrozenPen(0x26, 0xFF, 0xFF, 0xFF, 1.0);
                 PlotBackground = FrozenBrush(0x33, 0x10, 0x11, 0x14);
             }
@@ -49,7 +55,10 @@ namespace QuickLook.Plugin.PhotoExifPreview
                 RedChannelFill = LightRedFill;
                 GreenChannelFill = LightGreenFill;
                 BlueChannelFill = LightBlueFill;
-                LuminancePen = FrozenPen(0xC0, 0x20, 0x22, 0x28, 1.2);
+                RedChannelStroke = FrozenPen(0xF0, 0xD3, 0x2F, 0x2F, 1.2);
+                GreenChannelStroke = FrozenPen(0xF0, 0x2E, 0x7D, 0x32, 1.2);
+                BlueChannelStroke = FrozenPen(0xF0, 0x15, 0x65, 0xC0, 1.2);
+                LuminancePen = FrozenPen(0x90, 0x20, 0x22, 0x28, 1.0);
                 GridPen = FrozenPen(0x26, 0x00, 0x00, 0x00, 1.0);
                 PlotBackground = FrozenBrush(0x22, 0x00, 0x00, 0x00);
             }
@@ -121,10 +130,24 @@ namespace QuickLook.Plugin.PhotoExifPreview
             if (max <= 0)
                 return;
 
-            DrawChannel(dc, data.Blue, max, left, right, top, bottom, BlueChannelFill, null);
-            DrawChannel(dc, data.Green, max, left, right, top, bottom, GreenChannelFill, null);
-            DrawChannel(dc, data.Red, max, left, right, top, bottom, RedChannelFill, null);
+            DrawChannel(dc, data.Blue, max, left, right, top, bottom, BlueChannelFill, BlueChannelStroke);
+            DrawChannel(dc, data.Green, max, left, right, top, bottom, GreenChannelFill, GreenChannelStroke);
+            DrawChannel(dc, data.Red, max, left, right, top, bottom, RedChannelFill, RedChannelStroke);
             DrawLuminance(dc, data.Luminance, max, left, right, top, bottom);
+        }
+
+        /// <summary>
+        /// Square-root response: lifts low/mid bins so a broad tonal distribution (or a single
+        /// dominant spike) does not flatten the rest of the histogram.
+        /// </summary>
+        private static double DisplayLevel(int count, int max)
+        {
+            if (count <= 0 || max <= 0)
+                return 0;
+            double ratio = count / (double)max;
+            if (ratio >= 1.0)
+                return 1.0;
+            return Math.Sqrt(ratio);
         }
 
         private static int MaxOf(int[] bins)
@@ -148,7 +171,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
                 for (int i = 0; i < HistogramData.BinCount; i++)
                 {
                     double x = left + (right - left) * i / (HistogramData.BinCount - 1.0);
-                    double v = Math.Min(1.0, bins[i] / (double)max);
+                    double v = DisplayLevel(bins[i], max);
                     double y = bottom - v * (bottom - top);
                     ctx.LineTo(new Point(x, y), stroke != null, false);
                 }
@@ -168,7 +191,7 @@ namespace QuickLook.Plugin.PhotoExifPreview
                 for (int i = 0; i < HistogramData.BinCount; i++)
                 {
                     double x = left + (right - left) * i / (HistogramData.BinCount - 1.0);
-                    double v = Math.Min(1.0, bins[i] / (double)max);
+                    double v = DisplayLevel(bins[i], max);
                     double y = bottom - v * (bottom - top);
                     if (!started)
                     {
