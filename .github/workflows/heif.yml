@@ -31,12 +31,12 @@ jobs:
             tar.exe -xzf (Join-Path 'heif-src' $i.name) -C heif-src
           }
           Get-ChildItem heif-src -Directory | Select-Object -ExpandProperty Name
-      - name: Build libheif + libde265 + dav1d (x64 and x86)
+      - name: Build libheif + libde265 + dav1d (x64, x86 and arm64)
         run: |
           $ErrorActionPreference = 'Stop'
           $root = Join-Path $PWD 'heif-artifact'
           New-Item -ItemType Directory -Force -Path $root | Out-Null
-          foreach ($arch in @('x64', 'x86')) {
+          foreach ($arch in @('x64', 'x86', 'arm64')) {
             $out = Join-Path $root $arch
             New-Item -ItemType Directory -Force -Path $out | Out-Null
             & .\tools\heif\build_heif.ps1 -SourceRoot (Join-Path $PWD 'heif-src') -OutDir $out -Arch $arch

@@ -4,7 +4,7 @@
 param(
     [Parameter(Mandatory = $true)][string]$SourceDir,
     [Parameter(Mandatory = $true)][string]$OutDir,
-    [ValidateSet('x64', 'x86')][string]$Arch = 'x64'
+    [ValidateSet('x64', 'x86', 'arm64')][string]$Arch = 'x64'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -23,7 +23,7 @@ if (-not (Test-Path $vswhere)) { throw 'vswhere.exe not found' }
 $vsPath = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
 $vcvars = Join-Path $vsPath 'VC\Auxiliary\Build\vcvarsall.bat'
 if (-not (Test-Path $vcvars)) { throw "vcvarsall.bat not found: $vcvars" }
-$machine = if ($Arch -eq 'x86') { 'X86' } else { 'X64' }
+$machine = switch ($Arch) { 'x86' { 'X86' } 'arm64' { 'ARM64' } default { 'X64' } }
 
 $sources = @(Get-ChildItem -Path (Join-Path $root 'src') -Recurse -Filter *.cpp | Where-Object { $_.Name -notlike '*_ph.cpp' } | Sort-Object FullName | ForEach-Object { $_.FullName })
 $sources += $bridge
@@ -84,7 +84,7 @@ Architecture:   $Arch
 LibRaw version: 0.23.0-Snapshot202611
 LibRaw source:  https://github.com/LibRaw/LibRaw commit a9a14b1970d1 (2026-11-08)
 Bridge source:  tools/raw23/raw23_bridge.cpp
-Built by:       .github/workflows/raw23.yml (GitHub Actions windows-latest, MSVC x64)
+Built by:       .github/workflows/raw23.yml (GitHub Actions windows-latest, MSVC)
 Options:        /O2 /MD, no OpenMP, no JPEG/LCMS/ZLIB dependencies
 SHA256:         $sha
 "@
