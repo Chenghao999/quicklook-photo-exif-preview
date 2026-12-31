@@ -49,7 +49,7 @@ Sony ARW 和其他品牌的 RAW 走同一套预览管线（见[支持的格式](
 ## 功能特性
 
 - **按空格即看**：在资源管理器里按空格就能预览照片——支持 JPEG、PNG、TIFF、BMP、GIF、WebP、HEIC/HEIF、AVIF，以及 Sony、Canon、Nikon、Fujifilm、Panasonic、Olympus/OM System、Pentax、Samsung、Leica、Hasselblad、Phase One/Leaf/Mamiya、Epson、Minolta、Kodak 的 RAW 和 DNG。
-- **顶部紧凑地址**：有 GPS 地名的照片在面板文件名下方直接显示一行紧凑地址，如 `中国 河南省 洛阳市 洛龙区`。
+- **顶部紧凑地址**：有 GPS 地名的照片在面板机型 / 镜头行上方直接显示一行紧凑地址，如 `中国 河南省 洛阳市 洛龙区`。
 - **完整 EXIF 面板**：右侧面板先显示关键参数（等效 35mm 焦距、光圈、快门、ISO），再按「拍摄参数 / 器材 / 图像与文件 / 时间 / 位置（坐标与地名，中文界面下中国大陆与港澳台显示中文） / 作者与版权」分组列出，并可展开查看全部 EXIF 标签。
 - **星级评分——查看与修改**：从 Lightroom 风格的 `.xmp` 附件或文件内嵌 XMP 读取评分（0–5），显示在面板和照片左上角；按 `Ctrl` + `0`–`5` 或点击星星即可打分，结果保存到照片旁的 `.xmp` 附件（绝不修改照片本身）。
 - **Sony Alpha 7 V（ILCE-7M5）ARW**：直接从 ARW 容器读取相机写入的全尺寸内嵌 JPEG（7008 × 4672），14-bit 的 *Lossless Compressed RAW 2* 与 *Compressed RAW 2* 都能秒开，不用等传感器解码，也不依赖 LibRaw 是否支持新机型。
@@ -59,6 +59,7 @@ Sony ARW 和其他品牌的 RAW 走同一套预览管线（见[支持的格式](
 - **色彩管理**：读取内嵌 ICC 配置文件（如 iPhone 的 Display P3、相机的 Adobe RGB）或 EXIF 色彩空间标记（Adobe RGB / Interoperability Index R03），把宽色域预览转换到 sRGB 再显示，避免偏色、发灰；面板「图像与文件」显示 ICC 配置文件，来源徽标注明 `Display P3 → sRGB` 等。
 - **翻看飞快**：最近看过的照片、解码位图和磁盘缓存都会保留，同文件夹的前后各两张会在后台预取，方向键连续翻看几乎无等待。
 - **顺手的小操作**：按 `I` 隐藏 / 显示面板，按 `H` 显示 / 隐藏面板中机型与镜头下方的直方图（表头可切换「彩色」/「纯白」），按 `R` / `Shift+R` 顺时针 / 逆时针旋转预览 90°（`Ctrl+R` 重置，不修改文件），按 `1` 或 Ctrl + 滚轮缩放，放大后可拖动平移，还可以把窗口置顶，方便边看边操作。
+- **多架构**：原生库按架构分目录随包提供 **x64 与 x86** 两套（`libraw23/x64|x86`、`libheif/x64|x86`），加载器已支持 arm64 目录条件（待二进制）。
 - **360° 全景**：内置 360° 照片/视频查看（借鉴并集成 QuickLook.Plugin.SphereViewer，WebView2 + Photo Sphere Viewer/three.js）：XMP `GPano:ProjectionType=equirectangular` 的 JPG/JPEG 自动以球面显示；支持 Insta360 `.insp`（双鱼眼照片）与 `.lrv` / `.insv`（全景视频，`.insv` 使用同名 `.lrv` 代理）并可用相机 IMU 数据保持地平线水平；拖动环视、滚轮缩放、方向键旋转、`Esc` 返回平面。插件 Priority 提到 30，无需再装 SphereViewer。
 - **HDR HEIC**：支持 HDR HEIC —— 主图带 PQ / HLG 时按 BT.2408（203 nit 参考白 + 高光滚降）色调映射到 SDR；iPhone 的 Apple HDR gain map 照片显示其 SDR 基础图（SDR 显示下的正确渲染），并在面板显示 `HDR 元数据`（如 `HDR gain map · 5.301× headroom`）与来源徽标标注。
 - **深色 / 浅色主题**：跟随 QuickLook 自身主题（自动 / 浅色 / 深色）或 Windows 应用主题，自动切换图片区、EXIF 面板、徽标与直方图的深色 / 白色配色。
@@ -117,7 +118,7 @@ RAW 扩展名集合与管线参考 [lumen-raw](https://github.com/hety0211/lumen
 | 软件 | 界面语言 |
 | --- | --- |
 | **QuickLook 4.6.0**（宿主） | 29 种语言：العربية、Català、Deutsch、Ελληνικά、English、Español、Français、עברית、हिन्दी、Magyar、Indonesia、Italiano、日本語、한국어、मराठी、Norsk bokmål、Nederlands、Polski、Português (Brasil)、Português (Portugal)、Română、Русский、Slovenčina、Svenska、Türkçe、Українська、Tiếng Việt、简体中文、繁體中文 |
-| **本插件**（v2.0.0-beta.3） | **随包 `Translations.config`，覆盖 QuickLook 全部 29 种语言块**，通过 QuickLook.Common 的 `TranslationHelper` 读取插件自己的配置文件（显式路径；回退顺序与 QuickLook 一致：精确语言 → 父语言 → `en` → 键名）。**简体中文 / 繁體中文 / English** 为完整维护的源码翻译；其余 26 种语言已提供完整机器翻译（第一版，欢迎母语者修正）。语言检测沿用 Windows 显示语言，并在中文 Windows 宿主线程语言异常时回退 `InstalledUICulture` / `GetUserDefaultUILanguage()`。Core 不内嵌任何 UI 文本，只用 `LocKeys` 键 + 注入的 `UiLanguage.Get(key)`。文档：[English](README.md) / [简体中文](README.zh-CN.md)。 |
+| **本插件**（v2.0.0-beta.4） | **随包 `Translations.config`，覆盖 QuickLook 全部 29 种语言块**，通过 QuickLook.Common 的 `TranslationHelper` 读取插件自己的配置文件（显式路径；回退顺序与 QuickLook 一致：精确语言 → 父语言 → `en` → 键名）。**简体中文 / 繁體中文 / English** 为完整维护的源码翻译；其余 26 种语言已提供完整机器翻译（第一版，欢迎母语者修正）。语言检测沿用 Windows 显示语言，并在中文 Windows 宿主线程语言异常时回退 `InstalledUICulture` / `GetUserDefaultUILanguage()`。Core 不内嵌任何 UI 文本，只用 `LocKeys` 键 + 注入的 `UiLanguage.Get(key)`。文档：[English](README.md) / [简体中文](README.zh-CN.md)。 |
 
 欢迎为插件补充翻译——所有界面文字都在 `src/QuickLook.Plugin.PhotoExifPreview/Translations.config` 的对应语言块中（键名见 `src/PhotoExifPreview.Core/LocKeys.cs`）；机器学习/人工译文都可以直接提交，`TranslationsConfigTests` 会检查 29 种语言块的键是否齐全、非空且确实已翻译。
 
@@ -141,12 +142,12 @@ RAW 扩展名集合与管线参考 [lumen-raw](https://github.com/hety0211/lumen
 
 ## 安装
 
-1. 打开 [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases)，下载 `QuickLook.Plugin.PhotoExifPreview-2.0.0-beta.3.qlplugin`。
+1. 打开 [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases)，下载 `QuickLook.Plugin.PhotoExifPreview-2.0.0-beta.4.qlplugin`。
 2. **双击**它（或在资源管理器中选中后按空格），QuickLook 会弹出插件安装面板，点击安装。
 3. 右键系统托盘里的 QuickLook 图标 → **Quit**，然后重新启动 QuickLook。
 4. 在资源管理器里选中照片按空格即可。
 
-**手动安装**：把 `QuickLook.Plugin.PhotoExifPreview-2.0.0-beta.3.zip` 解压到
+**手动安装**：把 `QuickLook.Plugin.PhotoExifPreview-2.0.0-beta.4.zip` 解压到
 
 ```
 %AppData%\pooi.moe\QuickLook\QuickLook.Plugin\QuickLook.Plugin.PhotoExifPreview\
@@ -272,7 +273,7 @@ python3 tools/release.py 1.15.0 --notes-file /tmp/release-v1.15.0-notes.md
 
 ## Windows 实测清单
 
-1. 双击 `QuickLook.Plugin.PhotoExifPreview-2.0.0-beta.3.qlplugin` → QuickLook 弹出安装面板 → 安装 → 退出并重启 QuickLook。
+1. 双击 `QuickLook.Plugin.PhotoExifPreview-2.0.0-beta.4.qlplugin` → QuickLook 弹出安装面板 → 安装 → 退出并重启 QuickLook。
 2. 选中一张 Alpha 7 V 的 **ARW** 按空格：
    - 画面方向正确、满幅 3:2，无黑边、无裁切错位；
    - 左下角徽标显示 `相机内嵌 JPEG · JpgFromRaw · 7008 × 4672 · 全尺寸 · 14-bit · Sony Lossless Compressed RAW 2`；

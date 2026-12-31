@@ -1,8 +1,9 @@
+Architecture: x86
 libheif:  v1.23.7  (https://github.com/strukturag/libheif)
 libde265: v1.1.3   (https://github.com/strukturag/libde265)
 dav1d:    1.6.0    (https://code.videolan.org/videolan/dav1d)
 Built by: .github/workflows/heif.yml (GitHub Actions windows-latest, MSVC x64)
 Options:  dav1d asm disabled; libheif built-in codecs only (libde265 + dav1d, plugin loading off)
-libheif.dll  SHA256: a7570c0c217c095fbbe8a0b8ac26fbe22e0b9be18b9b7bbb4cf099f086e6a271
-libde265.dll SHA256: 832283d748ec04b5ee9cb58209bd8b800ede6d10c29f9c870e22288a3f32ca2e
-dav1d.dll    SHA256: 982a5a5716c227dceb54ba04e87ab18d14eb22e72d69dd3c26394e6a683c5ad5
+libheif.dll  SHA256: 4929a48837ae6bb2f39af1c3cbc72a5f2aa226d673b959ed80ad12c7010aa274
+libde265.dll SHA256: d5a76d4f1b875c6852905e129879b8e78af59c4903398446f7e2515dba3aa9f1
+dav1d.dll    SHA256: 520a988e11743c67f69dfcff65c5b88c4e0958834764be44db339466e022ccec

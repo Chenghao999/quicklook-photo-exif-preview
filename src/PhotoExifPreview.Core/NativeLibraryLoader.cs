@@ -117,8 +117,8 @@ namespace PhotoExifPreview.Core
                     {
                         foreach (var dependency in dependencies)
                         {
-                            string dependencyPath = ResolveDllPath(usedDir, dependency);
-                            if (dependencyPath != null && LoadLibraryW(dependencyPath) == IntPtr.Zero)
+                            string dependencyPath = Path.Combine(usedDir, dependency);
+                            if (File.Exists(dependencyPath) && LoadLibraryW(dependencyPath) == IntPtr.Zero)
                             {
                                 cachedError = string.Format(language.Get(dependencyFailKey), dependency, Marshal.GetLastWin32Error());
                                 error = cachedError;
