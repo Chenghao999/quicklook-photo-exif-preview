@@ -21,11 +21,15 @@ namespace QuickLook.Plugin.PhotoExifPreview
         private const double PanelWidth = 348;
 
         private PhotoPreviewPanel _panel;
+        private SpherePanel _spherePanel;
+        private SphereMedia _sphereMedia;
         private CancellationTokenSource _cancellation;
 
+        // Higher than our former 20 and SphereViewer (10): this plugin now also handles 360° panoramas
+        // (equirectangular JPEG, Insta360 .insp/.insv/.lrv) itself, so no second plugin is needed.
         public int Priority
         {
-            get { return 20; }
+            get { return 30; }
         }
 
         public void Init()
@@ -36,11 +40,27 @@ namespace QuickLook.Plugin.PhotoExifPreview
 
         public bool CanHandle(string path)
         {
+            if (string.IsNullOrEmpty(path) || Directory.Exists(path))
+                return false;
+            if (MediaDetector.Detect(path) != null)
+                return true;
             return PhotoFormats.CanHandle(path);
         }
 
         public void Prepare(string path, ContextObject context)
         {
+            _sphereMedia = MediaDetector.Detect(path);
+            if (_sphereMedia != null)
+            {
+                context.Title = _sphereMedia.IsProxy
+                    ? Path.GetFileName(path) + " (preview: " + Path.GetFileName(_sphereMedia.SourcePath) + ")"
+                    : Path.GetFileName(path);
+                try { context.Theme = UiTheme.IsDark() ? Themes.Dark : Themes.Light; } catch { }
+                var area = SystemParameters.WorkArea;
+                context.PreferredSize = new Size(Math.Min(1280, area.Width * 0.8), Math.Min(800, area.Height * 0.8));
+                return;
+            }
+
             // Cheap dimension probe (embedded JPEG header / WIC header) gives the aspect ratio for
             // a window that fits the photo instead of a fixed 800x600 box. Full EXIF stays in View.
             // When the EXIF panel was hidden with I, its width is not part of the preferred window size.
@@ -57,6 +77,17 @@ namespace QuickLook.Plugin.PhotoExifPreview
 
         public void View(string path, ContextObject context)
         {
+            if (_sphereMedia != null)
+            {
+                var sphere = new SpherePanel();
+                _spherePanel = sphere;
+                sphere.Finished += _ => context.IsBusy = false;
+                context.ViewerContent = sphere;
+                context.IsBusy = true;
+                sphere.Load(_sphereMedia);
+                return;
+            }
+
             _cancellation = new CancellationTokenSource();
             var cancellation = _cancellation;
 
@@ -178,6 +209,17 @@ namespace QuickLook.Plugin.PhotoExifPreview
             {
                 // ignored
             }
+
+            try
+            {
+                _spherePanel?.Dispose();
+            }
+            catch
+            {
+                // ignored
+            }
+            _spherePanel = null;
+            _sphereMedia = null;
 
             _panel = null;
             _cancellation = null;

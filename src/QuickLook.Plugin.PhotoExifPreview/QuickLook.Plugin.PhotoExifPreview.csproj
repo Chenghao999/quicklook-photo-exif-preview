@@ -29,6 +29,8 @@
     <!-- Native runtimes are copied explicitly below into libraw/ and libheif/. -->
     <PackageReference Include="Sdcb.LibRaw.runtime.win64" Version="0.21.1" ExcludeAssets="all" GeneratePathProperty="true" />
     <PackageReference Include="FileOnQ.Imaging.Heif" Version="1.0.1" ExcludeAssets="all" GeneratePathProperty="true" />
+    <!-- WebView2 for 360° panorama previews (Photo Sphere Viewer in viewer/); same SDK version as QuickLook's HTML viewer. -->
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3912.50" />
   </ItemGroup>
 
   <ItemGroup>
@@ -57,6 +59,7 @@
     <None Include="native\raw23\BUILD-INFO.txt" Link="libraw23\BUILD-INFO.txt" CopyToOutputDirectory="PreserveNewest" Visible="false" />
     <!-- Plugin UI translations (all 29 QuickLook languages); shipped next to the plugin DLL. -->
     <None Include="Translations.config" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="viewer\**\*" LinkBase="viewer" CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
 
 </Project>

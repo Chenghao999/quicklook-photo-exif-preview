@@ -76,6 +76,8 @@ RAW 的预览分层管线（所有 RAW 都按这个顺序尝试）：
 | AVIF | `.avif` | 内置 libheif + dav1d → Windows WIC | ✅ |
 | 无扩展名照片文件 | — | 魔数识别（JPEG/PNG/TIFF/ORF/RW2/RAF/HEIF/AVIF/CR3/WebP） | ✅ |
 
+- **360° 全景**：XMP GPano 等距柱状 JPG/JPEG、Insta360 `.insp`/`.lrv`/`.insv`（需同名 `.lrv`）由 WebView2 + Photo Sphere Viewer/three.js 显示为可交互球面（调用相机运动数据摆平地平线）。
+
 ## 5. EXIF 面板内容
 
 - **参数卡片**：快门速度、光圈、ISO、焦距、曝光补偿。

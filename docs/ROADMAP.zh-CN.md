@@ -71,6 +71,8 @@
 - **对我们的启示**：当前「25 km 内人口最多选 City」避免了罗马照片被梵蒂冈捕获（Rome 231 万 > Vatican 829），但真正在梵蒂冈 / 圣马力诺 / 摩纳哥境内拍的照片以及边境地区仍可能归错；港澳台已通过「最近点属于港澳台时优先在本地区选城市」规避珠海 / 深圳抢走澳门 / 香港；将来做其他地区地名汉化或提升准确度时，需要加入国界多边形（Natural Earth 10m）校验 / 飞地判断，而不是只靠最近点；任何点集过滤或增补都必须重新评估边界影响。
 - **Immich 原始点集汉化**：`tools/geonames/build_immich_geodata.py` 可从同一批原始数据生成 Immich 兼容的 `/build/geodata` 文件夹与 zip（不增删 `cities500` 点，只替换中国大陆与港澳台的中文名称，国家名统一为 中国），默认输出 `artifacts/immich-geodata-zh/` 与 `.zip`。
 
+- ✅ **360° 全景查看（2026-12-31 已实现，待发版）**：集成 QuickLook.Plugin.SphereViewer（MIT）的 MediaDetector / SpherePanel / TiltTrack / Log 与 viewer（Photo Sphere Viewer 5.15.1 + three.js 0.185.1，~1 MB）：XMP `GPano:ProjectionType=equirectangular` 的 JPEG 自动球面显示，Insta360 `.insp`/`.lrv`/`.insv`（`.insv` 需同名 `.lrv`）双鱼眼在线拼接并用相机 IMU 数据摆平地平线；新增 Microsoft.Web.WebView2 依赖（与 QuickLook 自带 HtmlViewer 同版本 1.0.3912.50）；Plugin Priority 20 → 30，高于 SphereViewer(10)，无需再装第二个插件；打包产物增加 `viewer/` 与 WebView2 运行时 DLL，安装包约 9.5 MB。
+
 ## P1 — 多语言支持与 QuickLook 自身的多语言机制对齐
 
 > ✅ **2026-12-29 已实现（v1.9.0）**：插件随包 29 个语言块的 `Translations.config`，经 `QuickLook.Common.Helpers.TranslationHelper` 显式路径读取；Core 不再内嵌 UI 文本，全部改为 `LocKeys` + 注入的 `UiLanguage.Get(key)`；`TranslationsConfigTests` 校验 29 个语言块与全部键非空、未知语言回退 en、父语言解析；zh-CN / zh-TW / en 为正式翻译，其余 26 种已补齐完整机器翻译（第一版，欢迎母语者修正）。CLI 支持任意 locale（`--lang ja` 等）。

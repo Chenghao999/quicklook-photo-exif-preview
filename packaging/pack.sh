@@ -62,7 +62,9 @@ for required in \
     libheif/libde265.dll \
     libheif/dav1d.dll \
     libraw23/raw23_bridge.dll \
-    Translations.config; do
+    Translations.config \
+    viewer/index.html \
+    viewer/vendor/versions.json; do
     if [ ! -f "$STAGE/$required" ]; then
         echo "ERROR: missing $required in staged package" >&2
         exit 1

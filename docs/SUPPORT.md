@@ -86,6 +86,8 @@ Extension set is identical to lumen-raw's RAW list (`arw sr2 srf crw cr2 cr3 nef
 | AVIF | `.avif` | Bundled libheif + dav1d → Windows WIC | ✅ |
 | Extensionless photo files | — | Magic-number sniffing (JPEG/PNG/TIFF/ORF/RW2/RAF/HEIF/AVIF/CR3/WebP) | ✅ |
 
+- **360° panoramas**: XMP GPano equirectangular JPG/JPEG and Insta360 `.insp` / `.lrv` / `.insv` (with its `.lrv` proxy) are shown as an interactive sphere via WebView2 + Photo Sphere Viewer / three.js (camera motion data keeps the horizon level).
+
 ## 5. EXIF panel content
 
 - **Chips**: shutter speed, aperture, ISO, focal length, exposure compensation.
