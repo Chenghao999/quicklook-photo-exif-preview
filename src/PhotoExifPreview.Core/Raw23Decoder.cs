@@ -23,59 +23,9 @@ namespace PhotoExifPreview.Core
 
         public static bool EnsureLoaded(UiLanguage language, out string error)
         {
-            lock (Gate)
-            {
-                if (_state == 1)
-                {
-                    error = null;
-                    return true;
-                }
-                if (_state == -1)
-                {
-                    error = _error;
-                    return false;
-                }
-
-                _state = -1;
-                try
-                {
-                    if (Environment.OSVersion.Platform != PlatformID.Win32NT)
-                    {
-                        _error = language.Get(LocKeys.T0105);
-                        error = _error;
-                        return false;
-                    }
-
-                    string baseDir = Path.GetDirectoryName(typeof(Raw23Native).Assembly.Location) ?? ".";
-                    string dir = Environment.GetEnvironmentVariable("PHOTOEXIF_RAW23_DIR");
-                    if (string.IsNullOrEmpty(dir))
-                        dir = Path.Combine(baseDir, "libraw23");
-                    string bridgePath = Path.Combine(dir, "raw23_bridge.dll");
-                    if (!File.Exists(bridgePath))
-                    {
-                        _error = language.Get(LocKeys.T0106);
-                        error = _error;
-                        return false;
-                    }
-
-                    if (LoadLibraryW(bridgePath) == IntPtr.Zero)
-                    {
-                        _error = string.Format(language.Get(LocKeys.T0247), Marshal.GetLastWin32Error());
-                        error = _error;
-                        return false;
-                    }
-
-                    _state = 1;
-                    error = null;
-                    return true;
-                }
-                catch (Exception ex)
-                {
-                    _error = language.Get(LocKeys.T0107) + ex.Message;
-                    error = _error;
-                    return false;
-                }
-            }
+            return NativeLibraryLoader.EnsureLoaded(Gate, ref _state, ref _error, typeof(Raw23Native),
+                "PHOTOEXIF_RAW23_DIR", "libraw23", "raw23_bridge.dll", null,
+                LocKeys.T0105, LocKeys.T0106, LocKeys.T0106, LocKeys.T0247, LocKeys.T0107, language, out error);
         }
     }
 

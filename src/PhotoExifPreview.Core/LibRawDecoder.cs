@@ -33,80 +33,14 @@ namespace PhotoExifPreview.Core
 
         public static bool IsWindows
         {
-            get { return Environment.OSVersion.Platform == PlatformID.Win32NT; }
+            get { return NativeLibraryLoader.IsWindows; }
         }
 
         public static bool EnsureLoaded(UiLanguage language, out string error)
         {
-            lock (Gate)
-            {
-                if (_state == 1)
-                {
-                    error = null;
-                    return true;
-                }
-                if (_state == -1)
-                {
-                    error = _error;
-                    return false;
-                }
-
-                _state = -1;
-                try
-                {
-                    if (!IsWindows)
-                    {
-                        _error = language.Get(LocKeys.T0081);
-                        error = _error;
-                        return false;
-                    }
-
-                    string baseDir = Path.GetDirectoryName(typeof(LibRawNative).Assembly.Location) ?? ".";
-                    // PHOTOEXIF_LIBRAW_DIR lets the CLI use the native folder from an extracted
-                    // .qlplugin package during Windows-side verification.
-                    string libDir = Environment.GetEnvironmentVariable("PHOTOEXIF_LIBRAW_DIR");
-                    if (string.IsNullOrEmpty(libDir))
-                        libDir = Path.Combine(baseDir, "libraw");
-                    string librawPath = Path.Combine(libDir, "libraw.dll");
-                    if (!File.Exists(librawPath))
-                    {
-                        _error = language.Get(LocKeys.T0082);
-                        error = _error;
-                        return false;
-                    }
-
-                    // Dependencies first. raw_r.dll ships as libraw.dll so that Sdcb.LibRaw's
-                    // DllImport("libraw.dll") binds to this preloaded module.
-                    var dependencies = new[] { "jpeg8.dll", "lcms2.dll", "zlib1.dll" };
-                    foreach (var dependency in dependencies)
-                    {
-                        string path = Path.Combine(libDir, dependency);
-                        if (File.Exists(path) && LoadLibraryW(path) == IntPtr.Zero)
-                        {
-                            _error = string.Format(language.Get(LocKeys.T0240), dependency, Marshal.GetLastWin32Error());
-                            error = _error;
-                            return false;
-                        }
-                    }
-
-                    if (LoadLibraryW(librawPath) == IntPtr.Zero)
-                    {
-                        _error = string.Format(language.Get(LocKeys.T0241), Marshal.GetLastWin32Error());
-                        error = _error;
-                        return false;
-                    }
-
-                    _state = 1;
-                    error = null;
-                    return true;
-                }
-                catch (Exception ex)
-                {
-                    _error = language.Get(LocKeys.T0083) + ex.Message;
-                    error = _error;
-                    return false;
-                }
-            }
+            return NativeLibraryLoader.EnsureLoaded(Gate, ref _state, ref _error, typeof(LibRawNative),
+                "PHOTOEXIF_LIBRAW_DIR", "libraw", "libraw.dll", new[] { "jpeg8.dll", "lcms2.dll", "zlib1.dll" },
+                LocKeys.T0081, LocKeys.T0082, LocKeys.T0240, LocKeys.T0241, LocKeys.T0083, language, out error);
         }
     }
 

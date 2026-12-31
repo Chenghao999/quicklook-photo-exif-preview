@@ -520,51 +520,9 @@ namespace PhotoExifPreview.Core
 
         public static bool EnsureLoaded(UiLanguage language, out string error)
         {
-            lock (Gate)
-            {
-                if (_state == 1) { error = null; return true; }
-                if (_state == -1) { error = _error; return false; }
-
-                _state = -1;
-                try
-                {
-                    if (Environment.OSVersion.Platform != PlatformID.Win32NT)
-                    {
-                        _error = language.Get(LocKeys.T0001);
-                        error = _error;
-                        return false;
-                    }
-
-                    string baseDir = Path.GetDirectoryName(typeof(De265Native).Assembly.Location) ?? ".";
-                    string dir = Environment.GetEnvironmentVariable("PHOTOEXIF_LIBHEIF_DIR");
-                    if (string.IsNullOrEmpty(dir))
-                        dir = Path.Combine(baseDir, "libheif");
-                    string dllPath = Path.Combine(dir, "libde265.dll");
-                    if (!File.Exists(dllPath))
-                    {
-                        _error = language.Get(LocKeys.T0002);
-                        error = _error;
-                        return false;
-                    }
-
-                    if (LoadLibraryW(dllPath) == IntPtr.Zero)
-                    {
-                        _error = string.Format(language.Get(LocKeys.T0237), Marshal.GetLastWin32Error());
-                        error = _error;
-                        return false;
-                    }
-
-                    _state = 1;
-                    error = null;
-                    return true;
-                }
-                catch (Exception ex)
-                {
-                    _error = language.Get(LocKeys.T0003) + ex.Message;
-                    error = _error;
-                    return false;
-                }
-            }
+            return NativeLibraryLoader.EnsureLoaded(Gate, ref _state, ref _error, typeof(De265Native),
+                "PHOTOEXIF_LIBHEIF_DIR", "libheif", "libde265.dll", null,
+                LocKeys.T0001, LocKeys.T0002, LocKeys.T0002, LocKeys.T0237, LocKeys.T0003, language, out error);
         }
     }
 

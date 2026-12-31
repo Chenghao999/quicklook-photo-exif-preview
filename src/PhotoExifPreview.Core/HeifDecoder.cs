@@ -95,72 +95,9 @@ namespace PhotoExifPreview.Core
 
         public static bool EnsureLoaded(UiLanguage language, out string error)
         {
-            lock (Gate)
-            {
-                if (_state == 1)
-                {
-                    error = null;
-                    return true;
-                }
-                if (_state == -1)
-                {
-                    error = _error;
-                    return false;
-                }
-
-                _state = -1;
-                try
-                {
-                    if (Environment.OSVersion.Platform != PlatformID.Win32NT)
-                    {
-                        _error = language.Get(LocKeys.T0070);
-                        error = _error;
-                        return false;
-                    }
-
-                    string baseDir = Path.GetDirectoryName(typeof(HeifDecoder).Assembly.Location) ?? ".";
-                    string heifDir = Environment.GetEnvironmentVariable("PHOTOEXIF_LIBHEIF_DIR");
-                    if (string.IsNullOrEmpty(heifDir))
-                        heifDir = Path.Combine(baseDir, "libheif");
-                    string dllPath = Path.Combine(heifDir, "libheif.dll");
-                    if (!File.Exists(dllPath))
-                    {
-                        _error = language.Get(LocKeys.T0071);
-                        error = _error;
-                        return false;
-                    }
-
-                    // libheif imports its codec libraries at load time; preload them from the
-                    // same folder with absolute paths first.
-                    foreach (var dependency in new[] { "libde265.dll", "dav1d.dll" })
-                    {
-                        string dependencyPath = Path.Combine(heifDir, dependency);
-                        if (File.Exists(dependencyPath) && LoadLibraryW(dependencyPath) == IntPtr.Zero)
-                        {
-                            _error = string.Format(language.Get(LocKeys.T0238), dependency, Marshal.GetLastWin32Error());
-                            error = _error;
-                            return false;
-                        }
-                    }
-
-                    if (LoadLibraryW(dllPath) == IntPtr.Zero)
-                    {
-                        _error = string.Format(language.Get(LocKeys.T0239), Marshal.GetLastWin32Error());
-                        error = _error;
-                        return false;
-                    }
-
-                    _state = 1;
-                    error = null;
-                    return true;
-                }
-                catch (Exception ex)
-                {
-                    _error = language.Get(LocKeys.T0072) + ex.Message;
-                    error = _error;
-                    return false;
-                }
-            }
+            return NativeLibraryLoader.EnsureLoaded(Gate, ref _state, ref _error, typeof(HeifDecoder),
+                "PHOTOEXIF_LIBHEIF_DIR", "libheif", "libheif.dll", new[] { "libde265.dll", "dav1d.dll" },
+                LocKeys.T0070, LocKeys.T0071, LocKeys.T0238, LocKeys.T0239, LocKeys.T0072, language, out error);
         }
 
         public static DecodedImage Decode(string path, UiLanguage language, out string error)
