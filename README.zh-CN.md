@@ -10,7 +10,7 @@
 [![License](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
 [![Build](https://github.com/Chenghao999/quicklook-photo-exif-preview/actions/workflows/build.yml/badge.svg)](https://github.com/Chenghao999/quicklook-photo-exif-preview/actions/workflows/build.yml)
 
-[![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20x64-0078D6?logo=windows&logoColor=white)](https://learn.microsoft.com/windows/)
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20x64%20%7C%20x86%20%7C%20ARM64-0078D6?logo=windows&logoColor=white)](https://learn.microsoft.com/windows/)
 [![UI languages](https://img.shields.io/badge/UI%20languages-29%20(QuickLook)-blue)](https://github.com/Chenghao999/quicklook-photo-exif-preview/blob/main/README.zh-CN.md#多语言与-quicklook-覆盖范围)
 [![Formats](https://img.shields.io/badge/formats-RAW%20%2B%20JPEG%20%2F%20PNG%20%2F%20HEIC%20%2F%20AVIF-informational)](https://github.com/Chenghao999/quicklook-photo-exif-preview/blob/main/README.zh-CN.md#支持的格式)
 
@@ -59,7 +59,7 @@ Sony ARW 和其他品牌的 RAW 走同一套预览管线（见[支持的格式](
 - **色彩管理**：读取内嵌 ICC 配置文件（如 iPhone 的 Display P3、相机的 Adobe RGB）或 EXIF 色彩空间标记（Adobe RGB / Interoperability Index R03），把宽色域预览转换到 sRGB 再显示，避免偏色、发灰；面板「图像与文件」显示 ICC 配置文件，来源徽标注明 `Display P3 → sRGB` 等。
 - **翻看飞快**：最近看过的照片、解码位图和磁盘缓存都会保留，同文件夹的前后各两张会在后台预取，方向键连续翻看几乎无等待。
 - **顺手的小操作**：按 `I` 隐藏 / 显示面板，按 `H` 显示 / 隐藏面板中机型与镜头下方的直方图（表头可切换「彩色」/「纯白」），按 `R` / `Shift+R` 顺时针 / 逆时针旋转预览 90°（`Ctrl+R` 重置，不修改文件），按 `1` 或 Ctrl + 滚轮缩放，放大后可拖动平移，还可以把窗口置顶，方便边看边操作。
-- **多架构**：原生库按架构分目录随包提供 **x64 与 x86** 两套（`libraw23/x64|x86`、`libheif/x64|x86`），加载器已支持 arm64 目录条件（待二进制）。
+- **多架构**：与官方 QuickLook 宿主目标一致，原生库按架构分目录随包提供 **x64、x86 与 ARM64** 三套（`libraw23/{x64,x86,arm64}`、`libheif/{x64,x86,arm64}`），加载器按当前进程架构选择对应目录。
 - **360° 全景**：内置 360° 照片/视频查看（借鉴并集成 QuickLook.Plugin.SphereViewer，WebView2 + Photo Sphere Viewer/three.js）：XMP `GPano:ProjectionType=equirectangular` 的 JPG/JPEG 自动以球面显示；支持 Insta360 `.insp`（双鱼眼照片）与 `.lrv` / `.insv`（全景视频，`.insv` 使用同名 `.lrv` 代理）并可用相机 IMU 数据保持地平线水平；拖动环视、滚轮缩放、方向键旋转、`Esc` 返回平面。插件 Priority 提到 30，无需再装 SphereViewer。
 - **HDR HEIC**：支持 HDR HEIC —— 主图带 PQ / HLG 时按 BT.2408（203 nit 参考白 + 高光滚降）色调映射到 SDR；iPhone 的 Apple HDR gain map 照片显示其 SDR 基础图（SDR 显示下的正确渲染），并在面板显示 `HDR 元数据`（如 `HDR gain map · 5.301× headroom`）与来源徽标标注。
 - **深色 / 浅色主题**：跟随 QuickLook 自身主题（自动 / 浅色 / 深色）或 Windows 应用主题，自动切换图片区、EXIF 面板、徽标与直方图的深色 / 白色配色。
@@ -118,7 +118,7 @@ RAW 扩展名集合与管线参考 [lumen-raw](https://github.com/hety0211/lumen
 | 软件 | 界面语言 |
 | --- | --- |
 | **QuickLook 4.6.0**（宿主） | 29 种语言：العربية、Català、Deutsch、Ελληνικά、English、Español、Français、עברית、हिन्दी、Magyar、Indonesia、Italiano、日本語、한국어、मराठी、Norsk bokmål、Nederlands、Polski、Português (Brasil)、Português (Portugal)、Română、Русский、Slovenčina、Svenska、Türkçe、Українська、Tiếng Việt、简体中文、繁體中文 |
-| **本插件**（v2.0.0-beta.4） | **随包 `Translations.config`，覆盖 QuickLook 全部 29 种语言块**，通过 QuickLook.Common 的 `TranslationHelper` 读取插件自己的配置文件（显式路径；回退顺序与 QuickLook 一致：精确语言 → 父语言 → `en` → 键名）。**简体中文 / 繁體中文 / English** 为完整维护的源码翻译；其余 26 种语言已提供完整机器翻译（第一版，欢迎母语者修正）。语言检测沿用 Windows 显示语言，并在中文 Windows 宿主线程语言异常时回退 `InstalledUICulture` / `GetUserDefaultUILanguage()`。Core 不内嵌任何 UI 文本，只用 `LocKeys` 键 + 注入的 `UiLanguage.Get(key)`。文档：[English](README.md) / [简体中文](README.zh-CN.md)。 |
+| **本插件**（v2.0.0-beta.5） | **随包 `Translations.config`，覆盖 QuickLook 全部 29 种语言块**，通过 QuickLook.Common 的 `TranslationHelper` 读取插件自己的配置文件（显式路径；回退顺序与 QuickLook 一致：精确语言 → 父语言 → `en` → 键名）。**简体中文 / 繁體中文 / English** 为完整维护的源码翻译；其余 26 种语言已提供完整机器翻译（第一版，欢迎母语者修正）。语言检测沿用 Windows 显示语言，并在中文 Windows 宿主线程语言异常时回退 `InstalledUICulture` / `GetUserDefaultUILanguage()`。Core 不内嵌任何 UI 文本，只用 `LocKeys` 键 + 注入的 `UiLanguage.Get(key)`。文档：[English](README.md) / [简体中文](README.zh-CN.md)。 |
 
 欢迎为插件补充翻译——所有界面文字都在 `src/QuickLook.Plugin.PhotoExifPreview/Translations.config` 的对应语言块中（键名见 `src/PhotoExifPreview.Core/LocKeys.cs`）；机器学习/人工译文都可以直接提交，`TranslationsConfigTests` 会检查 29 种语言块的键是否齐全、非空且确实已翻译。
 
@@ -142,12 +142,12 @@ RAW 扩展名集合与管线参考 [lumen-raw](https://github.com/hety0211/lumen
 
 ## 安装
 
-1. 打开 [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases)，下载 `QuickLook.Plugin.PhotoExifPreview-2.0.0-beta.4.qlplugin`。
+1. 打开 [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases)，下载 `QuickLook.Plugin.PhotoExifPreview-2.0.0-beta.5.qlplugin`。
 2. **双击**它（或在资源管理器中选中后按空格），QuickLook 会弹出插件安装面板，点击安装。
 3. 右键系统托盘里的 QuickLook 图标 → **Quit**，然后重新启动 QuickLook。
 4. 在资源管理器里选中照片按空格即可。
 
-**手动安装**：把 `QuickLook.Plugin.PhotoExifPreview-2.0.0-beta.4.zip` 解压到
+**手动安装**：把 `QuickLook.Plugin.PhotoExifPreview-2.0.0-beta.5.zip` 解压到
 
 ```
 %AppData%\pooi.moe\QuickLook\QuickLook.Plugin\QuickLook.Plugin.PhotoExifPreview\
@@ -159,10 +159,10 @@ RAW 扩展名集合与管线参考 [lumen-raw](https://github.com/hety0211/lumen
 
 **运行要求**
 
-- Windows 10 / 11 **x64**（Windows ARM64 可用，但 x64 原生库无法加载，插件会回退到内嵌 JPEG / WIC）
+- Windows 10 / 11 **x64 / x86 / ARM64**（三种架构的原生库均随包提供；ARM64 Windows 上官方 x64 版 QuickLook 通过仿真加载 x64 原生库，原生 ARM64 宿主则选用 `arm64/`）
 - [QuickLook](https://github.com/QL-Win/QuickLook) 4.6.0（在 4.6.0 上开发和测试；更早的 4.x 未验证）
 - .NET Framework 4.6.2 或更高（Windows 10/11 自带 4.8）
-- 建议安装 Microsoft Visual C++ 2015–2022 x64 运行库（LibRaw / libheif 原生库需要；Sony ARW、CR2、NEF、DNG、RAF 的内嵌 JPEG 路径不依赖它）
+- 建议安装对应进程架构（x64 / x86 / ARM64）的 Microsoft Visual C++ 2015–2022 运行库（LibRaw / libheif 原生库需要；Sony ARW、CR2、NEF、DNG、RAF 的内嵌 JPEG 路径不依赖它）
 
 ## 使用说明
 
@@ -184,7 +184,7 @@ RAW 预览与元数据方案参考了 [hety0211/lumen-raw](https://github.com/he
 - **内嵌 JPEG 提取**（`EmbeddedPreviewExtractor`）：遍历 TIFF IFD 链（大小端、ORF/RW2 魔数），收集 `JPEGInterchangeFormat/Length (0x0201/0x0202)` 与 JPEG 压缩的 Strip `(0x0111/0x0117)`，用 JPEG SOF 读出尺寸后取像素数最大的一张；RAF 读第 84/88 字节的偏移与长度。lumen-raw 在 LibRaw 打不开文件（Sony *Compressed RAW 2*，ILCE-7M5）时用 ExifTool 取内嵌 JPEG；这里改为纯托管解析，零外部依赖，Alpha 7 V 提取预览约 4 ms。
 - **16-bit 线性 DNG**（`LinearDngReader`）：读取未压缩的 16-bit RGB/LinearRaw DNG Strip（Predictor 1/2），有 `ColorMatrix1` 时先做原色转换，再用 64K 查找表做 sRGB 传递曲线，并缩放到长边 3840 px 用于预览——对应 lumen-raw 的 `dng.py` / `to_srgb_primaries`。
 - **LibRaw**（`Sdcb.LibRaw` 0.21.1.7 + `Sdcb.LibRaw.runtime.win64`）：从插件目录 `libraw\` 预加载原生库（`libraw.dll` 由 `raw_r.dll` 改名以匹配 P/Invoke 名，另带 `jpeg8.dll`、`lcms2.dll`、`zlib1.dll`）；先尝试 `ExportThumbnail`，再尝试半尺寸 `DcrawProcess`。
-- **LibRaw 202611 快照**（`Raw23Decoder`）：随包唯一的 LibRaw 运行库 `libraw23\raw23_bridge.dll`（已取代第三方 LibRaw 0.21 / Sdcb.LibRaw 包），由官方 LibRaw 202611 快照源码（固定 commit `a9a14b1970d1`，版本 `0.23.0-Snapshot202611`）与 `tools/raw23/raw23_bridge.cpp` 通过 GitHub Actions（`.github/workflows/raw23.yml`，Windows runner + MSVC x64）自行构建（单线程、不依赖 JPEG/LCMS/zlib，也不含任何第三方预编译二进制；构建方式见 `tools/raw23/README.md`）。以精简 C 接口（`raw23_open` / `raw23_pixels` / `raw23_close`）调用快照的传感器解码，覆盖 Sony ARW6（Alpha 7 V 压缩 RAW 2 / HQ）与 Nikon 高效率 / 高效率★ NEF（实测 Z50 II、Z5 II、Z8）。快照返回线性的、已做相机白平衡的 16-bit 相机 RGB 像素，插件按相机色彩矩阵（行归一化使白色保持白色，与 LibRaw `cam_xyz_coeff` / lumen-raw 相同）转换到线性 sRGB 并编码为 8-bit sRGB。无法解码时回退到内嵌 JPEG / 后续 LibRaw 层并给出提示。
+- **LibRaw 202611 快照**（`Raw23Decoder`）：随包唯一的 LibRaw 运行库 `libraw23\raw23_bridge.dll`（已取代第三方 LibRaw 0.21 / Sdcb.LibRaw 包），由官方 LibRaw 202611 快照源码（固定 commit `a9a14b1970d1`，版本 `0.23.0-Snapshot202611`）与 `tools/raw23/raw23_bridge.cpp` 通过 GitHub Actions（`.github/workflows/raw23.yml`，Windows runner + MSVC x64/x86/ARM64）自行构建（单线程、不依赖 JPEG/LCMS/zlib，也不含任何第三方预编译二进制；构建方式见 `tools/raw23/README.md`）。以精简 C 接口（`raw23_open` / `raw23_pixels` / `raw23_close`）调用快照的传感器解码，覆盖 Sony ARW6（Alpha 7 V 压缩 RAW 2 / HQ）与 Nikon 高效率 / 高效率★ NEF（实测 Z50 II、Z5 II、Z8）。快照返回线性的、已做相机白平衡的 16-bit 相机 RGB 像素，插件按相机色彩矩阵（行归一化使白色保持白色，与 LibRaw `cam_xyz_coeff` / lumen-raw 相同）转换到线性 sRGB 并编码为 8-bit sRGB。无法解码时回退到内嵌 JPEG / 后续 LibRaw 层并给出提示。
 - **HEIF/AVIF**（`HeifDecoder`）：约 10 个 libheif C API 的 P/Invoke，调用 `libheif\libheif.dll`（来自 `FileOnQ.Imaging.Heif` 1.0.1 的原生文件，配 `libde265.dll` 解码 HEVC、`dav1d.dll` 解码 AV1，合计约 2 MB），失败时回退 WIC。
 - **Canon CR3 HEVC**（`Cr3HevcPreview`）：在前 4 MiB 中查找带 `hvcC` 负载的 `PRVW` / `THMB` 盒，把 `hvcC` 参数集与 `IMGD` 图像 NAL 单元拼成 NAL 列表，用 `libde265.dll`（随包已带；`de265_start_worker_threads` 最多 4 个工作线程，失败则单线程重试）解码，再将平面 Y'CbCr 直接转成 sRGB——BT.2020 PQ → SDR 采用 BT.2408 的 203 nit 参考白与高光滚降，公式与 lumen-raw 的 `previews.py` 相同。
 - **多核调度与大图性能**：HEVC 工作线程（≤ 4）；`LinearDngReader` 把输出行分给多个核心、每个工作线程独立 FileStream 与 Strip 缓存；WPF 的 `BitmapImage` / `BitmapDecoder` / `TransformedBitmap` 解码放在插件的后台 `Task` 中完成并冻结后才交给 UI 线程赋值；超过 3840 px 长边的 WIC 原图直接按 3840 px 解码；`PreviewPipeline.Build` 接受 `CancellationToken`，快速切换文件时丢弃过期任务。
@@ -273,7 +273,7 @@ python3 tools/release.py 1.15.0 --notes-file /tmp/release-v1.15.0-notes.md
 
 ## Windows 实测清单
 
-1. 双击 `QuickLook.Plugin.PhotoExifPreview-2.0.0-beta.4.qlplugin` → QuickLook 弹出安装面板 → 安装 → 退出并重启 QuickLook。
+1. 双击 `QuickLook.Plugin.PhotoExifPreview-2.0.0-beta.5.qlplugin` → QuickLook 弹出安装面板 → 安装 → 退出并重启 QuickLook。
 2. 选中一张 Alpha 7 V 的 **ARW** 按空格：
    - 画面方向正确、满幅 3:2，无黑边、无裁切错位；
    - 左下角徽标显示 `相机内嵌 JPEG · JpgFromRaw · 7008 × 4672 · 全尺寸 · 14-bit · Sony Lossless Compressed RAW 2`；
@@ -286,7 +286,7 @@ python3 tools/release.py 1.15.0 --notes-file /tmp/release-v1.15.0-notes.md
 
 ## 已知限制
 
-- 原生库（LibRaw / libheif / libde265）仅提供 **Windows x64** 版本；ARM64 或 x86 宿主会自动回退到内嵌 JPEG / WIC，此时 CR3 等依赖 LibRaw 的格式可能无法预览。
+- 原生库（LibRaw / libheif / libde265）随包提供 **Windows x64、x86 与 ARM64** 版本；若宿主架构没有对应二进制则回退到内嵌 JPEG / WIC，此时 CR3 等依赖 LibRaw 的格式可能无法预览。
 - Canon CR3 的 HDR-PQ HEVC 预览解码已实现（libde265 + PQ → SDR），但目前只用合成码流做过单元测试，仍需一张真实 HDR-PQ CR3 样片（如 EOS R5 Mark II）验证。
 - WebP 依赖 Windows 自带的 WIC 解码器（Windows 11 通常已内置 WebP 图像扩展）。
 - 动画 GIF 只显示第一帧。

@@ -20,10 +20,10 @@ video, SVG/PSD, …) are left to QuickLook's built-in plugins.
 
 | Item | Supported | Notes |
 | --- | --- | --- |
-| OS | Windows 10 / 11 **x64** | Windows ARM64 / x86 runs but cannot load the x64 native DLLs (falls back to embedded JPEG / WIC) |
+| OS | Windows 10 / 11 **x64, x86, ARM64** | Native libraries ship for all three architectures; an architecture without matching binaries falls back to embedded JPEG / WIC |
 | Host | QuickLook 4.6.0 | Built against `QuickLook.Common` 4.6.0; earlier 4.x untested |
 | Runtime | .NET Framework 4.6.2+ | Windows 10/11 ship 4.8 |
-| VC++ runtime | Microsoft Visual C++ 2015–2022 x64 recommended | Needed only by the LibRaw / libheif native DLLs |
+| VC++ runtime | Microsoft Visual C++ 2015–2022 runtime matching the process architecture (x64 / x86 / ARM64) recommended | Needed only by the LibRaw / libheif native DLLs |
 | Package | `.qlplugin` (zip with `QuickLook.Plugin.Metadata.config`), ~3.8 MB | Double-click to install, or extract the `.zip` manually |
 | UI languages | 29 language blocks in the shipped `Translations.config` (same set as QuickLook); English / 简体中文 / 繁體中文 translated, other 26 languages machine-translated (first pass); read via QuickLook.Common `TranslationHelper` with the plugin's own file path; fallback exact → parent → en → key; Chinese Windows fallback via `InstalledUICulture` / `GetUserDefaultUILanguage()` |
 
@@ -144,7 +144,7 @@ Extension set is identical to lumen-raw's RAW list (`arw sr2 srf crw cr2 cr3 nef
 | --- | --- |
 | Sigma X3F, GoPro GPR, ARRI RAW | Not supported (same three as lumen-raw) |
 | Canon CR3 HDR-PQ HEVC previews | Decoded with the bundled libde265 (worker threads) and tonemapped PQ → SDR; unit-tested with synthetic bitstreams, waiting for a real HDR-PQ CR3 sample to confirm |
-| RAW on Windows ARM64 / x86 | x64 native DLLs (LibRaw / libheif / libde265) cannot load; embedded-JPEG previews still work, LibRaw-only formats and CR3 HEVC may not preview |
+| RAW on an architecture without native DLLs | LibRaw / libheif / libde265 ship for x64, x86 and ARM64; otherwise embedded-JPEG previews still work, LibRaw-only formats and CR3 HEVC may not preview |
 | Animated GIF / WebP / HEIC sequences | First frame only (still photos are the focus) |
 | WebP | Needs the Windows WIC WebP codec |
 | Preview resolution | Display decode is capped at a 3840 px long edge (preview only; EXIF is unaffected) |

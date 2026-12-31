@@ -10,10 +10,11 @@ namespace PhotoExifPreview.Core
     /// Shared native DLL loading for the RAW / HEIF / HEVC decoders: Windows-only check, dependency
     /// preloading with absolute paths, state caching and localised error messages.
     ///
-    /// Architecture layout: x64 DLLs live directly in the runtime folder (libraw/, libheif/,
-    /// libraw23/). For x86 / arm64 the loader already looks in an architecture subfolder first
-    /// (&lt;folder&gt;/x86/…, &lt;folder&gt;/arm64/…) and never falls back to the flat x64 DLLs; dropping
-    /// matching binaries into those folders is all that is needed (arm64 binaries are not shipped yet).
+    /// Architecture layout: native DLLs ship in per-architecture subfolders
+    /// (&lt;folder&gt;/x64/…, &lt;folder&gt;/x86/…, &lt;folder&gt;/arm64/…), matching the architectures the
+    /// QuickLook host builds for (AnyCPU;x64;ARM64, plus x86). The loader looks in the subfolder for
+    /// the current process architecture first; flat DLLs in the runtime folder are only used on x64
+    /// for backward compatibility, other architectures never fall back to them.
     /// </summary>
     public static class NativeLibraryLoader
     {

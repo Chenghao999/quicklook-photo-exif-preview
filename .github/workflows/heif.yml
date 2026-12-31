@@ -36,16 +36,15 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $root = Join-Path $PWD 'heif-artifact'
           New-Item -ItemType Directory -Force -Path $root | Out-Null
-          foreach ($arch in @('arm64')) {
+          foreach ($arch in @('x64', 'x86', 'arm64')) {
             $out = Join-Path $root $arch
             New-Item -ItemType Directory -Force -Path $out | Out-Null
-            & .\tools\heif\build_heif.ps1 -SourceRoot (Join-Path $PWD 'heif-src') -OutDir $out -Arch $arch *>&1 | Tee-Object -FilePath (Join-Path $PWD "heif-$arch.log") | Write-Host
+            & .\tools\heif\build_heif.ps1 -SourceRoot (Join-Path $PWD 'heif-src') -OutDir $out -Arch $arch
           }
           foreach ($f in @('COPYING.libheif', 'COPYING.libde265', 'COPYING.dav1d')) {
-            Copy-Item (Join-Path $root 'arm64' $f) (Join-Path $root $f) -Force
+            Copy-Item (Join-Path $root 'x64' $f) (Join-Path $root $f) -Force
           }
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
           name: heif-libs
           path: heif-artifact/

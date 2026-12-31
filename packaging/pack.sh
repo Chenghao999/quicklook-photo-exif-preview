@@ -59,8 +59,12 @@ for required in \
     libheif/x86/libheif.dll \
     libheif/x86/libde265.dll \
     libheif/x86/dav1d.dll \
+    libheif/arm64/libheif.dll \
+    libheif/arm64/libde265.dll \
+    libheif/arm64/dav1d.dll \
     libraw23/x64/raw23_bridge.dll \
     libraw23/x86/raw23_bridge.dll \
+    libraw23/arm64/raw23_bridge.dll \
     Translations.config \
     viewer/index.html \
     viewer/vendor/versions.json; do
