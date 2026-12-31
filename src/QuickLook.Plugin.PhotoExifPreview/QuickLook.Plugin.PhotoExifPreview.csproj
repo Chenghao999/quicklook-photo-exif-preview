@@ -11,7 +11,7 @@
     <Nullable>disable</Nullable>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <PlatformTarget>AnyCPU</PlatformTarget>
-    <Version>2.0.0-beta.3</Version>
+    <Version>2.0.0-beta.4</Version>
     <Product>QuickLook Photo EXIF Preview</Product>
     <Company>Chenghao Li</Company>
     <Description>Photo + RAW preview with full EXIF info for QuickLook (Windows). Sony ARW (A7 V / ILCE-7M5) first.</Description>
@@ -35,23 +35,31 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- LibRaw 202611 bridge: generic thumbnail/sensor decode + Sony ARW6 / Nikon HE NEF. Built from the official LibRaw
+    <!-- LibRaw 202611 bridge (x64 + x86 folders): generic thumbnail/sensor decode + Sony ARW6 / Nikon HE NEF. Built from the official LibRaw
          snapshot source (commit a9a14b1970d1) + tools/raw23/raw23_bridge.cpp by
          .github/workflows/raw23.yml; see tools/raw23/README.md. Licences are shipped next to it. -->
-    <None Include="native\raw23\raw23_bridge.dll" Link="libraw23\raw23_bridge.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
     <None Include="native\raw23\COPYRIGHT" Link="libraw23\COPYRIGHT" CopyToOutputDirectory="PreserveNewest" Visible="false" />
     <None Include="native\raw23\LICENSE.LGPL" Link="libraw23\LICENSE.LGPL" CopyToOutputDirectory="PreserveNewest" Visible="false" />
     <None Include="native\raw23\LICENSE.CDDL" Link="libraw23\LICENSE.CDDL" CopyToOutputDirectory="PreserveNewest" Visible="false" />
-    <None Include="native\raw23\BUILD-INFO.txt" Link="libraw23\BUILD-INFO.txt" CopyToOutputDirectory="PreserveNewest" Visible="false" />
-    <!-- libheif 1.23.7 / libde265 1.1.3 / dav1d 1.6.0: built from official source by
+    <None Include="native\raw23\x64\raw23_bridge.dll" Link="libraw23\x64\raw23_bridge.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="native\raw23\x64\BUILD-INFO.txt" Link="libraw23\x64\BUILD-INFO.txt" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="native\raw23\x86\raw23_bridge.dll" Link="libraw23\x86\raw23_bridge.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="native\raw23\x86\BUILD-INFO.txt" Link="libraw23\x86\BUILD-INFO.txt" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <!-- libheif 1.23.7 / libde265 1.1.3 / dav1d 1.6.0 (x64 + x86 folders): built from official source by
          .github/workflows/heif.yml (MSVC x64); licences and BUILD-INFO ship next to them. -->
-    <None Include="native\libheif\libheif.dll" Link="libheif\libheif.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
-    <None Include="native\libheif\libde265.dll" Link="libheif\libde265.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
-    <None Include="native\libheif\dav1d.dll" Link="libheif\dav1d.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+
+
     <None Include="native\libheif\COPYING.libheif" Link="libheif\COPYING.libheif" CopyToOutputDirectory="PreserveNewest" Visible="false" />
     <None Include="native\libheif\COPYING.libde265" Link="libheif\COPYING.libde265" CopyToOutputDirectory="PreserveNewest" Visible="false" />
     <None Include="native\libheif\COPYING.dav1d" Link="libheif\COPYING.dav1d" CopyToOutputDirectory="PreserveNewest" Visible="false" />
-    <None Include="native\libheif\BUILD-INFO.txt" Link="libheif\BUILD-INFO.txt" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="native\libheif\x64\libheif.dll" Link="libheif\x64\libheif.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="native\libheif\x64\libde265.dll" Link="libheif\x64\libde265.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="native\libheif\x64\dav1d.dll" Link="libheif\x64\dav1d.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="native\libheif\x64\BUILD-INFO.txt" Link="libheif\x64\BUILD-INFO.txt" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="native\libheif\x86\libheif.dll" Link="libheif\x86\libheif.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="native\libheif\x86\libde265.dll" Link="libheif\x86\libde265.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="native\libheif\x86\dav1d.dll" Link="libheif\x86\dav1d.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="native\libheif\x86\BUILD-INFO.txt" Link="libheif\x86\BUILD-INFO.txt" CopyToOutputDirectory="PreserveNewest" Visible="false" />
     <!-- Plugin UI translations (all 29 QuickLook languages); shipped next to the plugin DLL. -->
     <None Include="Translations.config" CopyToOutputDirectory="PreserveNewest" />
     <None Include="viewer\**\*" LinkBase="viewer" CopyToOutputDirectory="PreserveNewest" Visible="false" />

@@ -2,8 +2,6 @@ name: build-heif
 
 # Builds libheif / libde265 / dav1d from official source (MSVC x64) into heif-libs artifact.
 on:
-  push:
-    branches: [feat/self-build-heif]
   workflow_dispatch:
 
 permissions:

@@ -49,7 +49,7 @@ Sony ARW and RAW files from other brands all go through the same preview pipelin
 ## Features
 
 - **One-key preview**: Press Space on a photo in Explorer to preview it instantly — JPEG, PNG, TIFF, BMP, GIF, WebP, HEIC/HEIF, AVIF, and camera RAW from Sony, Canon, Nikon, Fujifilm, Panasonic, Olympus/OM System, Pentax, Samsung, Leica, Hasselblad, Phase One/Leaf/Mamiya, Epson, Minolta, Kodak and DNG.
-- **Compact address line**: photos with GPS place names show a compact line under the filename, e.g. `中国 河南省 洛阳市 洛龙区`.
+- **Compact address line**: photos with GPS place names show a compact line directly above the camera / lens lines, e.g. `中国 河南省 洛阳市 洛龙区`.
 - **Full EXIF panel**: A side panel shows the key parameters first (35 mm equivalent focal length, aperture, shutter speed, ISO), then grouped sections for shooting settings, gear, image & file, time, GPS location (coordinates, altitude and country / region / city / suburb, with Chinese names for China / Hong Kong / Macao / Taiwan in Chinese UI), author & copyright, and every EXIF tag.
 - **Star rating — view and edit**: Shows the photo's XMP star rating (0–5) from a Lightroom-style `.xmp` sidecar or XMP embedded in the file in the panel and the photo's top-left corner; press `Ctrl` + `0`–`5` or click a star to set it and the rating is saved to the `.xmp` sidecar next to the photo (the photo itself is never modified).
 - **Sony Alpha 7 V (ILCE-7M5) ARW**: Reads the camera's full-size embedded JPEG (7008 × 4672) directly from the ARW container, so 14-bit *Lossless Compressed RAW 2* and *Compressed RAW 2* files open instantly without waiting for sensor decoding or a LibRaw update.
@@ -59,6 +59,7 @@ Sony ARW and RAW files from other brands all go through the same preview pipelin
 - **Colour management**: Reads the embedded ICC profile (Display P3 from iPhones, Adobe RGB from cameras) or the EXIF colour-space tag (Adobe RGB / Interoperability Index R03) and converts wide-gamut previews to sRGB before display; the panel shows the ICC profile and the source badge notes `Display P3 → sRGB` etc.
 - **Fast flipping**: Recently viewed photos, decoded bitmaps and a disk cache are kept, and the two previous / two next photos in the folder are prefetched in the background, so arrow-key browsing feels instant.
 - **Handy controls**: Press `I` to hide or show the panel, `H` to show / hide the histogram below the camera & lens lines in the panel (the header switches between `Color` RGB and `White` luminance-only), `R` / `Shift+R` to rotate the preview 90° clockwise / counter-clockwise (`Ctrl+R` resets; the file is never modified), `1` or Ctrl + mouse wheel to zoom, drag to pan when zoomed, and pin the window on top so it stays in front while you work.
+- **Architecture**: native libraries ship for **x64 and x86** under `libraw23/x64|x86` and `libheif/x64|x86` (arm64 lookup is already in place for when binaries are added).
 - **360° panoramas**: built-in 360° photo/video viewer (adapted from QuickLook.Plugin.SphereViewer; WebView2 + Photo Sphere Viewer / three.js): JPG/JPEG with XMP `GPano:ProjectionType=equirectangular` opens as an interactive sphere; Insta360 `.insp` (dual-fisheye photo) and `.lrv` / `.insv` (spherical video, `.insv` uses its `.lrv` proxy next to it) are stitched on the fly, with camera IMU data keeping the horizon level; drag to look around, wheel to zoom, arrow keys rotate, Esc returns. Plugin priority raised to 30 — no separate SphereViewer plugin needed.
 - **HDR HEIC**: supports HDR HEIC — PQ / HLG primary images are tone-mapped to SDR (BT.2408 203-nit reference white with highlight roll-off); iPhone Apple HDR gain map photos show their SDR base image (the correct SDR rendition) and report `HDR metadata` in the panel (e.g. `HDR gain map · 5.301× headroom`) and in the source badge.
 - **Dark / light theme**: follows QuickLook's own theme (Auto / Light / Dark) or the Windows apps theme, switching the image area, EXIF panel, badges and histogram between the dark and light (white) palettes.
@@ -117,7 +118,7 @@ The RAW extension set and pipeline are modelled after [lumen-raw](https://github
 | Software | UI languages |
 | --- | --- |
 | **QuickLook 4.6.0** (host) | 29 languages: العربية, Català, Deutsch, Ελληνικά, English, Español, Français, עברית, हिन्दी, Magyar, Indonesia, Italiano, 日本語, 한국어, मराठी, Norsk bokmål, Nederlands, Polski, Português (Brasil), Português (Portugal), Română, Русский, Slovenčina, Svenska, Türkçe, Українська, Tiếng Việt, 简体中文, 繁體中文 |
-| **This plugin** (v2.0.0-beta.3) | **Ships its own `Translations.config` covering all 29 QuickLook language blocks**, read with QuickLook.Common's `TranslationHelper` using the plugin's own file path (same fallback order as QuickLook: exact locale → parent language → `en` → key). **English, 简体中文 and 繁體中文** are fully maintained; the other 26 languages have complete machine translations (first pass; native-speaker corrections welcome). Language detection still follows the Windows display language, with the `InstalledUICulture` / `GetUserDefaultUILanguage()` fallback for Chinese Windows. Core contains no UI text: string keys (`LocKeys`) plus an injected `UiLanguage.Get(key)` localizer. Documentation: [English](README.md) / [简体中文](README.zh-CN.md). |
+| **This plugin** (v2.0.0-beta.4) | **Ships its own `Translations.config` covering all 29 QuickLook language blocks**, read with QuickLook.Common's `TranslationHelper` using the plugin's own file path (same fallback order as QuickLook: exact locale → parent language → `en` → key). **English, 简体中文 and 繁體中文** are fully maintained; the other 26 languages have complete machine translations (first pass; native-speaker corrections welcome). Language detection still follows the Windows display language, with the `InstalledUICulture` / `GetUserDefaultUILanguage()` fallback for Chinese Windows. Core contains no UI text: string keys (`LocKeys`) plus an injected `UiLanguage.Get(key)` localizer. Documentation: [English](README.md) / [简体中文](README.zh-CN.md). |
 
 Translations are welcome — every UI string lives in the matching language block of `src/QuickLook.Plugin.PhotoExifPreview/Translations.config` (keys are listed in `src/PhotoExifPreview.Core/LocKeys.cs`); machine or human translations are equally welcome, and `TranslationsConfigTests` checks that all keys exist in all 29 language blocks.
 
@@ -141,12 +142,12 @@ Literal translations of place names often differ from what people actually call 
 
 ## Installation
 
-1. Open [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases) and download `QuickLook.Plugin.PhotoExifPreview-2.0.0-beta.3.qlplugin`.
+1. Open [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases) and download `QuickLook.Plugin.PhotoExifPreview-2.0.0-beta.4.qlplugin`.
 2. **Double-click** it (or select it in Explorer and press Space). QuickLook opens the plugin installer panel — click install.
 3. Right-click the QuickLook tray icon → **Quit**, then start QuickLook again.
 4. Select a photo in Explorer and press Space.
 
-**Manual install**: extract `QuickLook.Plugin.PhotoExifPreview-2.0.0-beta.3.zip` into
+**Manual install**: extract `QuickLook.Plugin.PhotoExifPreview-2.0.0-beta.4.zip` into
 
 ```
 %AppData%\pooi.moe\QuickLook\QuickLook.Plugin\QuickLook.Plugin.PhotoExifPreview\
@@ -276,7 +277,7 @@ libheif paths: `PHOTOEXIF_LIBRAW_DIR=...\libraw`, `PHOTOEXIF_LIBHEIF_DIR=...\lib
 
 ## Windows verification checklist
 
-1. Double-click `QuickLook.Plugin.PhotoExifPreview-2.0.0-beta.3.qlplugin` → install in the QuickLook panel → quit and restart QuickLook.
+1. Double-click `QuickLook.Plugin.PhotoExifPreview-2.0.0-beta.4.qlplugin` → install in the QuickLook panel → quit and restart QuickLook.
 2. Select an Alpha 7 V **ARW** and press Space:
    - upright, full 3:2 frame, no black borders or crop offset;
    - bottom-left badge: `Camera embedded JPEG · JpgFromRaw · 7008 × 4672 · full size · 14-bit · Sony Lossless Compressed RAW 2`;

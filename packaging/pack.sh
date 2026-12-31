@@ -53,10 +53,14 @@ for required in \
     MetadataExtractor.dll \
     XmpCore.dll \
     System.Memory.dll \
-    libheif/libheif.dll \
-    libheif/libde265.dll \
-    libheif/dav1d.dll \
-    libraw23/raw23_bridge.dll \
+    libheif/x64/libheif.dll \
+    libheif/x64/libde265.dll \
+    libheif/x64/dav1d.dll \
+    libheif/x86/libheif.dll \
+    libheif/x86/libde265.dll \
+    libheif/x86/dav1d.dll \
+    libraw23/x64/raw23_bridge.dll \
+    libraw23/x86/raw23_bridge.dll \
     Translations.config \
     viewer/index.html \
     viewer/vendor/versions.json; do
