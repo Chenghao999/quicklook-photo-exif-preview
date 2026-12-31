@@ -41,8 +41,14 @@ jobs:
         run: |
           $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
           Write-Host "VS: $vs"
-          Get-ChildItem "$vs\VC\Tools\MSVC" -Directory | ForEach-Object { Get-ChildItem $_.FullName -Directory | Select-Object -ExpandProperty Name | ForEach-Object { Write-Host "host/target: $_" } }
-          & cmd /d /c "call `"$vs\VC\Auxiliary\Build\vcvarsall.bat`" arm64 && where cl" 2>&1 | Write-Host
+          Get-ChildItem "$vs\VC\Tools\MSVC" -Directory | ForEach-Object {
+            $v = $_.Name
+            Get-ChildItem "$($_.FullName)\bin" -Directory | ForEach-Object {
+              Write-Host "$v bin\$($_.Name): $((Get-ChildItem $_.FullName -Filter 'cl*.exe' | Select-Object -ExpandProperty Name) -join ',')"
+            }
+          }
+          Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\Lib" -Directory | ForEach-Object { Write-Host "SDK $($_.Name): $((Get-ChildItem $_.FullName -Directory | Select-Object -ExpandProperty Name) -join ',')" }
+          where.exe clang-cl 2>&1 | Write-Host
       - name: Build raw23_bridge.dll (x64, x86 and arm64)
         run: |
           $ErrorActionPreference = 'Stop'
