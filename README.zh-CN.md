@@ -49,6 +49,7 @@ Sony ARW 和其他品牌的 RAW 走同一套预览管线（见[支持的格式](
 ## 功能特性
 
 - **按空格即看**：在资源管理器里按空格就能预览照片——支持 JPEG、PNG、TIFF、BMP、GIF、WebP、HEIC/HEIF、AVIF，以及 Sony、Canon、Nikon、Fujifilm、Panasonic、Olympus/OM System、Pentax、Samsung、Leica、Hasselblad、Phase One/Leaf/Mamiya、Epson、Minolta、Kodak 的 RAW 和 DNG。
+- **顶部紧凑地址**：有 GPS 地名的照片在面板文件名下方直接显示一行紧凑地址，如 `中国 河南省 洛阳市 洛龙区`。
 - **完整 EXIF 面板**：右侧面板先显示关键参数（等效 35mm 焦距、光圈、快门、ISO），再按「拍摄参数 / 器材 / 图像与文件 / 时间 / 位置（坐标与地名，中文界面下中国大陆与港澳台显示中文） / 作者与版权」分组列出，并可展开查看全部 EXIF 标签。
 - **星级评分——查看与修改**：从 Lightroom 风格的 `.xmp` 附件或文件内嵌 XMP 读取评分（0–5），显示在面板和照片左上角；按 `Ctrl` + `0`–`5` 或点击星星即可打分，结果保存到照片旁的 `.xmp` 附件（绝不修改照片本身）。
 - **Sony Alpha 7 V（ILCE-7M5）ARW**：直接从 ARW 容器读取相机写入的全尺寸内嵌 JPEG（7008 × 4672），14-bit 的 *Lossless Compressed RAW 2* 与 *Compressed RAW 2* 都能秒开，不用等传感器解码，也不依赖 LibRaw 是否支持新机型。
@@ -116,7 +117,7 @@ RAW 扩展名集合与管线参考 [lumen-raw](https://github.com/hety0211/lumen
 | 软件 | 界面语言 |
 | --- | --- |
 | **QuickLook 4.6.0**（宿主） | 29 种语言：العربية、Català、Deutsch、Ελληνικά、English、Español、Français、עברית、हिन्दी、Magyar、Indonesia、Italiano、日本語、한국어、मराठी、Norsk bokmål、Nederlands、Polski、Português (Brasil)、Português (Portugal)、Română、Русский、Slovenčina、Svenska、Türkçe、Українська、Tiếng Việt、简体中文、繁體中文 |
-| **本插件**（v2.0.0-beta.1） | **随包 `Translations.config`，覆盖 QuickLook 全部 29 种语言块**，通过 QuickLook.Common 的 `TranslationHelper` 读取插件自己的配置文件（显式路径；回退顺序与 QuickLook 一致：精确语言 → 父语言 → `en` → 键名）。**简体中文 / 繁體中文 / English** 为完整维护的源码翻译；其余 26 种语言已提供完整机器翻译（第一版，欢迎母语者修正）。语言检测沿用 Windows 显示语言，并在中文 Windows 宿主线程语言异常时回退 `InstalledUICulture` / `GetUserDefaultUILanguage()`。Core 不内嵌任何 UI 文本，只用 `LocKeys` 键 + 注入的 `UiLanguage.Get(key)`。文档：[English](README.md) / [简体中文](README.zh-CN.md)。 |
+| **本插件**（v2.0.0-beta.2） | **随包 `Translations.config`，覆盖 QuickLook 全部 29 种语言块**，通过 QuickLook.Common 的 `TranslationHelper` 读取插件自己的配置文件（显式路径；回退顺序与 QuickLook 一致：精确语言 → 父语言 → `en` → 键名）。**简体中文 / 繁體中文 / English** 为完整维护的源码翻译；其余 26 种语言已提供完整机器翻译（第一版，欢迎母语者修正）。语言检测沿用 Windows 显示语言，并在中文 Windows 宿主线程语言异常时回退 `InstalledUICulture` / `GetUserDefaultUILanguage()`。Core 不内嵌任何 UI 文本，只用 `LocKeys` 键 + 注入的 `UiLanguage.Get(key)`。文档：[English](README.md) / [简体中文](README.zh-CN.md)。 |
 
 欢迎为插件补充翻译——所有界面文字都在 `src/QuickLook.Plugin.PhotoExifPreview/Translations.config` 的对应语言块中（键名见 `src/PhotoExifPreview.Core/LocKeys.cs`）；机器学习/人工译文都可以直接提交，`TranslationsConfigTests` 会检查 29 种语言块的键是否齐全、非空且确实已翻译。
 
@@ -140,12 +141,12 @@ RAW 扩展名集合与管线参考 [lumen-raw](https://github.com/hety0211/lumen
 
 ## 安装
 
-1. 打开 [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases)，下载 `QuickLook.Plugin.PhotoExifPreview-2.0.0-beta.1.qlplugin`。
+1. 打开 [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases)，下载 `QuickLook.Plugin.PhotoExifPreview-2.0.0-beta.2.qlplugin`。
 2. **双击**它（或在资源管理器中选中后按空格），QuickLook 会弹出插件安装面板，点击安装。
 3. 右键系统托盘里的 QuickLook 图标 → **Quit**，然后重新启动 QuickLook。
 4. 在资源管理器里选中照片按空格即可。
 
-**手动安装**：把 `QuickLook.Plugin.PhotoExifPreview-2.0.0-beta.1.zip` 解压到
+**手动安装**：把 `QuickLook.Plugin.PhotoExifPreview-2.0.0-beta.2.zip` 解压到
 
 ```
 %AppData%\pooi.moe\QuickLook\QuickLook.Plugin\QuickLook.Plugin.PhotoExifPreview\
@@ -182,7 +183,7 @@ RAW 预览与元数据方案参考了 [hety0211/lumen-raw](https://github.com/he
 - **内嵌 JPEG 提取**（`EmbeddedPreviewExtractor`）：遍历 TIFF IFD 链（大小端、ORF/RW2 魔数），收集 `JPEGInterchangeFormat/Length (0x0201/0x0202)` 与 JPEG 压缩的 Strip `(0x0111/0x0117)`，用 JPEG SOF 读出尺寸后取像素数最大的一张；RAF 读第 84/88 字节的偏移与长度。lumen-raw 在 LibRaw 打不开文件（Sony *Compressed RAW 2*，ILCE-7M5）时用 ExifTool 取内嵌 JPEG；这里改为纯托管解析，零外部依赖，Alpha 7 V 提取预览约 4 ms。
 - **16-bit 线性 DNG**（`LinearDngReader`）：读取未压缩的 16-bit RGB/LinearRaw DNG Strip（Predictor 1/2），有 `ColorMatrix1` 时先做原色转换，再用 64K 查找表做 sRGB 传递曲线，并缩放到长边 3840 px 用于预览——对应 lumen-raw 的 `dng.py` / `to_srgb_primaries`。
 - **LibRaw**（`Sdcb.LibRaw` 0.21.1.7 + `Sdcb.LibRaw.runtime.win64`）：从插件目录 `libraw\` 预加载原生库（`libraw.dll` 由 `raw_r.dll` 改名以匹配 P/Invoke 名，另带 `jpeg8.dll`、`lcms2.dll`、`zlib1.dll`）；先尝试 `ExportThumbnail`，再尝试半尺寸 `DcrawProcess`。
-- **LibRaw 202611 快照**（`Raw23Decoder`）：随包 `libraw23\raw23_bridge.dll`，由官方 LibRaw 202611 快照源码（固定 commit `a9a14b1970d1`，版本 `0.23.0-Snapshot202611`）与 `tools/raw23/raw23_bridge.cpp` 通过 GitHub Actions（`.github/workflows/raw23.yml`，Windows runner + MSVC x64）自行构建（单线程、不依赖 JPEG/LCMS/zlib，也不含任何第三方预编译二进制；构建方式见 `tools/raw23/README.md`）。以精简 C 接口（`raw23_open` / `raw23_pixels` / `raw23_close`）调用快照的传感器解码，覆盖 Sony ARW6（Alpha 7 V 压缩 RAW 2 / HQ）与 Nikon 高效率 / 高效率★ NEF（实测 Z50 II、Z5 II、Z8）。快照返回线性的、已做相机白平衡的 16-bit 相机 RGB 像素，插件按相机色彩矩阵（行归一化使白色保持白色，与 LibRaw `cam_xyz_coeff` / lumen-raw 相同）转换到线性 sRGB 并编码为 8-bit sRGB。无法解码时回退到内嵌 JPEG / 后续 LibRaw 层并给出提示。
+- **LibRaw 202611 快照**（`Raw23Decoder`）：随包唯一的 LibRaw 运行库 `libraw23\raw23_bridge.dll`（已取代第三方 LibRaw 0.21 / Sdcb.LibRaw 包），由官方 LibRaw 202611 快照源码（固定 commit `a9a14b1970d1`，版本 `0.23.0-Snapshot202611`）与 `tools/raw23/raw23_bridge.cpp` 通过 GitHub Actions（`.github/workflows/raw23.yml`，Windows runner + MSVC x64）自行构建（单线程、不依赖 JPEG/LCMS/zlib，也不含任何第三方预编译二进制；构建方式见 `tools/raw23/README.md`）。以精简 C 接口（`raw23_open` / `raw23_pixels` / `raw23_close`）调用快照的传感器解码，覆盖 Sony ARW6（Alpha 7 V 压缩 RAW 2 / HQ）与 Nikon 高效率 / 高效率★ NEF（实测 Z50 II、Z5 II、Z8）。快照返回线性的、已做相机白平衡的 16-bit 相机 RGB 像素，插件按相机色彩矩阵（行归一化使白色保持白色，与 LibRaw `cam_xyz_coeff` / lumen-raw 相同）转换到线性 sRGB 并编码为 8-bit sRGB。无法解码时回退到内嵌 JPEG / 后续 LibRaw 层并给出提示。
 - **HEIF/AVIF**（`HeifDecoder`）：约 10 个 libheif C API 的 P/Invoke，调用 `libheif\libheif.dll`（来自 `FileOnQ.Imaging.Heif` 1.0.1 的原生文件，配 `libde265.dll` 解码 HEVC、`dav1d.dll` 解码 AV1，合计约 2 MB），失败时回退 WIC。
 - **Canon CR3 HEVC**（`Cr3HevcPreview`）：在前 4 MiB 中查找带 `hvcC` 负载的 `PRVW` / `THMB` 盒，把 `hvcC` 参数集与 `IMGD` 图像 NAL 单元拼成 NAL 列表，用 `libde265.dll`（随包已带；`de265_start_worker_threads` 最多 4 个工作线程，失败则单线程重试）解码，再将平面 Y'CbCr 直接转成 sRGB——BT.2020 PQ → SDR 采用 BT.2408 的 203 nit 参考白与高光滚降，公式与 lumen-raw 的 `previews.py` 相同。
 - **多核调度与大图性能**：HEVC 工作线程（≤ 4）；`LinearDngReader` 把输出行分给多个核心、每个工作线程独立 FileStream 与 Strip 缓存；WPF 的 `BitmapImage` / `BitmapDecoder` / `TransformedBitmap` 解码放在插件的后台 `Task` 中完成并冻结后才交给 UI 线程赋值；超过 3840 px 长边的 WIC 原图直接按 3840 px 解码；`PreviewPipeline.Build` 接受 `CancellationToken`，快速切换文件时丢弃过期任务。
@@ -271,7 +272,7 @@ python3 tools/release.py 1.15.0 --notes-file /tmp/release-v1.15.0-notes.md
 
 ## Windows 实测清单
 
-1. 双击 `QuickLook.Plugin.PhotoExifPreview-2.0.0-beta.1.qlplugin` → QuickLook 弹出安装面板 → 安装 → 退出并重启 QuickLook。
+1. 双击 `QuickLook.Plugin.PhotoExifPreview-2.0.0-beta.2.qlplugin` → QuickLook 弹出安装面板 → 安装 → 退出并重启 QuickLook。
 2. 选中一张 Alpha 7 V 的 **ARW** 按空格：
    - 画面方向正确、满幅 3:2，无黑边、无裁切错位；
    - 左下角徽标显示 `相机内嵌 JPEG · JpgFromRaw · 7008 × 4672 · 全尺寸 · 14-bit · Sony Lossless Compressed RAW 2`；

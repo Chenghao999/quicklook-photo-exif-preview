@@ -1,8 +1,6 @@
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
-using Sdcb.LibRaw;
-using Sdcb.LibRaw.Natives;
 
 namespace PhotoExifPreview.Core
 {
@@ -18,18 +16,16 @@ namespace PhotoExifPreview.Core
     }
 
     /// <summary>
-    /// Loads the bundled LibRaw runtime (libraw/libraw.dll + its codec dependencies) from the
-    /// plugin folder. Windows only; on other platforms / architectures LibRaw is reported unavailable
-    /// and the pipeline falls back to the embedded JPEG preview.
+    /// Loads the self-built LibRaw 202611 bridge (libraw23/raw23_bridge.dll). It provides the
+    /// generic LibRaw entry points (open / thumbnail / half-size sensor decode) as well as the
+    /// ARW6 / Nikon HE decoder used by <see cref="Raw23Decoder"/>. Windows only; on other platforms
+    /// LibRaw is reported unavailable and the pipeline falls back to the embedded JPEG preview.
     /// </summary>
     public static class LibRawNative
     {
         private static readonly object Gate = new object();
         private static int _state; // 0 = not tried, 1 = ready, -1 = unavailable
         private static string _error;
-
-        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-        private static extern IntPtr LoadLibraryW(string lpFileName);
 
         public static bool IsWindows
         {
@@ -39,105 +35,133 @@ namespace PhotoExifPreview.Core
         public static bool EnsureLoaded(UiLanguage language, out string error)
         {
             return NativeLibraryLoader.EnsureLoaded(Gate, ref _state, ref _error, typeof(LibRawNative),
-                "PHOTOEXIF_LIBRAW_DIR", "libraw", "libraw.dll", new[] { "jpeg8.dll", "lcms2.dll", "zlib1.dll" },
-                LocKeys.T0081, LocKeys.T0082, LocKeys.T0240, LocKeys.T0241, LocKeys.T0083, language, out error);
+                "PHOTOEXIF_RAW23_DIR", "libraw23", "raw23_bridge.dll", null,
+                LocKeys.T0081, LocKeys.T0106, LocKeys.T0106, LocKeys.T0247, LocKeys.T0083, language, out error);
         }
     }
 
     /// <summary>
-    /// LibRaw backed RAW decoding, adapted from lumen-raw's approach:
+    /// LibRaw (202611 snapshot, self-built bridge) backed RAW decoding, adapted from lumen-raw's approach:
     ///   1. camera-rendered thumbnail embedded in the RAW (fast, camera colours),
     ///   2. half-size sensor decode with camera white balance as a last resort.
     /// </summary>
     public static class LibRawDecoder
     {
+        private const string Dll = "raw23_bridge.dll";
+        private const string LibJpeg = "raw23_bridge.dll";
+
+        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl, EntryPoint = "raw23_generic_open")]
+        private static extern IntPtr raw23_generic_open([MarshalAs(UnmanagedType.LPWStr)] string path);
+
+        [DllImport(LibJpeg, CallingConvention = CallingConvention.Cdecl, EntryPoint = "raw23_thumb")]
+        private static extern int raw23_thumb(IntPtr handle, int index, out int width, out int height,
+            out int isJpeg, out int colors, out IntPtr data, out uint length);
+
+        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl, EntryPoint = "raw23_decode_half")]
+        private static extern int raw23_decode_half(IntPtr handle, out int width, out int height,
+            out int colors, out int bits);
+
+        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl, EntryPoint = "raw23_copy_pixels")]
+        private static extern int raw23_copy_pixels(IntPtr handle, [In, Out] byte[] dest, UIntPtr bytes);
+
+        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl, EntryPoint = "raw23_close")]
+        private static extern void raw23_close(IntPtr handle);
+
+        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl, EntryPoint = "raw23_strerror")]
+        private static extern IntPtr raw23_strerror(int code);
+
         public static RawDecodedPreview TryExtractThumbnail(string path, UiLanguage language, out string error)
         {
             error = null;
             if (!LibRawNative.EnsureLoaded(language, out error))
                 return null;
 
+            IntPtr raw = IntPtr.Zero;
             try
             {
-                using (var raw = RawContext.OpenFile(path))
+                raw = raw23_generic_open(path);
+                if (raw == IntPtr.Zero)
                 {
-                    RawDecodedPreview best = null;
-                    long bestArea = -1;
+                    error = DescribeCode(-1, language);
+                    return null;
+                }
 
-                    // LibRaw can expose several thumbnails; keep the largest one.
-                    for (int index = 0; index < 4; index++)
+                RawDecodedPreview best = null;
+                long bestArea = -1;
+
+                // LibRaw can expose several thumbnails; keep the largest one.
+                for (int index = 0; index < 4; index++)
+                {
+                    int width, height, isJpeg, colors;
+                    IntPtr data;
+                    uint length;
+                    int rc = raw23_thumb(raw, index, out width, out height, out isJpeg, out colors, out data, out length);
+                    if (rc != 0 || data == IntPtr.Zero || length == 0)
+                        break;
+
+                    if (isJpeg != 0)
                     {
-                        try
+                        if (length <= 3 || length > int.MaxValue)
+                            continue;
+                        var bytes = new byte[length];
+                        Marshal.Copy(data, bytes, 0, (int)length);
+                        if (!JpegProbe.IsJpeg(bytes, 0, bytes.Length))
+                            continue;
+
+                        int jpegWidth = Math.Max(0, width);
+                        int jpegHeight = Math.Max(0, height);
+                        if (!JpegProbe.TryGetSize(bytes, out int probeWidth, out int probeHeight))
                         {
-                            using (var thumb = raw.ExportThumbnail(index))
+                            probeWidth = jpegWidth;
+                            probeHeight = jpegHeight;
+                        }
+
+                        long area = (long)probeWidth * probeHeight;
+                        if (area > bestArea)
+                        {
+                            bestArea = area;
+                            best = new RawDecodedPreview
                             {
-                                if (thumb.ImageType == ProcessedImageType.Jpeg)
-                                {
-                                    if (thumb.DataSize <= 3)
-                                        continue;
-                                    var bytes = thumb.AsSpan<byte>().Slice(0, thumb.DataSize).ToArray();
-                                    if (!JpegProbe.IsJpeg(bytes, 0, bytes.Length))
-                                        continue;
-
-                                    int width = Math.Max(0, thumb.Width);
-                                    int height = Math.Max(0, thumb.Height);
-                                    if (!JpegProbe.TryGetSize(bytes, out int probeWidth, out int probeHeight))
-                                    {
-                                        probeWidth = width;
-                                        probeHeight = height;
-                                    }
-
-                                    long area = (long)probeWidth * probeHeight;
-                                    if (area > bestArea)
-                                    {
-                                        bestArea = area;
-                                        best = new RawDecodedPreview
-                                        {
-                                            JpegBytes = bytes,
-                                            Width = probeWidth,
-                                            Height = probeHeight,
-                                            Source = language.Get(LocKeys.T0084),
-                                            Detail = string.Format(language.Get(LocKeys.T0242), probeWidth, probeHeight),
-                                        };
-                                    }
-                                }
-                                else if (thumb.ImageType == ProcessedImageType.Bitmap)
-                                {
-                                    var rgb = ConvertBitmap(thumb, out int width, out int height);
-                                    long area = (long)width * height;
-                                    if (rgb != null && area > bestArea)
-                                    {
-                                        bestArea = area;
-                                        best = new RawDecodedPreview
-                                        {
-                                            RgbPixels = rgb,
-                                            Width = width,
-                                            Height = height,
-                                            Source = language.Get(LocKeys.T0084),
-                                            Detail = string.Format(language.Get(LocKeys.T0243), width, height),
-                                        };
-                                    }
-                                }
-                            }
-                        }
-                        catch (LibRawException)
-                        {
-                            // No thumbnail with this index (or no thumbnail at all).
-                            break;
-                        }
-                        catch (ArgumentOutOfRangeException)
-                        {
-                            break;
+                                JpegBytes = bytes,
+                                Width = probeWidth,
+                                Height = probeHeight,
+                                Source = language.Get(LocKeys.T0084),
+                                Detail = string.Format(language.Get(LocKeys.T0242), probeWidth, probeHeight),
+                            };
                         }
                     }
-
-                    return best;
+                    else
+                    {
+                        var rgb = ConvertBitmap(data, (int)Math.Min(length, int.MaxValue), width, height, colors);
+                        long area = (long)width * height;
+                        if (rgb != null && area > bestArea)
+                        {
+                            bestArea = area;
+                            best = new RawDecodedPreview
+                            {
+                                RgbPixels = rgb,
+                                Width = width,
+                                Height = height,
+                                Source = language.Get(LocKeys.T0084),
+                                Detail = string.Format(language.Get(LocKeys.T0243), width, height),
+                            };
+                        }
+                    }
                 }
+
+                return best;
             }
             catch (Exception ex)
             {
                 error = Describe(ex, language);
                 return null;
+            }
+            finally
+            {
+                if (raw != IntPtr.Zero)
+                {
+                    try { raw23_close(raw); } catch { /* ignore */ }
+                }
             }
         }
 
@@ -147,77 +171,81 @@ namespace PhotoExifPreview.Core
             if (!LibRawNative.EnsureLoaded(language, out error))
                 return null;
 
+            IntPtr raw = IntPtr.Zero;
             try
             {
-                using (var raw = RawContext.OpenFile(path))
+                raw = raw23_generic_open(path);
+                if (raw == IntPtr.Zero)
                 {
-                    raw.Unpack();
-                    raw.DcrawProcess(c =>
-                    {
-                        c.HalfSize = halfSize;
-                        c.UseCameraWb = true;
-                        c.OutputBps = 8;
-                        c.OutputTiff = false;
-                        c.OutputColor = LibRawColorSpace.SRGB;
-                    });
-
-                    using (var image = raw.MakeDcrawMemoryImage())
-                    {
-                        if (image.ImageType != ProcessedImageType.Bitmap)
-                        {
-                            error = language.Get(LocKeys.T0085);
-                            return null;
-                        }
-
-                        var rgb = ConvertBitmap(image, out int width, out int height);
-                        if (rgb == null)
-                        {
-                            error = language.Get(LocKeys.T0086);
-                            return null;
-                        }
-
-                        return new RawDecodedPreview
-                        {
-                            RgbPixels = rgb,
-                            Width = width,
-                            Height = height,
-                            Source = language.Get(LocKeys.T0087),
-                            Detail = string.Format(language.Get(LocKeys.T0244), width, height, halfSize ? language.Get(LocKeys.T0245) : string.Empty),
-                        };
-                    }
+                    error = DescribeCode(-1, language);
+                    return null;
                 }
+
+                int width, height, colors, bits;
+                int rc = raw23_decode_half(raw, out width, out height, out colors, out bits);
+                if (rc != 0)
+                {
+                    error = DescribeCode(rc, language);
+                    return null;
+                }
+                if (colors != 3 || bits != 8 || width <= 0 || height <= 0 || (long)width * height * 3 > int.MaxValue)
+                {
+                    error = language.Get(LocKeys.T0086);
+                    return null;
+                }
+
+                var rgb = new byte[width * height * 3];
+                if (raw23_copy_pixels(raw, rgb, (UIntPtr)(ulong)rgb.Length) != 0)
+                {
+                    error = language.Get(LocKeys.T0086);
+                    return null;
+                }
+
+                return new RawDecodedPreview
+                {
+                    RgbPixels = rgb,
+                    Width = width,
+                    Height = height,
+                    Source = language.Get(LocKeys.T0087),
+                    Detail = string.Format(language.Get(LocKeys.T0244), width, height,
+                        halfSize ? language.Get(LocKeys.T0245) : string.Empty),
+                };
             }
             catch (Exception ex)
             {
                 error = Describe(ex, language);
                 return null;
             }
+            finally
+            {
+                if (raw != IntPtr.Zero)
+                {
+                    try { raw23_close(raw); } catch { /* ignore */ }
+                }
+            }
         }
 
-        private static byte[] ConvertBitmap(ProcessedImage image, out int width, out int height)
+        private static byte[] ConvertBitmap(IntPtr data, int dataSize, int width, int height, int channels)
         {
-            width = image.Width;
-            height = image.Height;
-            if (width <= 0 || height <= 0 || image.DataSize <= 0)
+            if (data == IntPtr.Zero || width <= 0 || height <= 0 || dataSize <= 0)
+                return null;
+            channels = Math.Max(1, channels);
+            long pixelCount = (long)width * height;
+            if (pixelCount > int.MaxValue / 3)
                 return null;
 
-            int channels = Math.Max(1, image.Channels);
-            int pixelCount = width * height;
-            int sourceSize = image.DataSize;
-            var source = image.AsSpan<byte>();
-            if (source.Length < sourceSize)
-                sourceSize = source.Length;
-
+            var source = new byte[dataSize];
+            Marshal.Copy(data, source, 0, dataSize);
             var rgb = new byte[pixelCount * 3];
             if (channels == 3)
             {
-                int n = Math.Min(sourceSize, rgb.Length);
-                source.Slice(0, n).CopyTo(rgb);
+                int n = Math.Min(dataSize, rgb.Length);
+                Array.Copy(source, rgb, n);
             }
             else if (channels == 4)
             {
-                int n = Math.Min(pixelCount, sourceSize / 4);
-                for (int i = 0; i < n; i++)
+                long n = Math.Min(pixelCount, dataSize / 4);
+                for (long i = 0; i < n; i++)
                 {
                     rgb[i * 3] = source[i * 4];
                     rgb[i * 3 + 1] = source[i * 4 + 1];
@@ -226,8 +254,8 @@ namespace PhotoExifPreview.Core
             }
             else if (channels == 1)
             {
-                int n = Math.Min(pixelCount, sourceSize);
-                for (int i = 0; i < n; i++)
+                long n = Math.Min(pixelCount, dataSize);
+                for (long i = 0; i < n; i++)
                 {
                     byte v = source[i];
                     rgb[i * 3] = v;
@@ -239,23 +267,27 @@ namespace PhotoExifPreview.Core
             {
                 return null;
             }
-
             return rgb;
+        }
+
+        private static string DescribeCode(int code, UiLanguage language)
+        {
+            try
+            {
+                IntPtr messagePtr = raw23_strerror(code);
+                string message = messagePtr != IntPtr.Zero ? Marshal.PtrToStringAnsi(messagePtr) : null;
+                if (!string.IsNullOrEmpty(message))
+                    return language.Get(LocKeys.T0088) + message + " (" + code + ")";
+            }
+            catch
+            {
+                // fall through to the generic code-only message
+            }
+            return language.Get(LocKeys.T0089) + code + ")";
         }
 
         private static string Describe(Exception ex, UiLanguage language)
         {
-            if (ex is LibRawException lre)
-            {
-                try
-                {
-                    return language.Get(LocKeys.T0088) + lre.ErrorExplain + " (" + lre.ErrorCode + ")";
-                }
-                catch
-                {
-                    return language.Get(LocKeys.T0089) + lre.ErrorCode + ")";
-                }
-            }
             if (ex is DllNotFoundException || ex is BadImageFormatException || ex is EntryPointNotFoundException)
                 return language.Get(LocKeys.T0090) + ex.Message;
             return ex.Message;

@@ -49,6 +49,7 @@ Sony ARW and RAW files from other brands all go through the same preview pipelin
 ## Features
 
 - **One-key preview**: Press Space on a photo in Explorer to preview it instantly — JPEG, PNG, TIFF, BMP, GIF, WebP, HEIC/HEIF, AVIF, and camera RAW from Sony, Canon, Nikon, Fujifilm, Panasonic, Olympus/OM System, Pentax, Samsung, Leica, Hasselblad, Phase One/Leaf/Mamiya, Epson, Minolta, Kodak and DNG.
+- **Compact address line**: photos with GPS place names show a compact line under the filename, e.g. `中国 河南省 洛阳市 洛龙区`.
 - **Full EXIF panel**: A side panel shows the key parameters first (35 mm equivalent focal length, aperture, shutter speed, ISO), then grouped sections for shooting settings, gear, image & file, time, GPS location (coordinates, altitude and country / region / city / suburb, with Chinese names for China / Hong Kong / Macao / Taiwan in Chinese UI), author & copyright, and every EXIF tag.
 - **Star rating — view and edit**: Shows the photo's XMP star rating (0–5) from a Lightroom-style `.xmp` sidecar or XMP embedded in the file in the panel and the photo's top-left corner; press `Ctrl` + `0`–`5` or click a star to set it and the rating is saved to the `.xmp` sidecar next to the photo (the photo itself is never modified).
 - **Sony Alpha 7 V (ILCE-7M5) ARW**: Reads the camera's full-size embedded JPEG (7008 × 4672) directly from the ARW container, so 14-bit *Lossless Compressed RAW 2* and *Compressed RAW 2* files open instantly without waiting for sensor decoding or a LibRaw update.
@@ -116,7 +117,7 @@ The RAW extension set and pipeline are modelled after [lumen-raw](https://github
 | Software | UI languages |
 | --- | --- |
 | **QuickLook 4.6.0** (host) | 29 languages: العربية, Català, Deutsch, Ελληνικά, English, Español, Français, עברית, हिन्दी, Magyar, Indonesia, Italiano, 日本語, 한국어, मराठी, Norsk bokmål, Nederlands, Polski, Português (Brasil), Português (Portugal), Română, Русский, Slovenčina, Svenska, Türkçe, Українська, Tiếng Việt, 简体中文, 繁體中文 |
-| **This plugin** (v2.0.0-beta.1) | **Ships its own `Translations.config` covering all 29 QuickLook language blocks**, read with QuickLook.Common's `TranslationHelper` using the plugin's own file path (same fallback order as QuickLook: exact locale → parent language → `en` → key). **English, 简体中文 and 繁體中文** are fully maintained; the other 26 languages have complete machine translations (first pass; native-speaker corrections welcome). Language detection still follows the Windows display language, with the `InstalledUICulture` / `GetUserDefaultUILanguage()` fallback for Chinese Windows. Core contains no UI text: string keys (`LocKeys`) plus an injected `UiLanguage.Get(key)` localizer. Documentation: [English](README.md) / [简体中文](README.zh-CN.md). |
+| **This plugin** (v2.0.0-beta.2) | **Ships its own `Translations.config` covering all 29 QuickLook language blocks**, read with QuickLook.Common's `TranslationHelper` using the plugin's own file path (same fallback order as QuickLook: exact locale → parent language → `en` → key). **English, 简体中文 and 繁體中文** are fully maintained; the other 26 languages have complete machine translations (first pass; native-speaker corrections welcome). Language detection still follows the Windows display language, with the `InstalledUICulture` / `GetUserDefaultUILanguage()` fallback for Chinese Windows. Core contains no UI text: string keys (`LocKeys`) plus an injected `UiLanguage.Get(key)` localizer. Documentation: [English](README.md) / [简体中文](README.zh-CN.md). |
 
 Translations are welcome — every UI string lives in the matching language block of `src/QuickLook.Plugin.PhotoExifPreview/Translations.config` (keys are listed in `src/PhotoExifPreview.Core/LocKeys.cs`); machine or human translations are equally welcome, and `TranslationsConfigTests` checks that all keys exist in all 29 language blocks.
 
@@ -140,12 +141,12 @@ Literal translations of place names often differ from what people actually call 
 
 ## Installation
 
-1. Open [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases) and download `QuickLook.Plugin.PhotoExifPreview-2.0.0-beta.1.qlplugin`.
+1. Open [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases) and download `QuickLook.Plugin.PhotoExifPreview-2.0.0-beta.2.qlplugin`.
 2. **Double-click** it (or select it in Explorer and press Space). QuickLook opens the plugin installer panel — click install.
 3. Right-click the QuickLook tray icon → **Quit**, then start QuickLook again.
 4. Select a photo in Explorer and press Space.
 
-**Manual install**: extract `QuickLook.Plugin.PhotoExifPreview-2.0.0-beta.1.zip` into
+**Manual install**: extract `QuickLook.Plugin.PhotoExifPreview-2.0.0-beta.2.zip` into
 
 ```
 %AppData%\pooi.moe\QuickLook\QuickLook.Plugin\QuickLook.Plugin.PhotoExifPreview\
@@ -181,7 +182,7 @@ The RAW preview and metadata approach follows [hety0211/lumen-raw](https://githu
 - **Routing** (`PhotoFormats`): extension allow-list plus magic-number sniffing for files without an extension or with HEIF/AVIF/CR3/RAF/ORF/RW2/WebP containers.
 - **Embedded JPEG extraction** (`EmbeddedPreviewExtractor`): walks the TIFF IFD chain (little/big endian, ORF/RW2 magic numbers), collects `JPEGInterchangeFormat/Length (0x0201/0x0202)` and JPEG-compressed strip entries `(0x0111/0x0117)`, reads the frame size from the JPEG SOF marker and keeps the largest candidate; RAF reads the offset/length at bytes 84/88. Where lumen-raw calls ExifTool when LibRaw cannot open a file (Sony *Compressed RAW 2* on the ILCE-7M5), this is a pure managed reader with no external dependency: extracting the Alpha 7 V preview takes about 4 ms.
 - **16-bit linear DNG** (`LinearDngReader`): reads uncompressed 16-bit RGB/LinearRaw DNG strips (Predictor 1/2), applies ColorMatrix1 primaries conversion when present and the sRGB transfer curve via a 64K LUT, and downsamples to a 3840 px long edge for preview — mirroring lumen-raw's `dng.py` / `to_srgb_primaries`.
-- **LibRaw 202611 snapshot** (`Raw23Decoder`): ships `libraw23\raw23_bridge.dll`, built from the official LibRaw 202611 snapshot source (pinned commit `a9a14b1970d1`, version `0.23.0-Snapshot202611`) plus `tools/raw23/raw23_bridge.cpp` by GitHub Actions (`.github/workflows/raw23.yml`, Windows runner + MSVC x64; single-threaded, no JPEG/LCMS/zlib dependencies, no third-party prebuilt binary; see `tools/raw23/README.md`). A tiny C ABI (`raw23_open` / `raw23_pixels` / `raw23_close`) exposes the snapshot's sensor decode for Sony ARW6 (Alpha 7 V compressed RAW 2 / HQ) and Nikon High Efficiency / High Efficiency★ NEF (tested on the Z50 II, Z5 II and Z8). The snapshot returns linear, camera-white-balanced 16-bit camera RGB; the plugin applies the camera colour matrix (rows normalised so white stays white, like LibRaw `cam_xyz_coeff` / lumen-raw), converts to linear sRGB and encodes 8-bit sRGB. When decoding fails it falls back to the embedded JPEG / later LibRaw layers with a note.
+- **LibRaw 202611 snapshot** (`Raw23Decoder`): ships the only LibRaw runtime `libraw23\raw23_bridge.dll` (replacing the third-party LibRaw 0.21 / Sdcb.LibRaw packages), built from the official LibRaw 202611 snapshot source (pinned commit `a9a14b1970d1`, version `0.23.0-Snapshot202611`) plus `tools/raw23/raw23_bridge.cpp` by GitHub Actions (`.github/workflows/raw23.yml`, Windows runner + MSVC x64; single-threaded, no JPEG/LCMS/zlib dependencies, no third-party prebuilt binary; see `tools/raw23/README.md`). A tiny C ABI (`raw23_open` / `raw23_pixels` / `raw23_close`) exposes the snapshot's sensor decode for Sony ARW6 (Alpha 7 V compressed RAW 2 / HQ) and Nikon High Efficiency / High Efficiency★ NEF (tested on the Z50 II, Z5 II and Z8). The snapshot returns linear, camera-white-balanced 16-bit camera RGB; the plugin applies the camera colour matrix (rows normalised so white stays white, like LibRaw `cam_xyz_coeff` / lumen-raw), converts to linear sRGB and encodes 8-bit sRGB. When decoding fails it falls back to the embedded JPEG / later LibRaw layers with a note.
 - **LibRaw** (`Sdcb.LibRaw` 0.21.1.7 + `Sdcb.LibRaw.runtime.win64`): native DLLs are preloaded from the plugin's `libraw\` folder (`libraw.dll`, renamed from `raw_r.dll` to match the P/Invoke name, plus `jpeg8.dll`, `lcms2.dll`, `zlib1.dll`); the plugin tries `ExportThumbnail` first and a half-size `DcrawProcess` decode second.
 - **HEIF/AVIF** (`HeifDecoder`): ~10 libheif C API P/Invokes against `libheif\libheif.dll` (from `FileOnQ.Imaging.Heif` 1.0.1 native files, with `libde265.dll` for HEVC and `dav1d.dll` for AV1, about 2 MB total), falling back to WIC.
 - **Canon CR3 HEVC** (`Cr3HevcPreview`): scans the first 4 MiB for a `PRVW` / `THMB` box carrying an `hvcC` payload, turns the `hvcC` parameter sets and `IMGD` picture NAL units into a NAL list, decodes with `libde265.dll` (already shipped; `de265_start_worker_threads` uses up to 4 workers, with a single-thread retry) and converts planar Y'CbCr directly to sRGB — BT.2020 PQ → SDR with the BT.2408 203-nit reference white and highlight roll-off, the same formulas as lumen-raw's `previews.py`.
@@ -275,7 +276,7 @@ libheif paths: `PHOTOEXIF_LIBRAW_DIR=...\libraw`, `PHOTOEXIF_LIBHEIF_DIR=...\lib
 
 ## Windows verification checklist
 
-1. Double-click `QuickLook.Plugin.PhotoExifPreview-2.0.0-beta.1.qlplugin` → install in the QuickLook panel → quit and restart QuickLook.
+1. Double-click `QuickLook.Plugin.PhotoExifPreview-2.0.0-beta.2.qlplugin` → install in the QuickLook panel → quit and restart QuickLook.
 2. Select an Alpha 7 V **ARW** and press Space:
    - upright, full 3:2 frame, no black borders or crop offset;
    - bottom-left badge: `Camera embedded JPEG · JpgFromRaw · 7008 × 4672 · full size · 14-bit · Sony Lossless Compressed RAW 2`;

@@ -52,12 +52,7 @@ for required in \
     PhotoExifPreview.Core.dll \
     MetadataExtractor.dll \
     XmpCore.dll \
-    Sdcb.LibRaw.dll \
     System.Memory.dll \
-    libraw/libraw.dll \
-    libraw/jpeg8.dll \
-    libraw/lcms2.dll \
-    libraw/zlib1.dll \
     libheif/libheif.dll \
     libheif/libde265.dll \
     libheif/dav1d.dll \

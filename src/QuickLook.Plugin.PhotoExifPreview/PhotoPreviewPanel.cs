@@ -1504,6 +1504,23 @@ namespace QuickLook.Plugin.PhotoExifPreview
                 _panelContent.Children.Add(subtitle);
             }
 
+            // Compact address line at the top of the panel (e.g. "中国 河南省 洛阳市 洛龙区").
+            if (meta.HasPlace)
+            {
+                var placeParts = new List<string>();
+                foreach (var part in new[] { meta.Country, meta.Region, meta.City, meta.Suburb })
+                {
+                    if (!string.IsNullOrWhiteSpace(part))
+                        placeParts.Add(part.Trim());
+                }
+                if (placeParts.Count > 0)
+                {
+                    var compactPlace = Text(string.Join(" ", placeParts), 12, SecondaryBrush, FontWeights.Medium, wrap: true);
+                    compactPlace.Margin = new Thickness(0, 6, 0, 0);
+                    _panelContent.Children.Add(compactPlace);
+                }
+            }
+
             // Star rating (xmp:Rating): reads a .xmp sidecar or the file's embedded XMP and can be
             // edited here — click a star or press Ctrl+0-5; the value is saved to the sidecar.
             _panelStars.Clear();
