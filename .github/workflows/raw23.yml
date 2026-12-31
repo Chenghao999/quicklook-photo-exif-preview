@@ -37,6 +37,12 @@ jobs:
           }
           Write-Host "LibRaw source: $($src.Name)"
 
+      - name: Inspect ARM64 toolchain
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+          Write-Host "VS: $vs"
+          Get-ChildItem "$vs\VC\Tools\MSVC" -Directory | ForEach-Object { Get-ChildItem $_.FullName -Directory | Select-Object -ExpandProperty Name | ForEach-Object { Write-Host "host/target: $_" } }
+          & cmd /d /c "call `"$vs\VC\Auxiliary\Build\vcvarsall.bat`" arm64 && where cl" 2>&1 | Write-Host
       - name: Build raw23_bridge.dll (x64, x86 and arm64)
         run: |
           $ErrorActionPreference = 'Stop'
