@@ -142,3 +142,128 @@ RAW23_API void raw23_close(void *handle) noexcept
     {
     }
 }
+
+// ---------------------------------------------------------------------------
+// Generic LibRaw 202611 entry points: these replace the third-party LibRaw 0.21
+// DLL/wrapper for thumbnail extraction and half-size sensor decoding.
+// ---------------------------------------------------------------------------
+
+RAW23_API void *raw23_generic_open(const wchar_t *path) noexcept
+{
+    try
+    {
+        if (!path)
+            return nullptr;
+        std::unique_ptr<LibRaw> raw(new LibRaw());
+        if (raw->open_file(path) != LIBRAW_SUCCESS)
+            return nullptr;
+        return raw.release();
+    }
+    catch (...)
+    {
+        return nullptr;
+    }
+}
+
+// index 0..3 like LibRaw::unpack_thumb_ex; returns 0 on success, otherwise the LibRaw error
+// (or -1 when no thumbnail / unsupported thumbnail format).
+RAW23_API int raw23_thumb(void *handle, int index, int *width, int *height, int *isJpeg, int *colors,
+                          const void **data, unsigned int *length) noexcept
+{
+    try
+    {
+        if (!handle || index < 0)
+            return -1;
+        LibRaw *raw = static_cast<LibRaw *>(handle);
+        int rc = raw->unpack_thumb_ex(index);
+        if (rc != LIBRAW_SUCCESS)
+            return rc;
+        const libraw_thumbnail_t &t = raw->imgdata.thumbnail;
+        if (!t.thumb || t.tlength == 0)
+            return -1;
+        bool jpeg = t.tformat == LIBRAW_THUMBNAIL_JPEG;
+        bool bitmap = t.tformat == LIBRAW_THUMBNAIL_BITMAP;
+        if (!jpeg && !bitmap)
+            return -1;
+        if (width) *width = t.twidth;
+        if (height) *height = t.theight;
+        if (isJpeg) *isJpeg = jpeg ? 1 : 0;
+        if (colors) *colors = t.tcolors;
+        if (data) *data = t.thumb;
+        if (length) *length = t.tlength;
+        return 0;
+    }
+    catch (...)
+    {
+        return -1;
+    }
+}
+
+// Half-size 8-bit sRGB sensor decode (camera white balance) into LibRaw's memory image.
+RAW23_API int raw23_decode_half(void *handle, int *width, int *height, int *colors, int *bits) noexcept
+{
+    try
+    {
+        if (!handle)
+            return -1;
+        LibRaw *raw = static_cast<LibRaw *>(handle);
+        if (raw->unpack() != LIBRAW_SUCCESS)
+            return -2;
+        libraw_output_params_t &p = raw->imgdata.params;
+        p.half_size = 1;
+        p.use_camera_wb = 1;
+        p.output_bps = 8;
+        p.output_tiff = 0;
+        p.output_color = 1; // sRGB
+        if (raw->dcraw_process() != LIBRAW_SUCCESS)
+            return -3;
+        int w = 0, h = 0, c = 0, b = 0;
+        raw->get_mem_image_format(&w, &h, &c, &b);
+        if (c != 3 || b != 8 || w <= 0 || h <= 0)
+            return -4;
+        if ((long long)w * h * 3 > 0x7fffffffLL)
+            return -5;
+        if (width) *width = w;
+        if (height) *height = h;
+        if (colors) *colors = c;
+        if (bits) *bits = b;
+        return 0;
+    }
+    catch (...)
+    {
+        return -1;
+    }
+}
+
+RAW23_API int raw23_copy_pixels(void *handle, void *dest, size_t bytes) noexcept
+{
+    try
+    {
+        if (!handle || !dest)
+            return -1;
+        LibRaw *raw = static_cast<LibRaw *>(handle);
+        int w = 0, h = 0, c = 0, b = 0;
+        raw->get_mem_image_format(&w, &h, &c, &b);
+        if (c != 3 || b != 8 || w <= 0 || h <= 0)
+            return -1;
+        if (bytes != (size_t)w * (size_t)h * 3)
+            return -1;
+        return raw->copy_mem_image(dest, w * 3, 0) == 0 ? 0 : -1;
+    }
+    catch (...)
+    {
+        return -1;
+    }
+}
+
+RAW23_API const char *raw23_strerror(int code) noexcept
+{
+    try
+    {
+        return LibRaw::strerror(code);
+    }
+    catch (...)
+    {
+        return "LibRaw error";
+    }
+}
