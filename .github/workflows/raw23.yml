@@ -37,18 +37,25 @@ jobs:
           }
           Write-Host "LibRaw source: $($src.Name)"
 
-      - name: Build raw23_bridge.dll
+      - name: Build raw23_bridge.dll (x64 and x86)
         run: |
           $ErrorActionPreference = 'Stop'
           $src = Get-ChildItem -Path libraw-src -Directory | Select-Object -First 1
-          $out = Join-Path $PWD 'raw23-artifact'
-          New-Item -ItemType Directory -Force -Path $out | Out-Null
-          & .\tools\raw23\build_windows.ps1 -SourceDir $src.FullName -OutDir $out
+          $root = Join-Path $PWD 'raw23-artifact'
+          New-Item -ItemType Directory -Force -Path $root | Out-Null
+          foreach ($arch in @('x64', 'x86')) {
+            $out = Join-Path $root $arch
+            New-Item -ItemType Directory -Force -Path $out | Out-Null
+            & .\tools\raw23\build_windows.ps1 -SourceDir $src.FullName -OutDir $out -Arch $arch
+          }
+          foreach ($f in @('COPYRIGHT', 'LICENSE.LGPL', 'LICENSE.CDDL')) {
+            Copy-Item (Join-Path $root 'x64' $f) (Join-Path $root $f) -Force
+          }
 
       - name: Smoke test and dependency check
         run: |
           $ErrorActionPreference = 'Stop'
-          $dll = Join-Path $PWD 'raw23-artifact\raw23_bridge.dll'
+          $dll = Join-Path $PWD 'raw23-artifact\x64\raw23_bridge.dll'
           python tools/raw23/smoke_test.py $dll
           $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
           $vsPath = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
@@ -60,6 +67,9 @@ jobs:
           if (($deps -join "`n") -match '(?i)libomp|lumen|libraw') {
             throw 'raw23_bridge.dll has unexpected non-system dependencies'
           }
+          $x86 = Join-Path $PWD 'raw23-artifact\x86\raw23_bridge.dll'
+          if (-not (Test-Path $x86)) { throw 'x86 raw23_bridge.dll was not produced' }
+          Write-Host "x86 DLL: $((Get-Item $x86).Length) bytes"
 
       - name: Upload raw23-bridge artifact
         uses: actions/upload-artifact@v4

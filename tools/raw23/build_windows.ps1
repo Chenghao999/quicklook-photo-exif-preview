@@ -3,7 +3,8 @@
 # .github/workflows/raw23.yml.
 param(
     [Parameter(Mandatory = $true)][string]$SourceDir,
-    [Parameter(Mandatory = $true)][string]$OutDir
+    [Parameter(Mandatory = $true)][string]$OutDir,
+    [ValidateSet('x64', 'x86')][string]$Arch = 'x64'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -20,8 +21,9 @@ if ($root -match '\s' -or $out -match '\s') { throw "paths with spaces are not s
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
 if (-not (Test-Path $vswhere)) { throw 'vswhere.exe not found' }
 $vsPath = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-$vcvars = Join-Path $vsPath 'VC\Auxiliary\Build\vcvars64.bat'
-if (-not (Test-Path $vcvars)) { throw "vcvars64.bat not found: $vcvars" }
+$vcvars = Join-Path $vsPath 'VC\Auxiliary\Build\vcvarsall.bat'
+if (-not (Test-Path $vcvars)) { throw "vcvarsall.bat not found: $vcvars" }
+$machine = if ($Arch -eq 'x86') { 'X86' } else { 'X64' }
 
 $sources = @(Get-ChildItem -Path (Join-Path $root 'src') -Recurse -Filter *.cpp | Where-Object { $_.Name -notlike '*_ph.cpp' } | Sort-Object FullName | ForEach-Object { $_.FullName })
 $sources += $bridge
@@ -45,7 +47,7 @@ $dll = Join-Path $out 'raw23_bridge.dll'
 $compileBat = Join-Path $out 'compile.bat'
 Set-Content -Path $compileBat -Value @(
     '@echo off',
-    "call `"$vcvars`" >nul",
+    "call `"$vcvars`" $Arch >nul",
     "if errorlevel 1 exit /b 1",
     "cl @`"$compileRsp`"",
     "if errorlevel 1 exit /b 1"
@@ -58,14 +60,14 @@ if ($LASTEXITCODE -ne 0) { throw "compile failed with exit code $LASTEXITCODE" }
 $objs = @(Get-ChildItem $obj -Filter *.obj | Sort-Object Name)
 if ($objs.Count -eq 0) { throw "no object files were produced in $obj" }
 $linkRsp = Join-Path $out 'link.rsp'
-$linkLines = @('/NOLOGO', '/DLL', "/OUT:`"$dll`"", "/IMPLIB:`"$(Join-Path $out 'raw23_bridge.lib')`"")
+$linkLines = @('/NOLOGO', '/DLL', "/MACHINE:$machine", "/OUT:`"$dll`"", "/IMPLIB:`"$(Join-Path $out 'raw23_bridge.lib')`"")
 foreach ($o in $objs) { $linkLines += "`"$($o.FullName)`"" }
 Set-Content -Path $linkRsp -Value $linkLines -Encoding ASCII
 
 $linkBat = Join-Path $out 'link.bat'
 Set-Content -Path $linkBat -Value @(
     '@echo off',
-    "call `"$vcvars`" >nul",
+    "call `"$vcvars`" $Arch >nul",
     "if errorlevel 1 exit /b 1",
     "link @`"$linkRsp`"",
     "if errorlevel 1 exit /b 1"
@@ -78,6 +80,7 @@ if (-not (Test-Path $dll)) { throw "DLL was not produced: $dll" }
 
 $sha = (Get-FileHash $dll -Algorithm SHA256).Hash.ToLowerInvariant()
 $info = @"
+Architecture:   $Arch
 LibRaw version: 0.23.0-Snapshot202611
 LibRaw source:  https://github.com/LibRaw/LibRaw commit a9a14b1970d1 (2026-11-08)
 Bridge source:  tools/raw23/raw23_bridge.cpp

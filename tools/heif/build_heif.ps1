@@ -1,7 +1,8 @@
 # Builds libde265, dav1d and libheif from official source with MSVC on Windows x64.
 param(
     [Parameter(Mandatory = $true)][string]$SourceRoot,
-    [Parameter(Mandatory = $true)][string]$OutDir
+    [Parameter(Mandatory = $true)][string]$OutDir,
+    [ValidateSet('x64', 'x86')][string]$Arch = 'x64'
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path $SourceRoot).Path
@@ -12,17 +13,34 @@ if ($root -match '\s' -or $out -match '\s') { throw "paths with spaces are not s
 
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
 $vsPath = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-$vcvars = Join-Path $vsPath 'VC\Auxiliary\Build\vcvars64.bat'
+$vcvars = Join-Path $vsPath 'VC\Auxiliary\Build\vcvarsall.bat'
 
 $de265 = Get-ChildItem $root -Directory -Filter 'libde265-*' | Select-Object -First 1
 $dav1d = Get-ChildItem $root -Directory -Filter 'dav1d-*' | Select-Object -First 1
 $heif = Get-ChildItem $root -Directory -Filter 'libheif-*' | Select-Object -First 1
 if (-not $de265 -or -not $dav1d -or -not $heif) { throw 'source directories not found' }
 
+$crossArgs = ''
+if ($Arch -eq 'x86') {
+    $crossFile = Join-Path $out 'x86-cross.ini'
+    @"
+[binaries]
+c = 'cl'
+cpp = 'cl'
+ar = 'lib'
+
+[host_machine]
+system = 'windows'
+cpu_family = 'x86'
+cpu = 'x86'
+endian = 'little'
+"@ | Set-Content -Path $crossFile -Encoding ASCII
+    $crossArgs = "--cross-file `"$crossFile`""
+}
 $bat = Join-Path $out 'build.bat'
 @"
 @echo off
-call "$vcvars" >nul
+call "$vcvars" $Arch >nul
 if errorlevel 1 exit /b 1
 echo === libde265 ===
 cmake -S "$($de265.FullName)" -B "$out\b-de265" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$prefix" -DBUILD_SHARED_LIBS=ON -DENABLE_SDL=OFF -DENABLE_SHERLOCK265=OFF
@@ -30,7 +48,7 @@ if errorlevel 1 exit /b 1
 cmake --build "$out\b-de265" --target install
 if errorlevel 1 exit /b 1
 echo === dav1d ===
-meson setup "$out\b-dav1d" "$($dav1d.FullName)" --buildtype=release --default-library=shared -Denable_asm=false -Dprefix="$prefix" --backend=ninja
+meson setup "$out\b-dav1d" "$($dav1d.FullName)" $crossArgs --buildtype=release --default-library=shared -Denable_asm=false -Dprefix="$prefix" --backend=ninja
 if errorlevel 1 exit /b 1
 ninja -C "$out\b-dav1d" install
 if errorlevel 1 exit /b 1
@@ -62,6 +80,7 @@ $heifLicense = Get-ChildItem $heif.FullName -Filter 'COPYING*' | Select-Object -
 if ($heifLicense) { Copy-Item $heifLicense.FullName (Join-Path $out 'COPYING.libheif') -Force }
 function Hash([string]$name) { (Get-FileHash (Join-Path $out $name) -Algorithm SHA256).Hash.ToLowerInvariant() }
 $info = @"
+Architecture: $Arch
 libheif:  v1.23.7  (https://github.com/strukturag/libheif)
 libde265: v1.1.3   (https://github.com/strukturag/libde265)
 dav1d:    1.6.0    (https://code.videolan.org/videolan/dav1d)
