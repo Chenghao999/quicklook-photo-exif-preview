@@ -25,9 +25,9 @@ $bat = Join-Path $out 'build.bat'
 call "$vcvars" >nul
 if errorlevel 1 exit /b 1
 echo === libde265 ===
-cmake -S "$($de265.FullName)" -B "$out\b-de265" -G "Visual Studio 17 2022" -A x64 -DCMAKE_INSTALL_PREFIX="$prefix" -DBUILD_SHARED_LIBS=ON -DENABLE_SDL=OFF -DENABLE_SHERLOCK265=OFF
+cmake -S "$($de265.FullName)" -B "$out\b-de265" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$prefix" -DBUILD_SHARED_LIBS=ON -DENABLE_SDL=OFF -DENABLE_SHERLOCK265=OFF
 if errorlevel 1 exit /b 1
-cmake --build "$out\b-de265" --config Release --target install -- /m
+cmake --build "$out\b-de265" --target install
 if errorlevel 1 exit /b 1
 echo === dav1d ===
 meson setup "$out\b-dav1d" "$($dav1d.FullName)" --buildtype=release --default-library=shared -Denable_asm=false -Dprefix="$prefix" --backend=ninja
@@ -35,9 +35,9 @@ if errorlevel 1 exit /b 1
 ninja -C "$out\b-dav1d" install
 if errorlevel 1 exit /b 1
 echo === libheif ===
-cmake -S "$($heif.FullName)" -B "$out\b-heif" -G "Visual Studio 17 2022" -A x64 -DCMAKE_INSTALL_PREFIX="$prefix" -DCMAKE_PREFIX_PATH="$prefix" -DBUILD_SHARED_LIBS=ON -DENABLE_PLUGIN_LOADING=OFF -DWITH_LIBDE265=ON -DWITH_DAV1D=ON -DWITH_X265=OFF -DWITH_X264=OFF -DWITH_OpenH264_DECODER=OFF -DWITH_OpenH264_ENCODER=OFF -DWITH_AOM_DECODER=OFF -DWITH_AOM_ENCODER=OFF -DWITH_RAV1E=OFF -DWITH_SvtEnc=OFF -DWITH_KVAZAAR=OFF -DWITH_UVG266=OFF -DWITH_VVENC=OFF -DWITH_VVDEC=OFF -DWITH_JPEG_DECODER=OFF -DWITH_JPEG_ENCODER=OFF -DWITH_OpenJPEG_DECODER=OFF -DWITH_OpenJPEG_ENCODER=OFF -DWITH_JPEGXL_DECODER=OFF -DWITH_JPEGXL_ENCODER=OFF -DWITH_FFMPEG_DECODER=OFF -DWITH_EXAMPLES=OFF -DWITH_GDK_PIXBUF=OFF
+cmake -S "$($heif.FullName)" -B "$out\b-heif" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$prefix" -DCMAKE_PREFIX_PATH="$prefix" -DBUILD_SHARED_LIBS=ON -DENABLE_PLUGIN_LOADING=OFF -DWITH_LIBDE265=ON -DWITH_DAV1D=ON -DWITH_X265=OFF -DWITH_X264=OFF -DWITH_OpenH264_DECODER=OFF -DWITH_OpenH264_ENCODER=OFF -DWITH_AOM_DECODER=OFF -DWITH_AOM_ENCODER=OFF -DWITH_RAV1E=OFF -DWITH_SvtEnc=OFF -DWITH_KVAZAAR=OFF -DWITH_UVG266=OFF -DWITH_VVENC=OFF -DWITH_VVDEC=OFF -DWITH_JPEG_DECODER=OFF -DWITH_JPEG_ENCODER=OFF -DWITH_OpenJPEG_DECODER=OFF -DWITH_OpenJPEG_ENCODER=OFF -DWITH_JPEGXL_DECODER=OFF -DWITH_JPEGXL_ENCODER=OFF -DWITH_FFMPEG_DECODER=OFF -DWITH_EXAMPLES=OFF -DWITH_GDK_PIXBUF=OFF
 if errorlevel 1 exit /b 1
-cmake --build "$out\b-heif" --config Release --target install -- /m
+cmake --build "$out\b-heif" --target install
 if errorlevel 1 exit /b 1
 exit /b 0
 "@ | Set-Content -Path $bat -Encoding ASCII
