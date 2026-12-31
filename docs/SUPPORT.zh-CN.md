@@ -17,7 +17,7 @@
 
 | 项目 | 支持情况 | 说明 |
 | --- | --- | --- |
-| 操作系统 | Windows 10 / 11 **x64** | Windows ARM64 / x86 可运行，但无法加载 x64 原生 DLL（回退到内嵌 JPEG / WIC） |
+| 操作系统 | Windows 10 / 11 **x64、x86、ARM64** | 三种架构均随包提供原生库；无对应二进制的架构回退到内嵌 JPEG / WIC |
 | 宿主 | QuickLook 4.6.0 | 基于 `QuickLook.Common` 4.6.0 编译；更早的 4.x 未验证 |
 | 运行时 | .NET Framework 4.6.2+ | Windows 10/11 自带 4.8 |
 | VC++ 运行库 | 建议安装 Microsoft Visual C++ 2015–2022 x64 | 仅 LibRaw / libheif 原生 DLL 需要 |
@@ -107,7 +107,7 @@ RAW 的预览分层管线（所有 RAW 都按这个顺序尝试）：
 | --- | --- |
 | Sigma X3F、GoPro GPR、ARRI RAW | 不支持（与 lumen-raw 列出的三个相同） |
 | Canon CR3 的 HDR-PQ HEVC 预览 | 已用随包的 libde265（工作线程）解码并做 PQ → SDR；目前用合成码流做了单元测试，等待真实 HDR-PQ CR3 样片确认 |
-| Windows ARM64 / x86 上的 RAW | x64 原生 DLL（LibRaw / libheif / libde265）无法加载；内嵌 JPEG 预览仍可用，依赖 LibRaw 的格式与 CR3 HEVC 可能无法预览 |
+| 无对应原生库架构上的 RAW | LibRaw / libheif / libde265 随包提供 x64、x86、ARM64；其余架构内嵌 JPEG 预览仍可用，依赖 LibRaw 的格式与 CR3 HEVC 可能无法预览 |
 | 动图 GIF / WebP / HEIC 序列 | 只显示第一帧（聚焦静态照片） |
 | WebP | 需要 Windows WIC 的 WebP 解码器 |
 | 预览分辨率 | 显示解码上限为 3840 px 长边（仅预览；不影响 EXIF 读取） |

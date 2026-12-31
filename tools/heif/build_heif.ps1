@@ -1,8 +1,8 @@
-# Builds libde265, dav1d and libheif from official source with MSVC on Windows x64.
+# Builds libde265, dav1d and libheif from official source with MSVC on Windows x64/x86/arm64.
 param(
     [Parameter(Mandatory = $true)][string]$SourceRoot,
     [Parameter(Mandatory = $true)][string]$OutDir,
-    [ValidateSet('x64', 'x86')][string]$Arch = 'x64'
+    [ValidateSet('x64', 'x86', 'arm64')][string]$Arch = 'x64'
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path $SourceRoot).Path
@@ -14,6 +14,8 @@ if ($root -match '\s' -or $out -match '\s') { throw "paths with spaces are not s
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
 $vsPath = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
 $vcvars = Join-Path $vsPath 'VC\Auxiliary\Build\vcvarsall.bat'
+# Single-arg 'arm64' means an ARM64 host; cross-compile from x64 with amd64_arm64.
+$vcvarsArch = if ($Arch -eq 'arm64') { 'amd64_arm64' } else { $Arch }
 
 $de265 = Get-ChildItem $root -Directory -Filter 'libde265-*' | Select-Object -First 1
 $dav1d = Get-ChildItem $root -Directory -Filter 'dav1d-*' | Select-Object -First 1
@@ -21,8 +23,9 @@ $heif = Get-ChildItem $root -Directory -Filter 'libheif-*' | Select-Object -Firs
 if (-not $de265 -or -not $dav1d -or -not $heif) { throw 'source directories not found' }
 
 $crossArgs = ''
-if ($Arch -eq 'x86') {
-    $crossFile = Join-Path $out 'x86-cross.ini'
+if ($Arch -eq 'x86' -or $Arch -eq 'arm64') {
+    $cpuFamily = if ($Arch -eq 'arm64') { 'aarch64' } else { 'x86' }
+    $crossFile = Join-Path $out "$Arch-cross.ini"
     @"
 [binaries]
 c = 'cl'
@@ -31,8 +34,8 @@ ar = 'lib'
 
 [host_machine]
 system = 'windows'
-cpu_family = 'x86'
-cpu = 'x86'
+cpu_family = '$cpuFamily'
+cpu = '$cpuFamily'
 endian = 'little'
 "@ | Set-Content -Path $crossFile -Encoding ASCII
     $crossArgs = "--cross-file `"$crossFile`""
@@ -40,7 +43,7 @@ endian = 'little'
 $bat = Join-Path $out 'build.bat'
 @"
 @echo off
-call "$vcvars" $Arch >nul
+call "$vcvars" $vcvarsArch >nul
 if errorlevel 1 exit /b 1
 echo === libde265 ===
 cmake -S "$($de265.FullName)" -B "$out\b-de265" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$prefix" -DBUILD_SHARED_LIBS=ON -DENABLE_SDL=OFF -DENABLE_SHERLOCK265=OFF
@@ -84,7 +87,7 @@ Architecture: $Arch
 libheif:  v1.23.7  (https://github.com/strukturag/libheif)
 libde265: v1.1.3   (https://github.com/strukturag/libde265)
 dav1d:    1.6.0    (https://code.videolan.org/videolan/dav1d)
-Built by: .github/workflows/heif.yml (GitHub Actions windows-latest, MSVC x64)
+Built by: .github/workflows/heif.yml (GitHub Actions windows-latest, MSVC)
 Options:  dav1d asm disabled; libheif built-in codecs only (libde265 + dav1d, plugin loading off)
 libheif.dll  SHA256: $(Hash 'libheif.dll')
 libde265.dll SHA256: $(Hash 'libde265.dll')

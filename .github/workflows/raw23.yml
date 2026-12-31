@@ -37,13 +37,13 @@ jobs:
           }
           Write-Host "LibRaw source: $($src.Name)"
 
-      - name: Build raw23_bridge.dll (x64 and x86)
+      - name: Build raw23_bridge.dll (x64, x86 and arm64)
         run: |
           $ErrorActionPreference = 'Stop'
           $src = Get-ChildItem -Path libraw-src -Directory | Select-Object -First 1
           $root = Join-Path $PWD 'raw23-artifact'
           New-Item -ItemType Directory -Force -Path $root | Out-Null
-          foreach ($arch in @('x64', 'x86')) {
+          foreach ($arch in @('x64', 'x86', 'arm64')) {
             $out = Join-Path $root $arch
             New-Item -ItemType Directory -Force -Path $out | Out-Null
             & .\tools\raw23\build_windows.ps1 -SourceDir $src.FullName -OutDir $out -Arch $arch
@@ -67,9 +67,11 @@ jobs:
           if (($deps -join "`n") -match '(?i)libomp|lumen|libraw') {
             throw 'raw23_bridge.dll has unexpected non-system dependencies'
           }
-          $x86 = Join-Path $PWD 'raw23-artifact\x86\raw23_bridge.dll'
-          if (-not (Test-Path $x86)) { throw 'x86 raw23_bridge.dll was not produced' }
-          Write-Host "x86 DLL: $((Get-Item $x86).Length) bytes"
+          foreach ($a in @('x86', 'arm64')) {
+            $other = Join-Path $PWD "raw23-artifact\$a\raw23_bridge.dll"
+            if (-not (Test-Path $other)) { throw "$a raw23_bridge.dll was not produced" }
+            Write-Host "$a DLL: $((Get-Item $other).Length) bytes"
+          }
 
       - name: Upload raw23-bridge artifact
         uses: actions/upload-artifact@v4
