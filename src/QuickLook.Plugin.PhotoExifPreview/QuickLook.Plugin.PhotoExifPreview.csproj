@@ -11,7 +11,7 @@
     <Nullable>disable</Nullable>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <PlatformTarget>AnyCPU</PlatformTarget>
-    <Version>2.0.0-beta.2</Version>
+    <Version>2.0.0-beta.3</Version>
     <Product>QuickLook Photo EXIF Preview</Product>
     <Company>Chenghao Li</Company>
     <Description>Photo + RAW preview with full EXIF info for QuickLook (Windows). Sony ARW (A7 V / ILCE-7M5) first.</Description>
@@ -26,7 +26,6 @@
     <!-- QuickLook.Common is provided by the host QuickLook.exe: compile against it, never ship it. -->
     <PackageReference Include="QuickLook.Common" Version="4.6.0" ExcludeAssets="runtime" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
-    <PackageReference Include="FileOnQ.Imaging.Heif" Version="1.0.1" ExcludeAssets="all" GeneratePathProperty="true" />
     <!-- WebView2 for 360° panorama previews (Photo Sphere Viewer in viewer/); same SDK version as QuickLook's HTML viewer. -->
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3912.50" />
   </ItemGroup>
@@ -36,11 +35,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- libheif (HEIC/AVIF) from FileOnQ.Imaging.Heif 1.0.1: heif.dll + libde265.dll (HEVC) +
-         dav1d.dll (AV1). heif.dll is shipped as libheif.dll so HeifDecoder's DllImport name holds. -->
-    <None Include="$(PkgFileOnQ_Imaging_Heif)\runtimes\win-x64\native\heif.dll" Link="libheif\libheif.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
-    <None Include="$(PkgFileOnQ_Imaging_Heif)\runtimes\win-x64\native\libde265.dll" Link="libheif\libde265.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
-    <None Include="$(PkgFileOnQ_Imaging_Heif)\runtimes\win-x64\native\dav1d.dll" Link="libheif\dav1d.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
     <!-- LibRaw 202611 bridge: generic thumbnail/sensor decode + Sony ARW6 / Nikon HE NEF. Built from the official LibRaw
          snapshot source (commit a9a14b1970d1) + tools/raw23/raw23_bridge.cpp by
          .github/workflows/raw23.yml; see tools/raw23/README.md. Licences are shipped next to it. -->
@@ -49,6 +43,15 @@
     <None Include="native\raw23\LICENSE.LGPL" Link="libraw23\LICENSE.LGPL" CopyToOutputDirectory="PreserveNewest" Visible="false" />
     <None Include="native\raw23\LICENSE.CDDL" Link="libraw23\LICENSE.CDDL" CopyToOutputDirectory="PreserveNewest" Visible="false" />
     <None Include="native\raw23\BUILD-INFO.txt" Link="libraw23\BUILD-INFO.txt" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <!-- libheif 1.23.7 / libde265 1.1.3 / dav1d 1.6.0: built from official source by
+         .github/workflows/heif.yml (MSVC x64); licences and BUILD-INFO ship next to them. -->
+    <None Include="native\libheif\libheif.dll" Link="libheif\libheif.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="native\libheif\libde265.dll" Link="libheif\libde265.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="native\libheif\dav1d.dll" Link="libheif\dav1d.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="native\libheif\COPYING.libheif" Link="libheif\COPYING.libheif" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="native\libheif\COPYING.libde265" Link="libheif\COPYING.libde265" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="native\libheif\COPYING.dav1d" Link="libheif\COPYING.dav1d" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="native\libheif\BUILD-INFO.txt" Link="libheif\BUILD-INFO.txt" CopyToOutputDirectory="PreserveNewest" Visible="false" />
     <!-- Plugin UI translations (all 29 QuickLook languages); shipped next to the plugin DLL. -->
     <None Include="Translations.config" CopyToOutputDirectory="PreserveNewest" />
     <None Include="viewer\**\*" LinkBase="viewer" CopyToOutputDirectory="PreserveNewest" Visible="false" />
