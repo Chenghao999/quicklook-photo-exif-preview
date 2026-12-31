@@ -15,7 +15,7 @@ env:
 
 jobs:
   build:
-    runs-on: windows-2022
+    runs-on: windows-latest
     defaults:
       run:
         shell: pwsh
@@ -37,18 +37,6 @@ jobs:
           }
           Write-Host "LibRaw source: $($src.Name)"
 
-      - name: Inspect ARM64 toolchain
-        run: |
-          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
-          Get-ChildItem "$vs\VC\Tools\MSVC" -Directory | ForEach-Object {
-            Write-Host "VER $($_.Name): $((Get-ChildItem "$($_.FullName)\bin\Hostx64" -Directory | Select-Object -ExpandProperty Name) -join ',')"
-            Get-ChildItem "$($_.FullName)\lib" -Directory | ForEach-Object { Write-Host "  lib/$($_.Name)" }
-          }
-          $sdk = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\Lib" -Directory | Where-Object Name -match '^10\.' | Sort-Object Name | Select-Object -Last 1
-          Write-Host "SDK $($sdk.Name) um: $((Get-ChildItem "$($sdk.FullName)\um" -Directory | Select-Object -ExpandProperty Name) -join ',')"
-          Write-Host "SDK ucrt: $((Get-ChildItem "$($sdk.FullName)\ucrt" -Directory | Select-Object -ExpandProperty Name) -join ',')"
-          clang-cl --version | Select-Object -First 1 | Write-Host
-          Get-ChildItem "C:\Program Files\LLVM\bin" -Filter 'lld*' | Select-Object -ExpandProperty Name | Write-Host
       - name: Build raw23_bridge.dll (x64, x86 and arm64)
         run: |
           $ErrorActionPreference = 'Stop'

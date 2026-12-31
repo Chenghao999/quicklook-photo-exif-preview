@@ -24,6 +24,8 @@ $vsPath = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Compon
 $vcvars = Join-Path $vsPath 'VC\Auxiliary\Build\vcvarsall.bat'
 if (-not (Test-Path $vcvars)) { throw "vcvarsall.bat not found: $vcvars" }
 $machine = switch ($Arch) { 'x86' { 'X86' } 'arm64' { 'ARM64' } default { 'X64' } }
+# Single-arg 'arm64' means an ARM64 host; cross-compile from x64 with amd64_arm64.
+$vcvarsArch = if ($Arch -eq 'arm64') { 'amd64_arm64' } else { $Arch }
 
 $sources = @(Get-ChildItem -Path (Join-Path $root 'src') -Recurse -Filter *.cpp | Where-Object { $_.Name -notlike '*_ph.cpp' } | Sort-Object FullName | ForEach-Object { $_.FullName })
 $sources += $bridge
@@ -47,7 +49,7 @@ $dll = Join-Path $out 'raw23_bridge.dll'
 $compileBat = Join-Path $out 'compile.bat'
 Set-Content -Path $compileBat -Value @(
     '@echo off',
-    "call `"$vcvars`" $Arch >nul",
+    "call `"$vcvars`" $vcvarsArch >nul",
     "if errorlevel 1 exit /b 1",
     "cl @`"$compileRsp`"",
     "if errorlevel 1 exit /b 1"
@@ -67,7 +69,7 @@ Set-Content -Path $linkRsp -Value $linkLines -Encoding ASCII
 $linkBat = Join-Path $out 'link.bat'
 Set-Content -Path $linkBat -Value @(
     '@echo off',
-    "call `"$vcvars`" $Arch >nul",
+    "call `"$vcvars`" $vcvarsArch >nul",
     "if errorlevel 1 exit /b 1",
     "link @`"$linkRsp`"",
     "if errorlevel 1 exit /b 1"

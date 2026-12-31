@@ -14,6 +14,8 @@ if ($root -match '\s' -or $out -match '\s') { throw "paths with spaces are not s
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
 $vsPath = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
 $vcvars = Join-Path $vsPath 'VC\Auxiliary\Build\vcvarsall.bat'
+# Single-arg 'arm64' means an ARM64 host; cross-compile from x64 with amd64_arm64.
+$vcvarsArch = if ($Arch -eq 'arm64') { 'amd64_arm64' } else { $Arch }
 
 $de265 = Get-ChildItem $root -Directory -Filter 'libde265-*' | Select-Object -First 1
 $dav1d = Get-ChildItem $root -Directory -Filter 'dav1d-*' | Select-Object -First 1
@@ -41,7 +43,7 @@ endian = 'little'
 $bat = Join-Path $out 'build.bat'
 @"
 @echo off
-call "$vcvars" $Arch >nul
+call "$vcvars" $vcvarsArch >nul
 if errorlevel 1 exit /b 1
 echo === libde265 ===
 cmake -S "$($de265.FullName)" -B "$out\b-de265" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$prefix" -DBUILD_SHARED_LIBS=ON -DENABLE_SDL=OFF -DENABLE_SHERLOCK265=OFF
