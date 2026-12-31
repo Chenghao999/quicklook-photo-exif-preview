@@ -1,6 +1,0 @@
-LibRaw version: 0.23.0-Snapshot202611
-LibRaw source:  https://github.com/LibRaw/LibRaw commit a9a14b1970d1 (2026-11-08)
-Bridge source:  tools/raw23/raw23_bridge.cpp
-Built by:       .github/workflows/raw23.yml (GitHub Actions windows-latest, MSVC x64)
-Options:        /O2 /MD, no OpenMP, no JPEG/LCMS/ZLIB dependencies
-SHA256:         933d90930bf1bfac62fcb02d59b61b70a488cf43e61202f1ddbcc3661af19d39
