@@ -60,6 +60,13 @@ Later:
 - Settings stored per plugin domain through QuickLook's `SettingHelper`
 - Package: `QuickLook.Plugin.VideoPro-0.1.0-beta.1.qlplugin` (install through QuickLook's plugin installer)
 
+## Installation
+
+1. Open [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases) and download `QuickLook.Plugin.VideoPro-0.1.0-beta.1.qlplugin`.
+2. Install it through QuickLook's plugin installer, then quit and restart QuickLook.
+
+**Manual install**: extract `QuickLook.Plugin.VideoPro-0.1.0-beta.1.zip` into QuickLook's plugin folder (`%AppData%\pooi.moe\QuickLook\QuickLook.Plugin\QuickLook.Plugin.VideoPro\`, portable: `UserData\QuickLook.Plugin\QuickLook.Plugin.VideoPro\`), then restart QuickLook.
+
 ## Build and package
 
 ```bash

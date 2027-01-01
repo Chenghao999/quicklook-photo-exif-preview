@@ -34,10 +34,13 @@
 
 ## 计划功能
 
-- 在 QuickLook 内播放音频，提供简洁的播放控件（播放 / 暂停 / 进度 / 音量）
-- 标签与技术信息：标题、艺术家、专辑、年份、流派、音轨号、时长、码率、采样率、位深、声道
-- 内嵌封面与歌词
-- 与 Photo Pro 一致的交互：信息面板可开关（`H`），设置通过 QuickLook 的 `SettingHelper` 持久化
+- 在 QuickLook 内播放音频，提供简洁的播放控件（播放 / 暂停 / 进度 / 音量 / 静音）
+- **多声道**输出：通过系统音频设备播放，不支持时回退为混音
+- **默认显示元数据面板**，`H` 键或按钮隐藏 / 显示，通过 `SettingHelper` 记住（与 Photo Pro 一致）
+- 标签与技术信息：标题、艺术家、专辑、年份、流派、音轨号、时长、码率、采样率、位深、声道 / 布局、编码
+- **封面**（内嵌与 `cover.jpg` / `folder.jpg`）与**歌词**（内嵌与自动挂载外部 `.lrc`，多语言译本时可选语言）
+- **单文件多音轨**（如 `.mka`）：列出每条音轨及语言，可切换当前音轨
+- 按同名自动关联外部 `.lrc` / `.cue` / `.srt` 文本文件，并识别文本编码
 
 后续：
 
@@ -53,6 +56,13 @@
 - 多语言界面：`Translations.config` 覆盖 QuickLook 全部 29 种语言块，简体中文、繁體中文与 English 为维护语言
 - 设置通过 QuickLook 的 `SettingHelper` 按插件域保存
 - 安装包：`QuickLook.Plugin.AudioPro-0.1.0-beta.1.qlplugin`（通过 QuickLook 插件安装器安装）
+
+## 安装
+
+1. 打开 [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases)，下载 `QuickLook.Plugin.AudioPro-0.1.0-beta.1.qlplugin`。
+2. 通过 QuickLook 插件安装器安装，然后退出并重启 QuickLook。
+
+**手动安装**：把 `QuickLook.Plugin.AudioPro-0.1.0-beta.1.zip` 解压到 QuickLook 插件目录（`%AppData%\pooi.moe\QuickLook\QuickLook.Plugin\QuickLook.Plugin.AudioPro\`，便携版为 `UserData\QuickLook.Plugin\QuickLook.Plugin.AudioPro\`），然后重启 QuickLook。
 
 ## 构建与打包
 

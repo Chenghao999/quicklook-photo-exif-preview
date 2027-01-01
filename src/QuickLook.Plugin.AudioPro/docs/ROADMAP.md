@@ -5,26 +5,51 @@
 ## P0 — First beta (0.1.0-beta.1) — current
 
 - [x] Project skeleton (`QuickLook.Plugin.AudioPro`), shared `MediaPreview.Core`, packaging (`pack.sh --plugin audio`)
-- [x] Format whitelist covering the containers handled by other QuickLook media plugins
-- [x] 29-language `Translations.config`, `UiTheme`, `PluginSettings`, English / Simplified Chinese README and docs
+- [x] Format routing covering the formats handled by QuickLook's built-in VideoViewer, AudioViewer and TrackerPlayer
+- [x] 29-language `Translations.config`, `UiTheme` (dark / light), `PluginSettings`, English / Simplified Chinese README and docs (`SUPPORT`, `TESTING`, `ROADMAP`)
 - [ ] Windows verification of the beta package (install, routing, theme, localisation)
 
-## P1 — Playback and metadata panel
+## P1 — Playback and metadata panel (required capabilities)
 
-- Play audio files inside QuickLook with a compact transport (play / pause / seek / volume)
-- Tags and technical data: title, artist, album, year, genre, track, duration, bitrate, sample rate, bit depth, channels
-- Embedded cover art and lyrics
-- Same interaction model as Photo Pro: toggleable info panel (`H`), settings stored through QuickLook's `SettingHelper`
+### Playback
 
-## P2 — Depth and polish
+- [ ] Play audio inside QuickLook with a compact transport: play / pause, seek, volume / mute
+- [ ] Playback speed where useful and a keyboard-shortcut set consistent with Photo Pro
+- [ ] Multi-channel output (多声道) using the system's audio device; downmix fallback when a layout is unsupported
+- [ ] Gapless / loop controls for repeated listening
 
-- Waveform with playhead and vertical zoom
-- Linear / log / mel spectrogram with frequency and time axes
-- Multi-channel track display
-- Tracker module order / pattern / row view
+### Metadata panel (shown by default)
+
+- [ ] **Panel visible by default** when an audio file opens; **`H` key or button hides / shows it**, and the state is remembered through QuickLook's `SettingHelper`; hidden panel can always be reopened
+- [ ] Basic tags: title, artist, album, album artist, year, genre, track / disc number, composer, comment
+- [ ] Technical data: container / codec, bitrate, sample rate, bit depth, channels / layout, duration, file size
+- [ ] **Cover art** embedded in the file and a separate `cover.jpg` / `folder.jpg` in the same folder
+- [ ] **Lyrics** embedded in tags and **external `.lrc` auto-loaded** from the same folder with the same base name; choose the lyrics language when several translations are present
+- [ ] **Multiple tracks in one file** (多音轨 containers such as `.mka`): list every audio track with codec, channels, sample rate and language; switch the active track
+- [ ] **External subtitle / lyrics / cue files** auto-attached by base name (`.lrc`, `.cue`, `.srt`); text encoding detection (UTF-8 / UTF-16 / GBK / Big5 …)
+
+### Performance and multi-core scheduling
+
+- [ ] Keep decoding, tag parsing, waveform and spectrum computation off the UI thread
+- [ ] Run independent work in parallel: tag reading, cover art decode, waveform / spectrum analysis, neighbour prefetch
+- [ ] Result caching so reopening the same audio file is immediate
+
+## P2 — Analysis views and format depth
+
+- [ ] Waveform with playhead and vertical zoom
+- [ ] Linear / log / mel spectrogram with frequency and time axes, colourbar and hover readout
+- [ ] Tracker module order / pattern / row view (`mod`, `s3m`, `xm`, `it`, `669`, `stm`, `mtm`)
+- [ ] Multi-channel track display for surround and cinema formats (AC3 / EAC3 / DTS / MKA)
+- [ ] ReplayGain / integrated loudness display
+
+## P3 — Polish, localisation and consistency
+
+- [ ] Native-speaker review of the 29-language `Translations.config`
+- [ ] Windows test matrix on real hardware (see [TESTING.md](TESTING.md))
+- [ ] Keep README / SUPPORT / TESTING / ROADMAP format and structure consistent with Photo Pro in English and Simplified Chinese
 
 ## Non-goals
 
-- Network calls, telemetry or online lookups.
+- Network calls, telemetry, online lyrics or cover-art lookups.
 - Modifying the original audio file.
 - Replacing QuickLook's own settings window.

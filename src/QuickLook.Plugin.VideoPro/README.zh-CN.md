@@ -60,6 +60,13 @@
 - 设置通过 QuickLook 的 `SettingHelper` 按插件域保存
 - 安装包：`QuickLook.Plugin.VideoPro-0.1.0-beta.1.qlplugin`（通过 QuickLook 插件安装器安装）
 
+## 安装
+
+1. 打开 [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases)，下载 `QuickLook.Plugin.VideoPro-0.1.0-beta.1.qlplugin`。
+2. 通过 QuickLook 插件安装器安装，然后退出并重启 QuickLook。
+
+**手动安装**：把 `QuickLook.Plugin.VideoPro-0.1.0-beta.1.zip` 解压到 QuickLook 插件目录（`%AppData%\pooi.moe\QuickLook\QuickLook.Plugin\QuickLook.Plugin.VideoPro\`，便携版为 `UserData\QuickLook.Plugin\QuickLook.Plugin.VideoPro\`），然后重启 QuickLook。
+
 ## 构建与打包
 
 ```bash

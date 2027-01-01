@@ -30,10 +30,13 @@ Audio Pro is a QuickLook viewer plugin for audio files on Windows and part of th
 
 ## 4. Metadata panel content (planned)
 
-- Play audio files inside QuickLook with a compact transport (play / pause / seek / volume)
-- Tags and technical data: title, artist, album, year, genre, track, duration, bitrate, sample rate, bit depth, channels
-- Embedded cover art and lyrics
-- Same interaction model as Photo Pro: toggleable info panel (`H`), settings stored through QuickLook's `SettingHelper`
+- Panel visible by default, toggled with `H`, state remembered through `SettingHelper`
+- Basic tags: title, artist, album, album artist, year, genre, track / disc, composer, comment
+- Technical data: container / codec, bitrate, sample rate, bit depth, channels / layout, duration, file size
+- Cover art (embedded and `cover.jpg` / `folder.jpg`) and lyrics (embedded and external `.lrc`, language selection)
+- Multiple audio tracks in one file (`.mka`): track list with language and switching
+- External text files (`.lrc`, `.cue`, `.srt`) auto-attached by base name with encoding detection
+- Multi-channel output with downmix fallback; waveform and spectrum views in later versions
 
 ## 5. QuickLook host features not covered
 

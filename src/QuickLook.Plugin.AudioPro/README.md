@@ -34,10 +34,13 @@
 
 ## What it will do
 
-- Play audio files inside QuickLook with a compact transport (play / pause / seek / volume)
-- Tags and technical data: title, artist, album, year, genre, track, duration, bitrate, sample rate, bit depth, channels
-- Embedded cover art and lyrics
-- Same interaction model as Photo Pro: toggleable info panel (`H`), settings stored through QuickLook's `SettingHelper`
+- Play audio files inside QuickLook with a compact transport (play / pause / seek / volume / mute)
+- **Multi-channel** output (多声道) using the system audio device, with downmix fallback
+- **Metadata panel shown by default**, hidden / shown with `H` or a button and remembered through `SettingHelper` (same interaction as Photo Pro)
+- Tags and technical data: title, artist, album, year, genre, track, duration, bitrate, sample rate, bit depth, channels / layout, codec
+- **Cover art** (embedded and `cover.jpg` / `folder.jpg`) and **lyrics** (embedded and auto-loaded external `.lrc`, with language selection when several translations exist)
+- **Multiple audio tracks in one file** (多音轨, e.g. `.mka`): list every track with language and switch the active track
+- External `.lrc` / `.cue` / `.srt` text files auto-attached by base name, with text encoding detection
 
 Later:
 
@@ -53,6 +56,13 @@ Later:
 - Localised UI with `Translations.config` covering all 29 QuickLook language blocks, with Simplified / Traditional Chinese and English maintained
 - Settings stored per plugin domain through QuickLook's `SettingHelper`
 - Package: `QuickLook.Plugin.AudioPro-0.1.0-beta.1.qlplugin` (install through QuickLook's plugin installer)
+
+## Installation
+
+1. Open [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases) and download `QuickLook.Plugin.AudioPro-0.1.0-beta.1.qlplugin`.
+2. Install it through QuickLook's plugin installer, then quit and restart QuickLook.
+
+**Manual install**: extract `QuickLook.Plugin.AudioPro-0.1.0-beta.1.zip` into QuickLook's plugin folder (`%AppData%\pooi.moe\QuickLook\QuickLook.Plugin\QuickLook.Plugin.AudioPro\`, portable: `UserData\QuickLook.Plugin\QuickLook.Plugin.AudioPro\`), then restart QuickLook.
 
 ## Build and package
 
