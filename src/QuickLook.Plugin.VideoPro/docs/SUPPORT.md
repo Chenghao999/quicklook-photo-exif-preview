@@ -31,10 +31,14 @@ Video Pro is a QuickLook viewer plugin for video files on Windows and part of th
 
 ## 4. Metadata panel content (planned)
 
-- Play video files inside QuickLook with the system / bundled decoders, with a graceful fallback when decoding fails
-- Metadata panel beside the picture: container, video codec and profile, resolution, frame rate, bitrate, duration, rotation, HDR format
-- Audio tracks (codec, channels, sample rate, language), subtitle tracks, timecode, creation time, camera / phone model, GPS
-- Frame-step, seek preview, and the same panel toggle (`H`) and `SettingHelper` persistence as Photo Pro
+- Format and container, video codec and profile, resolution, frame rate, bitrate, duration, rotation, HDR format
+- Audio tracks: codec, channels, sample rate, language
+- Subtitle tracks: embedded tracks and external subtitle files; track / language selection
+- Timecode, creation time, camera / phone model
+- Location: GPS coordinates and offline reverse-geocoded place names (country / region / city / suburb)
+- Histogram of the current video frame (RGB + luminance or luminance only)
+- Playback speed control, frame-step and seek preview
+- Panel visible by default, toggled with `H`, state remembered through `SettingHelper`
 
 ## 5. QuickLook host features not covered
 

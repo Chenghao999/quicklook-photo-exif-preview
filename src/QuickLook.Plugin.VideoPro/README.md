@@ -37,9 +37,13 @@
 ## What it will do
 
 - Play video files inside QuickLook with the system / bundled decoders, with a graceful fallback when decoding fails
-- Metadata panel beside the picture: container, video codec and profile, resolution, frame rate, bitrate, duration, rotation, HDR format
-- Audio tracks (codec, channels, sample rate, language), subtitle tracks, timecode, creation time, camera / phone model, GPS
-- Frame-step, seek preview, and the same panel toggle (`H`) and `SettingHelper` persistence as Photo Pro
+- **Playback speed** control (倍速播放), from slow motion to fast-forward
+- **Metadata panel shown by default** beside the picture: format and container, video codec and profile, resolution, frame rate, bitrate, duration, rotation, HDR format, audio tracks (codec, channels, sample rate, language)
+- **Show / hide the info panel** (`H` key or a button, same interaction as Photo Pro); the choice is remembered through `SettingHelper`
+- **Histogram** of the current video frame (RGB + luminance / luminance only), drawn in the panel like Photo Pro
+- **Location**: GPS coordinates plus offline reverse-geocoded place names (country / region / city / suburb), same dataset as Photo Pro
+- **External subtitles**: automatically load a subtitle file next to the video with the same base name (`.srt`, `.ass`, `.ssa`, `.vtt`) plus embedded subtitle tracks, and let you **choose the subtitle track / language**
+- Frame-step, timecode, creation time, camera / phone model
 
 Later:
 

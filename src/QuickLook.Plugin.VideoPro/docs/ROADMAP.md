@@ -11,6 +11,14 @@
 
 ## P1 — Playback and metadata panel
 
+Required capabilities (agreed 2027-01-01):
+- **Playback speed** control (slow motion / fast-forward)
+- **Metadata panel visible by default** — format, codecs, resolution, frame rate, bitrate, duration, rotation, HDR, audio tracks
+- **Show / hide the panel** with `H` (or a button); state remembered; panel can always be reopened
+- **Histogram** of the current video frame (RGB + luminance / luminance only), like Photo Pro
+- **Location**: GPS coordinates plus offline reverse-geocoded place names (country / region / city / suburb)
+- **External subtitles**: auto-load the same-name subtitle file next to the video (`.srt`, `.ass`, `.ssa`, `.vtt`) and embedded subtitle tracks; choose subtitle track / language
+
 - Play video files inside QuickLook with the system / bundled decoders, with a graceful fallback when decoding fails
 - Metadata panel beside the picture: container, video codec and profile, resolution, frame rate, bitrate, duration, rotation, HDR format
 - Audio tracks (codec, channels, sample rate, language), subtitle tracks, timecode, creation time, camera / phone model, GPS
