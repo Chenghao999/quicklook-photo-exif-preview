@@ -21,6 +21,10 @@ A photo preview plugin for [QuickLook](https://github.com/QL-Win/QuickLook) on W
 - [Roadmap](docs/ROADMAP.md) — what to change next, including aligning the plugin with QuickLook's own `Translations.config` localisation
 - [Contributing guide](CONTRIBUTING.md) — how to report bugs, share photo samples and submit changes, and the conditions every change must meet
 
+## Other QuickLook plugins
+
+Looking for something else? Browse the community-maintained [QuickLook Available Plugins wiki](https://github.com/QL-Win/QuickLook/wiki/Available-Plugins) — many other excellent plugins (Office documents, archives, CAD, code, subtitles and more) are listed there for you to choose from.
+
 ## QuickLook Pro suite
 
 | Plugin | Status | What it does |

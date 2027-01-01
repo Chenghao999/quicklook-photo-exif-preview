@@ -16,6 +16,7 @@
 - [测试计划](docs/TESTING.zh-CN.md) — 已验证内容与 Windows 测试清单
 - [后续修改计划](docs/ROADMAP.zh-CN.md) — 接下来要改什么
 - [参与贡献](../../CONTRIBUTING.zh-CN.md) — 如何反馈问题与提交修改
+- [QuickLook Available Plugins Wiki](https://github.com/QL-Win/QuickLook/wiki/Available-Plugins) — 社区维护的其他优秀 QuickLook 插件
 
 ## 支持的格式（路由）
 

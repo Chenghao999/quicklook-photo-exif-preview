@@ -16,6 +16,7 @@
 - [Testing plan](docs/TESTING.md) — what is verified today and the Windows test checklist
 - [Roadmap](docs/ROADMAP.md) — what to change next
 - [Contributing guide](../../CONTRIBUTING.md) — how to report bugs and submit changes
+- [QuickLook Available Plugins wiki](https://github.com/QL-Win/QuickLook/wiki/Available-Plugins) — other excellent QuickLook plugins from the community
 
 ## Supported formats (routing)
 

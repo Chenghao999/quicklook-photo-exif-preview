@@ -21,6 +21,10 @@
 - [后续修改计划](docs/ROADMAP.zh-CN.md) — 接下来要改什么，包括与 QuickLook 自身 `Translations.config` 多语言机制的对齐
 - [参与贡献](CONTRIBUTING.zh-CN.md) — 如何反馈问题、提供照片样片和提交修改，以及每项修改需要满足的条件
 
+## 其他 QuickLook 插件
+
+想找更多功能？可以浏览社区维护的 [QuickLook Available Plugins Wiki](https://github.com/QL-Win/QuickLook/wiki/Available-Plugins)——里面收录了许多其他优秀的插件（Office 文档、压缩包、CAD、代码、字幕等），欢迎大家按需选择。
+
 ## QuickLook Pro 系列
 
 | 插件 | 状态 | 功能 |
