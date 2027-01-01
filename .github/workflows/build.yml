@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  packages: read
 
 jobs:
   test-and-pack:
@@ -21,58 +22,35 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-
+      - name: Add GitHub Packages NuGet source
+        run: dotnet nuget add source "https://nuget.pkg.github.com/Chenghao999/index.json" --name github --username "${{ github.actor }}" --password "${{ secrets.GITHUB_TOKEN }}" --store-password-in-clear-text
       - name: Run unit tests
-        run: |
-          dotnet test tests/PhotoPro.Tests/PhotoPro.Tests.csproj -c Release --verbosity minimal
-          dotnet test tests/MediaPreview.Tests/MediaPreview.Tests.csproj -c Release --verbosity minimal
-
+        run: dotnet test tests/PhotoPro.Tests/PhotoPro.Tests.csproj -c Release --verbosity minimal
       - name: Pack .qlplugin
-        shell: bash
-        run: |
-          ./packaging/pack.sh --plugin photo
-          ./packaging/pack.sh --plugin video
-          ./packaging/pack.sh --plugin audio
-
+        run: ./packaging/pack.sh
       - name: Upload package artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: QuickLook.Pro-${{ matrix.os }}
+          name: QuickLook.Plugin.PhotoPro-${{ matrix.os }}
           path: artifacts/*.qlplugin
           if-no-files-found: error
-
-      - name: Attach packages to the matching GitHub releases
+      - name: Attach packages to the matching GitHub release
         if: github.event_name != 'pull_request' && matrix.os == 'ubuntu-latest'
-        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # attach <metadata config> <package base name> <tag prefix>
-          #   Photo Pro:  tag v<version>
-          #   Video Pro:  tag videopro-v<version>
-          #   Audio Pro:  tag audiopro-v<version>
-          attach() {
-            local config="$1" asset="$2" prefix="$3"
-            local version tag
-            version=$(python3 -c "import re,sys;print(re.search(r'<Version>([^<]+)', open(sys.argv[1], encoding='utf-8').read()).group(1).strip())" "$config" 2>/dev/null \
-              || python -c "import re,sys;print(re.search(r'<Version>([^<]+)', open(sys.argv[1], encoding='utf-8').read()).group(1).strip())" "$config")
-            tag="${prefix}${version}"
-            if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-              echo "Release $tag not found; skipping release upload"
-              return 0
-            fi
-            local sums="artifacts/sums-${prefix:-photo}"
-            mkdir -p "$sums"
-            (cd artifacts && sha256sum "${asset}-${version}.qlplugin" "${asset}-${version}.zip" > "../$sums/SHA256SUMS.txt")
-            gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber \
-              "artifacts/${asset}-${version}.qlplugin" \
-              "artifacts/${asset}-${version}.zip" \
-              "$sums/SHA256SUMS.txt"
-          }
-          attach packaging/QuickLook.Plugin.Metadata.config QuickLook.Plugin.PhotoPro "v"
-          attach packaging/videopro/QuickLook.Plugin.Metadata.config QuickLook.Plugin.VideoPro "videopro-v"
-          attach packaging/audiopro/QuickLook.Plugin.Metadata.config QuickLook.Plugin.AudioPro "audiopro-v"
+          VERSION=$(sed -n 's:.*<Version>\([^<]*\)</Version>.*:\1:p' packaging/QuickLook.Plugin.Metadata.config)
+          TAG="v$VERSION"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            mkdir -p artifacts/sums
+            (cd artifacts && sha256sum "QuickLook.Plugin.PhotoPro-${VERSION}.qlplugin" "QuickLook.Plugin.PhotoPro-${VERSION}.zip" > "sums/SHA256SUMS.txt")
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
+              "artifacts/QuickLook.Plugin.PhotoPro-${VERSION}.qlplugin" \
+              "artifacts/QuickLook.Plugin.PhotoPro-${VERSION}.zip" \
+              "artifacts/sums/SHA256SUMS.txt"
+          else
+            echo "Release $TAG not found; skipping release upload"
+          fi

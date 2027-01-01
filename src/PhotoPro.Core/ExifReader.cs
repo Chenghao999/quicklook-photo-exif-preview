@@ -1,3 +1,4 @@
+using QuickLookPro.Geo;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -382,7 +383,7 @@ namespace PhotoPro.Core
                 try
                 {
                     var geocoder = GeoGeocoder.Shared;
-                    var place = geocoder != null ? geocoder.Lookup(meta.Latitude.Value, meta.Longitude.Value, lang) : null;
+                    var place = geocoder != null ? geocoder.Lookup(meta.Latitude.Value, meta.Longitude.Value, lang != null && lang.IsTraditionalChinese ? GeoLanguage.ChineseTraditional : lang != null && lang.IsSimplifiedChinese ? GeoLanguage.Chinese : GeoLanguage.English) : null;
                     if (place != null)
                     {
                         meta.Country = place.Country;

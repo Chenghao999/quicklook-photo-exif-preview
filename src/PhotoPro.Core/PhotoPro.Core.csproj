@@ -15,17 +15,11 @@
 
   <ItemGroup>
     <PackageReference Include="MetadataExtractor" Version="2.8.1" />
+    <!-- Offline reverse geocoding (GeoNames dataset + GeoGeocoder) shared with Video Pro. -->
+    <PackageReference Include="QuickLookPro.Geo" Version="1.0.0" />
     <PackageReference Include="System.Memory" Version="4.6.3" Condition="'$(TargetFramework)' == 'netstandard2.0'" />
     <PackageReference Include="System.Text.Encoding.CodePages" Version="4.7.0" Condition="'$(TargetFramework)' == 'netstandard2.0'" />
     <PackageReference Include="System.Text.Encoding.CodePages" Version="8.0.0" Condition="'$(TargetFramework)' == 'net8.0'" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <!-- Offline reverse-geocoding dataset built by tools/geonames/build_geo_data.py. Shipped as
-         content files next to the assembly (Geo/geo-data.bin.gz.part*): embedding it as a manifest
-         resource broke on the Windows runner, where MSBuild compiled it into a separate
-         *.resources.dll instead of the main PhotoPro.Core.dll. -->
-    <Content Include="Geo\geo-data.bin.gz*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
