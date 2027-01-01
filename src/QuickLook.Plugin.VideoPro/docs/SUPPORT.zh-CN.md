@@ -46,7 +46,7 @@ Video Pro 是 Windows 上 QuickLook 的视频查看插件，属于 QuickLook Pro
 
 ## 6. 不支持（已知限制）
 
-- GPS 位置尚未做离线逆地理编码地名，只显示文件元数据里的原始位置标签
+- GPS 位置标签使用与 Photo Pro 相同的 GeoNames 数据集离线解析为地名（国家 / 省州 / 城市 / 区）；没有位置标签的文件显示 —
 - 不在白名单内的扩展名不会被接管（交还 QuickLook）
 - `.lrv` 360° 代理文件仍由 Photo Pro 处理
 - `.ts` / `.mts` 仅在检测到 MPEG-TS 同步字节时接管，不会误抢 TypeScript 源码文件

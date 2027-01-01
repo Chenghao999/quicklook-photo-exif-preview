@@ -28,7 +28,7 @@ Audio Pro is a QuickLook viewer plugin for audio files on Windows and part of th
 | MIDI / tracker modules | `.mid`, `.midi`, `.mod`, `.s3m`, `.xm`, `.it`, `.669`, `.stm`, `.mtm` |
 | DSD | `.dsf`, `.dff` |
 
-## 4. Metadata panel content (planned)
+## 4. Metadata panel content
 
 - Panel visible by default, toggled with `H`, state remembered through `SettingHelper`
 - Basic tags: title, artist, album, album artist, year, genre, track / disc, composer, comment
@@ -44,9 +44,9 @@ Audio Pro is a QuickLook viewer plugin for audio files on Windows and part of th
 
 ## 6. Not supported (known limitations)
 
-- Playback, tags and the metadata panel are not implemented in this beta — a placeholder panel is shown
 - Files whose extension is outside the whitelist are not claimed (left to QuickLook)
 - No content probing yet: a file is claimed by extension only
+- External `.cue` / `.srt` attachment and waveform / spectrum views are planned
 - No network access, no telemetry; the original audio file is never modified
 
 ## 7. Performance and multi-core scheduling

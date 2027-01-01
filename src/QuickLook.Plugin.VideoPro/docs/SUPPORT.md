@@ -46,7 +46,7 @@ Video Pro is a QuickLook viewer plugin for video files on Windows and part of th
 
 ## 6. Not supported (known limitations)
 
-- Reverse-geocoded place names for the GPS location are not implemented yet; the raw location tag from the file metadata is shown
+- GPS location tags are resolved offline to place names (country / region / city / suburb) with the same GeoNames dataset as Photo Pro; files without a location tag show —
 - Files whose extension is outside the whitelist are not claimed (left to QuickLook)
 - `.lrv` 360° proxy files stay with Photo Pro
 - `.ts` / `.mts` files are only claimed when MPEG-TS sync bytes are found, so TypeScript sources are never hijacked

@@ -6,7 +6,7 @@
 
 [![License](https://img.shields.io/badge/license-GPLv3-blue.svg)](../../LICENSE)
 [![Host](https://img.shields.io/badge/host-QuickLook%204.6.0-blue)](https://github.com/QL-Win/QuickLook)
-[![Status](https://img.shields.io/badge/status-0.1.0--beta.1-orange)](https://github.com/Chenghao999/quicklook-photo-pro/releases)
+[![Status](https://img.shields.io/badge/status-0.1.0--beta.2-orange)](https://github.com/Chenghao999/quicklook-photo-pro/releases)
 
 > **Status: first beta — basic playback.** Video Pro plays videos with LibVLC (the FFmpeg-grade engine family used by IINA/mpv-style players), shows a MediaInfo metadata panel by default, and includes playback speed, a frame histogram, GPS/location tags, audio-track selection and external subtitle loading (SRT / ASS / SSA / VTT). Advanced features are still on the [roadmap](docs/ROADMAP.md).
 
@@ -59,21 +59,21 @@ Later:
 - Follows QuickLook's app theme (dark / light, same detection as Photo Pro)
 - Localised UI with `Translations.config` covering all 29 QuickLook language blocks, with Simplified / Traditional Chinese and English maintained
 - Settings stored per plugin domain through QuickLook's `SettingHelper`
-- Package: `QuickLook.Plugin.VideoPro-0.1.0-beta.1.qlplugin` (install through QuickLook's plugin installer)
+- Package: `QuickLook.Plugin.VideoPro-0.1.0-beta.2.qlplugin` (install through QuickLook's plugin installer)
 
 ## Installation
 
-1. Open [Releases](https://github.com/Chenghao999/quicklook-photo-pro/releases) and download `QuickLook.Plugin.VideoPro-0.1.0-beta.1.qlplugin`.
+1. Open [Releases](https://github.com/Chenghao999/quicklook-photo-pro/releases) and download `QuickLook.Plugin.VideoPro-0.1.0-beta.2.qlplugin`.
 2. Install it through QuickLook's plugin installer, then quit and restart QuickLook.
 
-**Manual install**: extract `QuickLook.Plugin.VideoPro-0.1.0-beta.1.zip` into QuickLook's plugin folder (`%AppData%\pooi.moe\QuickLook\QuickLook.Plugin\QuickLook.Plugin.VideoPro\`, portable: `UserData\QuickLook.Plugin\QuickLook.Plugin.VideoPro\`), then restart QuickLook.
+**Manual install**: extract `QuickLook.Plugin.VideoPro-0.1.0-beta.2.zip` into QuickLook's plugin folder (`%AppData%\pooi.moe\QuickLook\QuickLook.Plugin\QuickLook.Plugin.VideoPro\`, portable: `UserData\QuickLook.Plugin\QuickLook.Plugin.VideoPro\`), then restart QuickLook.
 
 ## Build and package
 
 ```bash
 dotnet build src/QuickLook.Plugin.VideoPro/QuickLook.Plugin.VideoPro.csproj -c Release
 ./packaging/pack.sh --plugin video
-# → artifacts/QuickLook.Plugin.VideoPro-0.1.0-beta.1.qlplugin and .zip
+# → artifacts/QuickLook.Plugin.VideoPro-0.1.0-beta.2.qlplugin and .zip
 ```
 
 Requires the .NET 8 SDK (`global.json`). The plugin targets .NET Framework 4.6.2 WPF and installs into QuickLook 4.6.0.

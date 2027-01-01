@@ -29,3 +29,13 @@
 - 本项目的 RAW 预览分层策略与色彩转换（`camera_to_srgb` 的行归一化方式）参考了 [hety0211/lumen-raw](https://github.com/hety0211/lumen-raw) 的实现思路；
   `libraw23/raw23_bridge.dll` 为本仓库基于官方 LibRaw 202611 快照源码自行构建的桥接库（`tools/raw23/raw23_bridge.cpp`，构建流程见 `.github/workflows/raw23.yml`），
   不使用任何第三方预编译二进制。LibRaw 202611 快照的完整源码可从 <https://github.com/LibRaw/LibRaw> 获取（commit `a9a14b1970d1`）。
+
+## Video Pro / Audio Pro 第三方组件
+
+| 组件 | 用途 | 许可证 | 分发方式 |
+| --- | --- | --- | --- |
+| [LibVLCSharp](https://github.com/videolan/libvlcsharp) 3.10.2 | .NET 绑定（`LibVLCSharp.dll`, `LibVLCSharp.WPF.dll`） | LGPL-2.1-or-later | NuGet 包 `LibVLCSharp` / `LibVLCSharp.WPF`，随包分发托管库 |
+| [LibVLC](https://www.videolan.org/vlc/) 3.0.24（`VideoLAN.LibVLC.Windows`） | 视频 / 音频播放引擎（FFmpeg 级格式覆盖） | LGPL-2.1-or-later（libvlc / libvlccore；捆绑的插件各自沿用 VLC 的 LGPL / GPL 许可） | NuGet 包 `VideoLAN.LibVLC.Windows`，原生文件位于 `libvlc/win-{x64,x86,arm64}/`；以独立 DLL 形式分发，可替换同名文件 |
+| [TagLib#](https://github.com/mono/taglib-sharp) 2.3.0（`TagLibSharp`） | 音频标签、封面与内嵌歌词读取（Audio Pro） | LGPL-2.1-only | NuGet 包 `TagLibSharp`，随包分发 `TagLibSharp.dll` |
+| [QuickLook.MediaInfo](https://github.com/QL-Win/QuickLook.MediaInfo) 26.5.0 | MediaInfoLib P/Invoke 封装（`QuickLook.MediaInfo.dll`, `runtimes/win-*/native/MediaInfo.dll`） | 封装 MIT；[MediaInfoLib](https://mediaarea.net/en/MediaInfo) BSD-2-Clause | NuGet 包 `QuickLook.MediaInfo` 与 `QuickLook.MediaInfo.Native.win-{x64,x86,arm64}`；以独立 DLL 形式分发 |
+| [PhotoPro.Core](https://github.com/Chenghao999/quicklook-photo-pro) 的 GeoNames 数据集 | Video Pro 的离线 GPS 地名解析（复用 Photo Pro 的 `Geo/geo-data.bin.gz.part*`） | 本项目 MIT 代码 + GeoNames CC BY 4.0 | 随 Video Pro 包分发 `PhotoPro.Core.dll` 与 `Geo/` 数据分片 |

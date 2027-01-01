@@ -6,9 +6,9 @@
 
 [![License](https://img.shields.io/badge/license-GPLv3-blue.svg)](../../LICENSE)
 [![Host](https://img.shields.io/badge/host-QuickLook%204.6.0-blue)](https://github.com/QL-Win/QuickLook)
-[![Status](https://img.shields.io/badge/status-0.1.0--beta.1-orange)](https://github.com/Chenghao999/quicklook-photo-pro/releases)
+[![Status](https://img.shields.io/badge/status-0.1.0--beta.2-orange)](https://github.com/Chenghao999/quicklook-photo-pro/releases)
 
-> **状态：首个测试版（项目骨架）。** 工程、打包、多语言与格式路由已就绪；音频播放与元数据面板尚未实现，目前预览会显示占位页。此版本仅用于验证接管、主题与多语言。
+> **状态：第二个测试版——基础播放可用。** Audio Pro 使用 LibVLC（与 IINA / mpv 同类的 FFmpeg 级媒体引擎）播放音频，默认显示标签、技术信息、封面与内嵌 / 外部 LRC 歌词的元数据面板，高亮当前歌词行，并支持在单文件多音轨之间切换。波形 / 频谱视图仍在[后续修改计划](docs/ROADMAP.zh-CN.md)中。
 
 ## 文档
 
@@ -32,44 +32,47 @@
 - 优先级 **20**，高于QuickLook 内置 `VideoViewer`（优先级 −3，它也负责音频播放）。
 - MP3、FLAC、WAV、AAC、M4A、OGG、OPUS、WMA、AIFF、MIDI、Tracker 模块等上表列出的音频格式。
 
-## 计划功能
+## 本测试版已实现
 
-- 在 QuickLook 内播放音频，提供简洁的播放控件（播放 / 暂停 / 进度 / 音量 / 静音）
-- **多声道**输出：通过系统音频设备播放，不支持时回退为混音
-- **默认显示元数据面板**，`H` 键或按钮隐藏 / 显示，通过 `SettingHelper` 记住（与 Photo Pro 一致）
-- 标签与技术信息：标题、艺术家、专辑、年份、流派、音轨号、时长、码率、采样率、位深、声道 / 布局、编码
-- **封面**（内嵌与 `cover.jpg` / `folder.jpg`）与**歌词**（内嵌与自动挂载外部 `.lrc`，多语言译本时可选语言）
-- **单文件多音轨**（如 `.mka`）：列出每条音轨及语言，可切换当前音轨
-- 按同名自动关联外部 `.lrc` / `.cue` / `.srt` 文本文件，并识别文本编码
+- **LibVLC 播放**：广泛格式覆盖（MP3、FLAC、WAV、AAC、M4A、OGG、OPUS、WMA、APE、ALAC、AIFF、AC3/DTS、MIDI、Tracker 模块、DSD 等），播放 / 暂停、拖动进度、音量 / 静音、通过系统音频设备实现**多声道**输出
+- **倍速播放** 0.5× – 4×（工具栏与 `+` / `-` 键）
+- **默认显示元数据面板**，`H` 键或 ℹ 按钮隐藏 / 显示，通过 `SettingHelper` 记住
+- **标签**（TagLibSharp）：标题、艺术家、专辑、专辑艺术家、年份、流派、音轨号、碟号、作曲、备注
+- **技术信息**（MediaInfo）：格式、编码、时长、码率、采样率、位深、声道 / 布局、文件大小
+- **封面**：内嵌封面以大图显示在中央，并出现在面板中
+- **歌词**：内嵌歌词 + **同目录同名或带语言后缀的 `.lrc` 自动挂载**（如 `song.zh.lrc`）；高亮当前歌词行并预览下一行；优先选择与界面语言匹配的歌词文件
+- **单文件多音轨**（如 `.mka`）：列出全部音轨并可切换当前音轨
+- **快捷键**：`H` 面板、空格 播放 / 暂停、← / → 快退 / 快进 5 秒、↑ / ↓ 音量、`+` / `-` 倍速
+- 跟随 QuickLook 深 / 浅色主题、29 语言 `Translations.config`，可与 Photo Pro、Video Pro 共存
 
-后续：
+## 后续计划
 
 - 带播放头与纵向缩放的波形图
 - 线性 / 对数 / mel 频谱图（含频率、时间坐标）
-- 多声道音轨显示
-- Tracker 模块的 order / pattern / row 视图
+- 环绕声格式的多声道音轨显示、Tracker 模块 pattern 视图、ReplayGain
 
 ## 当前测试版
 
-- 占位面板用 C# 构建（无 XAML，可在 macOS / Linux / Windows 用 .NET 8 SDK 交叉编译）
+- 界面用 C# 构建（无 XAML，可在 macOS / Linux / Windows 用 .NET 8 SDK 交叉编译）
+- 播放使用 LibVLCSharp + LibVLC 原生运行时；标签 / 封面 / 歌词使用 TagLibSharp；技术信息使用 QuickLook.MediaInfo + MediaInfoLib
 - 跟随 QuickLook 应用主题（深 / 浅色，与 Photo Pro 相同的检测方式）
 - 多语言界面：`Translations.config` 覆盖 QuickLook 全部 29 种语言块，简体中文、繁體中文与 English 为维护语言
 - 设置通过 QuickLook 的 `SettingHelper` 按插件域保存
-- 安装包：`QuickLook.Plugin.AudioPro-0.1.0-beta.1.qlplugin`（通过 QuickLook 插件安装器安装）
+- 安装包：`QuickLook.Plugin.AudioPro-0.1.0-beta.2.qlplugin`（通过 QuickLook 插件安装器安装）
 
 ## 安装
 
-1. 打开 [Releases](https://github.com/Chenghao999/quicklook-photo-pro/releases)，下载 `QuickLook.Plugin.AudioPro-0.1.0-beta.1.qlplugin`。
+1. 打开 [Releases](https://github.com/Chenghao999/quicklook-photo-pro/releases)，下载 `QuickLook.Plugin.AudioPro-0.1.0-beta.2.qlplugin`。
 2. 通过 QuickLook 插件安装器安装，然后退出并重启 QuickLook。
 
-**手动安装**：把 `QuickLook.Plugin.AudioPro-0.1.0-beta.1.zip` 解压到 QuickLook 插件目录（`%AppData%\pooi.moe\QuickLook\QuickLook.Plugin\QuickLook.Plugin.AudioPro\`，便携版为 `UserData\QuickLook.Plugin\QuickLook.Plugin.AudioPro\`），然后重启 QuickLook。
+**手动安装**：把 `QuickLook.Plugin.AudioPro-0.1.0-beta.2.zip` 解压到 QuickLook 插件目录（`%AppData%\pooi.moe\QuickLook\QuickLook.Plugin\QuickLook.Plugin.AudioPro\`，便携版为 `UserData\QuickLook.Plugin\QuickLook.Plugin.AudioPro\`），然后重启 QuickLook。
 
 ## 构建与打包
 
 ```bash
 dotnet build src/QuickLook.Plugin.AudioPro/QuickLook.Plugin.AudioPro.csproj -c Release
 ./packaging/pack.sh --plugin audio
-# → artifacts/QuickLook.Plugin.AudioPro-0.1.0-beta.1.qlplugin 与 .zip
+# → artifacts/QuickLook.Plugin.AudioPro-0.1.0-beta.2.qlplugin 与 .zip
 ```
 
 需要 .NET 8 SDK（见 `global.json`）。插件目标框架为 .NET Framework 4.6.2 WPF，面向 QuickLook 4.6.0。

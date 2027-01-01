@@ -13,19 +13,19 @@
 
 ### Playback
 
-- [ ] Play audio inside QuickLook with a compact transport: play / pause, seek, volume / mute
-- [ ] Playback speed where useful and a keyboard-shortcut set consistent with Photo Pro
-- [ ] Multi-channel output (多声道) using the system's audio device; downmix fallback when a layout is unsupported
+- [x] Play audio inside QuickLook with a compact transport: play / pause, seek, volume / mute
+- [x] Playback speed where useful and a keyboard-shortcut set consistent with Photo Pro
+- [x] Multi-channel output (多声道) using the system's audio device; downmix fallback when a layout is unsupported
 - [ ] Gapless / loop controls for repeated listening
 
 ### Metadata panel (shown by default)
 
-- [ ] **Panel visible by default** when an audio file opens; **`H` key or button hides / shows it**, and the state is remembered through QuickLook's `SettingHelper`; hidden panel can always be reopened
-- [ ] Basic tags: title, artist, album, album artist, year, genre, track / disc number, composer, comment
-- [ ] Technical data: container / codec, bitrate, sample rate, bit depth, channels / layout, duration, file size
-- [ ] **Cover art** embedded in the file and a separate `cover.jpg` / `folder.jpg` in the same folder
-- [ ] **Lyrics** embedded in tags and **external `.lrc` auto-loaded** from the same folder with the same base name; choose the lyrics language when several translations are present
-- [ ] **Multiple tracks in one file** (多音轨 containers such as `.mka`): list every audio track with codec, channels, sample rate and language; switch the active track
+- [x] **Panel visible by default** when an audio file opens; **`H` key or button hides / shows it**, and the state is remembered through QuickLook's `SettingHelper`; hidden panel can always be reopened
+- [x] Basic tags: title, artist, album, album artist, year, genre, track / disc number, composer, comment
+- [x] Technical data: container / codec, bitrate, sample rate, bit depth, channels / layout, duration, file size
+- [x] **Cover art** embedded in the file and a separate `cover.jpg` / `folder.jpg` in the same folder
+- [x] **Lyrics** embedded in tags and **external `.lrc` auto-loaded** from the same folder with the same base name; choose the lyrics language when several translations are present
+- [x] **Multiple tracks in one file** (多音轨 containers such as `.mka`): list every audio track with codec, channels, sample rate and language; switch the active track
 - [ ] **External subtitle / lyrics / cue files** auto-attached by base name (`.lrc`, `.cue`, `.srt`); text encoding detection (UTF-8 / UTF-16 / GBK / Big5 …)
 
 ### Performance and multi-core scheduling

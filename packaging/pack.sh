@@ -192,7 +192,17 @@ pack_media() {
         QuickLook.Plugin.Metadata.config \
         QuickLook.Plugin.$app.dll \
         MediaPreview.Core.dll \
-        Translations.config
+        Translations.config \
+        LibVLCSharp.dll \
+        QuickLook.MediaInfo.dll \
+        libvlc/win-x64/libvlc.dll \
+        runtimes/win-x64/native/MediaInfo.dll
+    if [ "$app" = "VideoPro" ]; then
+        require_files "$stage" PhotoPro.Core.dll Geo/geo-data.bin.gz.part00
+    fi
+    if [ "$app" = "AudioPro" ]; then
+        require_files "$stage" TagLibSharp.dll
+    fi
     forbid_host_assemblies "$stage"
     make_package "$stage" "$ART/QuickLook.Plugin.$app-$version.qlplugin"
 }

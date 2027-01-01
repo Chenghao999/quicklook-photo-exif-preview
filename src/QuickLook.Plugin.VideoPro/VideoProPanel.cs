@@ -123,6 +123,9 @@ namespace QuickLook.Plugin.VideoPro
 
             // Fill the basic panel immediately; MediaInfoLib parsing runs off the UI thread.
             ShowPlaceholderInfo(Path.GetFileName(path));
+            VideoInfo.PhotoLanguageOverride = _language.IsTraditionalChinese ? global::PhotoPro.Core.UiLanguage.ChineseTraditional
+                : _language.IsSimplifiedChinese ? global::PhotoPro.Core.UiLanguage.Chinese
+                : global::PhotoPro.Core.UiLanguage.English;
             Task.Run(() =>
             {
                 VideoInfo info = VideoInfo.Read(path);

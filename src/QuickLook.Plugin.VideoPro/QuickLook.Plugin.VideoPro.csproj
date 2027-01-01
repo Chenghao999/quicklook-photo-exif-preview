@@ -11,7 +11,7 @@
     <Nullable>disable</Nullable>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <PlatformTarget>AnyCPU</PlatformTarget>
-    <Version>0.1.0-beta.1</Version>
+    <Version>0.1.0-beta.2</Version>
     <Product>Video Pro</Product>
     <Company>Chenghao Li</Company>
     <Description>Video metadata preview and playback for QuickLook (Windows). Work in progress.</Description>
@@ -43,6 +43,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\MediaPreview.Core\MediaPreview.Core.csproj" />
+    <!-- Offline reverse geocoding for the GPS/location tag (same GeoNames dataset as Photo Pro). -->
+    <ProjectReference Include="..\PhotoPro.Core\PhotoPro.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>

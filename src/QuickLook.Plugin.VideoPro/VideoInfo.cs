@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using MediaPreview.Core;
 using QuickLook.MediaInfo;
 using QuickLook.MediaInfo.Core;
 
@@ -30,6 +31,9 @@ namespace QuickLook.Plugin.VideoPro
         public string Location = "—";
         public readonly List<string> AudioTracks = new List<string>();
         public readonly List<string> SubtitleTracks = new List<string>();
+
+        /// <summary>UI language used for Chinese place names in the location row (set by the panel).</summary>
+        public static global::PhotoPro.Core.UiLanguage PhotoLanguageOverride = global::PhotoPro.Core.UiLanguage.English;
 
         public static string NativeDirectory()
         {
@@ -65,6 +69,22 @@ namespace QuickLook.Plugin.VideoPro
                         media.Get(StreamKind.General, 0, "Recorded_Location"),
                         media.Get(StreamKind.General, 0, "com.apple.quicktime.location.ISO6709"),
                         media.Get(StreamKind.General, 0, "Location"));
+                    // GPS coordinates → offline place names (same GeoNames dataset as Photo Pro).
+                    double latitude, longitude;
+                    if (GeoCoordinates.TryParse(info.Location, out latitude, out longitude))
+                    {
+                        string coordinates = GeoCoordinates.Format(latitude, longitude);
+                        info.Location = coordinates;
+                        try
+                        {
+                            global::PhotoPro.Core.GeoPlace place = global::PhotoPro.Core.GeoGeocoder.Shared?.Lookup(latitude, longitude, PhotoLanguageOverride);
+                            if (place != null && place.HasAny)
+                                info.Location = place.DisplayName + " · " + coordinates;
+                        }
+                        catch (Exception)
+                        {
+                        }
+                    }
 
                     int videoCount = media.CountGet(StreamKind.Video);
                     if (videoCount > 0)
