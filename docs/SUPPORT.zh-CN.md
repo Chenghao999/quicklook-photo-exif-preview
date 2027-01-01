@@ -1,4 +1,4 @@
-# 支持说明 · QuickLook Photo EXIF Preview
+# 支持说明 · Photo Pro
 
 [English](SUPPORT.md) | **简体中文**
 

@@ -1,8 +1,8 @@
-# Contributing · QuickLook Photo EXIF Preview
+# Contributing · Photo Pro
 
 **English** | [简体中文](CONTRIBUTING.zh-CN.md)
 
-Thanks for your interest in improving QuickLook Photo EXIF Preview! Bug reports, photo samples,
+Thanks for your interest in improving Photo Pro! Bug reports, photo samples,
 ideas, code, translations and documentation fixes are all welcome. This guide explains how to
 contribute and the conditions a change needs to meet before it can be merged.
 

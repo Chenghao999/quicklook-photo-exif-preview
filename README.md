@@ -1,4 +1,4 @@
-# QuickLook Photo EXIF Preview
+# Photo Pro
 
 **English** | [简体中文](README.zh-CN.md)
 
@@ -20,6 +20,8 @@ A photo preview plugin for [QuickLook](https://github.com/QL-Win/QuickLook) on W
 - [Testing plan](docs/TESTING.md) — what is verified today, the Windows test matrix, localisation checks and the release regression checklist
 - [Roadmap](docs/ROADMAP.md) — what to change next, including aligning the plugin with QuickLook's own `Translations.config` localisation
 - [Contributing guide](CONTRIBUTING.md) — how to report bugs, share photo samples and submit changes, and the conditions every change must meet
+
+**QuickLook Pro suite**: **Photo Pro** (this plugin) · [Video Pro](src/QuickLook.Plugin.VideoPro/README.md) (work in progress) · [Audio Pro](src/QuickLook.Plugin.AudioPro/README.md) (work in progress)
 
 ---
 
@@ -118,7 +120,7 @@ The RAW extension set and pipeline are modelled after [lumen-raw](https://github
 | Software | UI languages |
 | --- | --- |
 | **QuickLook 4.6.0** (host) | 29 languages: العربية, Català, Deutsch, Ελληνικά, English, Español, Français, עברית, हिन्दी, Magyar, Indonesia, Italiano, 日本語, 한국어, मराठी, Norsk bokmål, Nederlands, Polski, Português (Brasil), Português (Portugal), Română, Русский, Slovenčina, Svenska, Türkçe, Українська, Tiếng Việt, 简体中文, 繁體中文 |
-| **This plugin** (v2.0.0) | **Ships its own `Translations.config` covering all 29 QuickLook language blocks**, read with QuickLook.Common's `TranslationHelper` using the plugin's own file path (same fallback order as QuickLook: exact locale → parent language → `en` → key). **English, 简体中文 and 繁體中文** are fully maintained; the other 26 languages have complete machine translations (first pass; native-speaker corrections welcome). Language detection still follows the Windows display language, with the `InstalledUICulture` / `GetUserDefaultUILanguage()` fallback for Chinese Windows. Core contains no UI text: string keys (`LocKeys`) plus an injected `UiLanguage.Get(key)` localizer. Documentation: [English](README.md) / [简体中文](README.zh-CN.md). |
+| **This plugin** (v3.0.0) | **Ships its own `Translations.config` covering all 29 QuickLook language blocks**, read with QuickLook.Common's `TranslationHelper` using the plugin's own file path (same fallback order as QuickLook: exact locale → parent language → `en` → key). **English, 简体中文 and 繁體中文** are fully maintained; the other 26 languages have complete machine translations (first pass; native-speaker corrections welcome). Language detection still follows the Windows display language, with the `InstalledUICulture` / `GetUserDefaultUILanguage()` fallback for Chinese Windows. Core contains no UI text: string keys (`LocKeys`) plus an injected `UiLanguage.Get(key)` localizer. Documentation: [English](README.md) / [简体中文](README.zh-CN.md). |
 
 Translations are welcome — every UI string lives in the matching language block of `src/QuickLook.Plugin.PhotoExifPreview/Translations.config` (keys are listed in `src/PhotoExifPreview.Core/LocKeys.cs`); machine or human translations are equally welcome, and `TranslationsConfigTests` checks that all keys exist in all 29 language blocks.
 
@@ -142,12 +144,12 @@ Literal translations of place names often differ from what people actually call 
 
 ## Installation
 
-1. Open [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases) and download `QuickLook.Plugin.PhotoExifPreview-2.0.0.qlplugin`.
+1. Open [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases) and download `QuickLook.Plugin.PhotoExifPreview-3.0.0.qlplugin`.
 2. **Double-click** it (or select it in Explorer and press Space). QuickLook opens the plugin installer panel — click install.
 3. Right-click the QuickLook tray icon → **Quit**, then start QuickLook again.
 4. Select a photo in Explorer and press Space.
 
-**Manual install**: extract `QuickLook.Plugin.PhotoExifPreview-2.0.0.zip` into
+**Manual install**: extract `QuickLook.Plugin.PhotoExifPreview-3.0.0.zip` into
 
 ```
 %AppData%\pooi.moe\QuickLook\QuickLook.Plugin\QuickLook.Plugin.PhotoExifPreview\
@@ -277,7 +279,7 @@ libheif paths: `PHOTOEXIF_LIBRAW_DIR=...\libraw`, `PHOTOEXIF_LIBHEIF_DIR=...\lib
 
 ## Windows verification checklist
 
-1. Double-click `QuickLook.Plugin.PhotoExifPreview-2.0.0.qlplugin` → install in the QuickLook panel → quit and restart QuickLook.
+1. Double-click `QuickLook.Plugin.PhotoExifPreview-3.0.0.qlplugin` → install in the QuickLook panel → quit and restart QuickLook.
 2. Select an Alpha 7 V **ARW** and press Space:
    - upright, full 3:2 frame, no black borders or crop offset;
    - bottom-left badge: `Camera embedded JPEG · JpgFromRaw · 7008 × 4672 · full size · 14-bit · Sony Lossless Compressed RAW 2`;

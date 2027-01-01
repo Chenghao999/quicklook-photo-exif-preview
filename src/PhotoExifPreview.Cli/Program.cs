@@ -187,8 +187,8 @@ internal static class Program
     {
         Console.WriteLine("Usage: photoexif <photo> [--out-dir DIR] [--all-tags] [--lang zh|zh-tw|en] [--no-preview-file]");
         Console.WriteLine("  用法: photoexif <照片> [--out-dir 目录] [--all-tags] [--lang zh|zh-tw|en] [--no-preview-file]");
-        Console.WriteLine("  Verifies the QuickLook Photo EXIF Preview preview + EXIF pipeline.");
-        Console.WriteLine("  验证 QuickLook Photo EXIF Preview 的预览与 EXIF 读取链路。");
+        Console.WriteLine("  Verifies the Photo Pro preview + EXIF pipeline.");
+        Console.WriteLine("  验证 Photo Pro 的预览与 EXIF 读取链路。");
         Console.WriteLine("  --out-dir DIR       write preview.jpg / preview.bmp and report.txt");
         Console.WriteLine("  --all-tags          also print every tag read by MetadataExtractor");
         Console.WriteLine("  --lang zh|zh-tw|en  language of the report and EXIF labels: zh (default), zh-tw / zh-Hant for Traditional Chinese, en");

@@ -1,8 +1,8 @@
-# 参与贡献 · QuickLook Photo EXIF Preview
+# 参与贡献 · Photo Pro
 
 [English](CONTRIBUTING.md) | **简体中文**
 
-感谢你愿意一起来完善 QuickLook Photo EXIF Preview！欢迎反馈问题、提供照片样片、提出建议，也欢迎提交代码、翻译和文档修改。本说明介绍如何参与贡献，以及一项修改要满足哪些条件才能被合并。
+感谢你愿意一起来完善 Photo Pro！欢迎反馈问题、提供照片样片、提出建议，也欢迎提交代码、翻译和文档修改。本说明介绍如何参与贡献，以及一项修改要满足哪些条件才能被合并。
 
 ---
 

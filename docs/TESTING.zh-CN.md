@@ -1,4 +1,4 @@
-# 测试计划 · QuickLook Photo EXIF Preview
+# 测试计划 · Photo Pro
 
 [English](TESTING.md) | **简体中文**
 

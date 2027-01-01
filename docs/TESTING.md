@@ -1,4 +1,4 @@
-# Testing Plan · QuickLook Photo EXIF Preview
+# Testing Plan · Photo Pro
 
 **English** | [简体中文](TESTING.zh-CN.md)
 

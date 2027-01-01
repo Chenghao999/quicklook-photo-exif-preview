@@ -1,4 +1,4 @@
-# Support Matrix · QuickLook Photo EXIF Preview
+# Support Matrix · Photo Pro
 
 **English** | [简体中文](SUPPORT.zh-CN.md)
 
