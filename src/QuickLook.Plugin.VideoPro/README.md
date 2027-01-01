@@ -2,13 +2,13 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-**Video Pro** is the video member of the QuickLook Pro plugin suite (Photo Pro · Video Pro · Audio Pro) for [QuickLook](https://github.com/QL-Win/QuickLook) on Windows.
+**Video Pro** is the video member of the QuickLook Pro plugin suite for [QuickLook](https://github.com/QL-Win/QuickLook) on Windows: [Photo Pro](../../README.md) · **Video Pro** · [Audio Pro](../QuickLook.Plugin.AudioPro/README.md).
 
 [![License](https://img.shields.io/badge/license-GPLv3-blue.svg)](../../LICENSE)
 [![Host](https://img.shields.io/badge/host-QuickLook%204.6.0-blue)](https://github.com/QL-Win/QuickLook)
 [![Status](https://img.shields.io/badge/status-0.1.0--beta.1-orange)](https://github.com/Chenghao999/quicklook-photo-pro/releases)
 
-> **Status: first beta (skeleton).** The project, packaging, localisation and format routing are in place; video playback and the metadata panel are not implemented yet. Previewing a claimed format currently shows a placeholder panel. Install it to test routing, theming and localisation only.
+> **Status: first beta — basic playback.** Video Pro plays videos with LibVLC (the FFmpeg-grade engine family used by IINA/mpv-style players), shows a MediaInfo metadata panel by default, and includes playback speed, a frame histogram, GPS/location tags, audio-track selection and external subtitle loading (SRT / ASS / SSA / VTT). Advanced features are still on the [roadmap](docs/ROADMAP.md).
 
 ## Documentation
 
@@ -54,7 +54,8 @@ Later:
 
 ## Current beta
 
-- Placeholder panel built in C# (no XAML, cross-compiles on macOS / Linux / Windows with the .NET 8 SDK)
+- UI built in C# without XAML (cross-compiles on macOS / Linux / Windows with the .NET 8 SDK)
+- LibVLCSharp + LibVLC native runtime for playback; QuickLook.MediaInfo + MediaInfoLib for metadata
 - Follows QuickLook's app theme (dark / light, same detection as Photo Pro)
 - Localised UI with `Translations.config` covering all 29 QuickLook language blocks, with Simplified / Traditional Chinese and English maintained
 - Settings stored per plugin domain through QuickLook's `SettingHelper`
@@ -85,6 +86,10 @@ src/QuickLook.Plugin.VideoPro/  this plugin (IViewer entry point, panel, UiText,
 packaging/videopro/             QuickLook plugin metadata (namespace, version, description)
 tests/MediaPreview.Tests/       unit tests for the shared core
 ```
+
+## About the author
+
+I am a photography enthusiast. I built Photo Pro first for my own photo and RAW preview workflow, and while making it I found two more needs — video and audio — so Video Pro and Audio Pro were built as the other two members of the QuickLook Pro suite. They share the same foundations as Photo Pro, and I hope professional video and audio users can try these early versions and share feedback.
 
 ## Licence
 

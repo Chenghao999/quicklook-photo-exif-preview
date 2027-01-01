@@ -29,7 +29,7 @@ Video Pro 是 Windows 上 QuickLook 的视频查看插件，属于 QuickLook Pro
 | RealMedia | `.rm`、`.rmvb` |
 | Insta360 全景视频 | `.insv` |
 
-## 4. 元数据面板内容（计划）
+## 4. 元数据面板内容
 
 - 格式与容器、视频编码与 Profile、分辨率、帧率、码率、时长、旋转、HDR 格式
 - 音轨：编码、声道、采样率、语言
@@ -46,7 +46,7 @@ Video Pro 是 Windows 上 QuickLook 的视频查看插件，属于 QuickLook Pro
 
 ## 6. 不支持（已知限制）
 
-- 本测试版尚未实现播放与元数据面板，只显示占位面板
+- GPS 位置尚未做离线逆地理编码地名，只显示文件元数据里的原始位置标签
 - 不在白名单内的扩展名不会被接管（交还 QuickLook）
 - `.lrv` 360° 代理文件仍由 Photo Pro 处理
 - `.ts` / `.mts` 仅在检测到 MPEG-TS 同步字节时接管，不会误抢 TypeScript 源码文件
@@ -54,4 +54,4 @@ Video Pro 是 Windows 上 QuickLook 的视频查看插件，属于 QuickLook Pro
 
 ## 7. 性能与多核调度
 
-解析与解码将在界面线程之外执行。当前测试版同步显示占位面板。
+播放由 LibVLC 在原生线程中执行（可用时启用硬件加速）；MediaInfo 解析在界面线程之外执行；直方图截图异步获取。

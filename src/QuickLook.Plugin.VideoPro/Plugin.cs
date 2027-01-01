@@ -9,9 +9,9 @@ namespace QuickLook.Plugin.VideoPro
     /// QuickLook viewer plugin: Video Pro — video metadata preview and playback.
     ///
     /// Priority 20 is above the built-in VideoViewer (Priority = -3) so this plugin wins for the
-    /// video formats it claims. Playback and the metadata panel are not implemented yet; the
-    /// skeleton shows a placeholder panel so the project, packaging and localisation can be built
-    /// and installed alongside Photo Pro.
+    /// video formats it claims. Playback runs on LibVLC (FFmpeg-grade format coverage), with a
+    /// MediaInfo metadata panel shown by default, frame histogram, playback speed, external /
+    /// embedded subtitle selection and audio-track selection.
     /// </summary>
     public sealed class Plugin : IViewer
     {
@@ -35,7 +35,7 @@ namespace QuickLook.Plugin.VideoPro
         public void Prepare(string path, ContextObject context)
         {
             context.Title = Path.GetFileName(path);
-            context.SetPreferredSizeFit(new Size(960, 600), 0.82);
+            context.SetPreferredSizeFit(new Size(1280, 760), 0.85);
             context.TitlebarOverlap = false;
             context.TitlebarBlurVisibility = false;
             context.TitlebarColourVisibility = false;
@@ -52,6 +52,10 @@ namespace QuickLook.Plugin.VideoPro
 
         public void Cleanup()
         {
+            if (_panel != null)
+            {
+                try { _panel.Dispose(); } catch { }
+            }
             _panel = null;
         }
     }

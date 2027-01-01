@@ -2,7 +2,7 @@
 
 [English](README.md) | **简体中文**
 
-**Audio Pro** 是 Windows [QuickLook](https://github.com/QL-Win/QuickLook) 插件系列（Photo Pro · Video Pro · Audio Pro）中的音频插件。
+**Audio Pro** 是 Windows [QuickLook](https://github.com/QL-Win/QuickLook) 插件系列中的音频插件：[Photo Pro](../../README.zh-CN.md) · [Video Pro](../QuickLook.Plugin.VideoPro/README.zh-CN.md) · **Audio Pro**。
 
 [![License](https://img.shields.io/badge/license-GPLv3-blue.svg)](../../LICENSE)
 [![Host](https://img.shields.io/badge/host-QuickLook%204.6.0-blue)](https://github.com/QL-Win/QuickLook)
@@ -82,6 +82,10 @@ src/QuickLook.Plugin.AudioPro/  本插件（IViewer 入口、面板、UiText、U
 packaging/audiopro/             QuickLook 插件元数据（命名空间、版本、描述）
 tests/MediaPreview.Tests/       共享核心的单元测试
 ```
+
+## 作者的话
+
+我是一名摄影爱好者。最初为了自己的照片与 RAW 预览工作流做了 Photo Pro；在做的过程中又发现了两个新的需求——视频和音频，于是把 Video Pro 和 Audio Pro 作为 QuickLook Pro 系列的另外两个成员一起做了出来。它们沿用与 Photo Pro 相同的基础，希望视频和音频方向的专业用户能试用这些早期版本并提出反馈。
 
 ## 许可证
 

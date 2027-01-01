@@ -21,7 +21,13 @@
 - [后续修改计划](docs/ROADMAP.zh-CN.md) — 接下来要改什么，包括与 QuickLook 自身 `Translations.config` 多语言机制的对齐
 - [参与贡献](CONTRIBUTING.zh-CN.md) — 如何反馈问题、提供照片样片和提交修改，以及每项修改需要满足的条件
 
-**QuickLook Pro 系列**：**Photo Pro**（本插件）· [Video Pro](src/QuickLook.Plugin.VideoPro/README.zh-CN.md)（开发中）· [Audio Pro](src/QuickLook.Plugin.AudioPro/README.zh-CN.md)（开发中）
+## QuickLook Pro 系列
+
+| 插件 | 状态 | 功能 |
+| --- | --- | --- |
+| **Photo Pro**（本页） | v3.0.0 | 照片与相机 RAW 预览 + 完整 EXIF 信息面板 |
+| [Video Pro](src/QuickLook.Plugin.VideoPro/README.zh-CN.md) | 0.1.0-beta.1 | 视频播放（LibVLC）、元数据面板、倍速播放、帧直方图、SRT/ASS/SSA/VTT 字幕、多音轨切换 |
+| [Audio Pro](src/QuickLook.Plugin.AudioPro/README.zh-CN.md) | 0.1.0-beta.1 | 音频元数据、标签、歌词与播放（首个测试版：格式路由与面板骨架） |
 
 ---
 

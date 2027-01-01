@@ -179,7 +179,9 @@ pack_media() {
 
     echo "==> Building QuickLook.Plugin.$app $version (Release, net462)"
     rm -rf "$out"
-    dotnet build "$proj" -c Release -v q
+    # --no-incremental: the output folder was just removed, so copy-local dependencies must be
+    # written again even when obj/ still looks up to date.
+    dotnet build "$proj" -c Release -v q --no-incremental
 
     copy_output "$out" "$stage"
     cp "$config" "$stage/QuickLook.Plugin.Metadata.config"

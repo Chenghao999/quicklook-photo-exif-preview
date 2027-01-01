@@ -2,13 +2,13 @@
 
 [English](README.md) | **简体中文**
 
-**Video Pro** 是 Windows [QuickLook](https://github.com/QL-Win/QuickLook) 插件系列（Photo Pro · Video Pro · Audio Pro）中的视频插件。
+**Video Pro** 是 Windows [QuickLook](https://github.com/QL-Win/QuickLook) 插件系列中的视频插件：[Photo Pro](../../README.zh-CN.md) · **Video Pro** · [Audio Pro](../QuickLook.Plugin.AudioPro/README.zh-CN.md)。
 
 [![License](https://img.shields.io/badge/license-GPLv3-blue.svg)](../../LICENSE)
 [![Host](https://img.shields.io/badge/host-QuickLook%204.6.0-blue)](https://github.com/QL-Win/QuickLook)
 [![Status](https://img.shields.io/badge/status-0.1.0--beta.1-orange)](https://github.com/Chenghao999/quicklook-photo-pro/releases)
 
-> **状态：首个测试版（项目骨架）。** 工程、打包、多语言与格式路由已就绪；视频播放与元数据面板尚未实现，目前预览会显示占位页。此版本仅用于验证接管、主题与多语言。
+> **状态：首个测试版——基础播放可用。** Video Pro 使用 LibVLC（与 IINA / mpv 同类的 FFmpeg 级媒体引擎）播放视频，默认显示 MediaInfo 元数据面板，并支持倍速播放、视频帧直方图、GPS / 地理位置标签、音轨选择与外部字幕（SRT / ASS / SSA / VTT）。高级功能见[后续修改计划](docs/ROADMAP.zh-CN.md)。
 
 ## 文档
 
@@ -34,16 +34,22 @@
 - MP4、MOV、MKV、AVI、WebM、MTS、INSV 等上表列出的容器。
 - `.lrv` 360° 代理仍归 Photo Pro（优先级 30）。
 
-## 计划功能
+## 本测试版已实现
 
-- 在 QuickLook 内播放视频（使用系统 / 内置解码器，解码失败时优雅回退）
-- **倍速播放**（慢放 / 快进）
-- **默认显示元数据面板**：格式与容器、视频编码与 Profile、分辨率、帧率、码率、时长、旋转、HDR 格式、音轨（编码、声道、采样率、语言）
-- **显示 / 隐藏信息面板**（`H` 键或按钮，交互与 Photo Pro 一致），选择通过 `SettingHelper` 记住
-- **直方图**：当前视频帧的直方图（RGB + 亮度 / 仅亮度），像 Photo Pro 一样画在面板里
-- **地理位置**：GPS 坐标 + 离线逆地理编码地名（国家 / 省州 / 城市 / 区），与 Photo Pro 使用同一数据集
-- **外部字幕**：自动加载与视频同目录、同名的字幕文件（`.srt`、`.ass`、`.ssa`、`.vtt`）以及内嵌字幕轨，并可**选择字幕轨 / 语言**
-- 逐帧步进、时码、创建时间、相机 / 手机型号
+- **播放**（LibVLC）：广泛的容器 / 编码覆盖（MP4 / MOV / MKV / AVI / WebM / TS / M2TS / FLV / WMV 等），播放 / 暂停、拖动进度、音量、静音
+- **倍速播放**：0.5× – 4×（工具栏列表与 `+` / `-` 键）
+- **默认显示元数据面板**：格式、时长、文件大小、码率、视频编码 / Profile、分辨率、帧率、视频码率、位深、色彩空间、HDR 格式、旋转、创建时间、**GPS / 地理位置标签**、音轨（编码、声道、采样率、码率、语言）与字幕轨
+- **显示 / 隐藏面板**：`H` 键或 ℹ 按钮，选择通过 QuickLook 的 `SettingHelper` 记住
+- **视频帧直方图**（RGB + 亮度），随当前画面刷新，与 Photo Pro 一致
+- **外部字幕自动挂载**：同目录同名的 `.srt`、`.ass`、`.ssa`、`.vtt`（支持 `movie.zh.srt` 这类语言后缀）；在下拉框中**选择字幕轨 / 语言**（外部文件与内嵌字幕轨）
+- **多音轨**：在多个音轨之间切换；音量 / 静音
+- 快捷键：`H` 面板、空格 播放 / 暂停、←/→ 快退 / 快进 5 秒、↑/↓ 音量、`+`/`-` 倍速
+
+## 后续计划
+
+- 为 GPS 位置显示离线逆地理编码地名（国家 / 省州 / 城市 / 区，与 Photo Pro 使用同一数据集）
+- 逐帧步进、进度条悬停缩略图、HDR 色调映射、4K / 8K 优化
+- 透明通道视频与 360° 全景视频（从 Photo Pro 迁入）
 
 后续：
 
@@ -54,7 +60,8 @@
 
 ## 当前测试版
 
-- 占位面板用 C# 构建（无 XAML，可在 macOS / Linux / Windows 用 .NET 8 SDK 交叉编译）
+- 界面用 C# 构建（无 XAML，可在 macOS / Linux / Windows 用 .NET 8 SDK 交叉编译）
+- 播放使用 LibVLCSharp + LibVLC 原生运行时；元数据使用 QuickLook.MediaInfo + MediaInfoLib
 - 跟随 QuickLook 应用主题（深 / 浅色，与 Photo Pro 相同的检测方式）
 - 多语言界面：`Translations.config` 覆盖 QuickLook 全部 29 种语言块，简体中文、繁體中文与 English 为维护语言
 - 设置通过 QuickLook 的 `SettingHelper` 按插件域保存
@@ -85,6 +92,10 @@ src/QuickLook.Plugin.VideoPro/  本插件（IViewer 入口、面板、UiText、U
 packaging/videopro/             QuickLook 插件元数据（命名空间、版本、描述）
 tests/MediaPreview.Tests/       共享核心的单元测试
 ```
+
+## 作者的话
+
+我是一名摄影爱好者。最初为了自己的照片与 RAW 预览工作流做了 Photo Pro；在做的过程中又发现了两个新的需求——视频和音频，于是把 Video Pro 和 Audio Pro 作为 QuickLook Pro 系列的另外两个成员一起做了出来。它们沿用与 Photo Pro 相同的基础，希望视频和音频方向的专业用户能试用这些早期版本并提出反馈。
 
 ## 许可证
 

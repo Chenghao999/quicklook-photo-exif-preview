@@ -21,7 +21,13 @@ A photo preview plugin for [QuickLook](https://github.com/QL-Win/QuickLook) on W
 - [Roadmap](docs/ROADMAP.md) — what to change next, including aligning the plugin with QuickLook's own `Translations.config` localisation
 - [Contributing guide](CONTRIBUTING.md) — how to report bugs, share photo samples and submit changes, and the conditions every change must meet
 
-**QuickLook Pro suite**: **Photo Pro** (this plugin) · [Video Pro](src/QuickLook.Plugin.VideoPro/README.md) (work in progress) · [Audio Pro](src/QuickLook.Plugin.AudioPro/README.md) (work in progress)
+## QuickLook Pro suite
+
+| Plugin | Status | What it does |
+| --- | --- | --- |
+| **Photo Pro** (this page) | v3.0.0 | Photo & camera RAW preview with a complete EXIF panel |
+| [Video Pro](src/QuickLook.Plugin.VideoPro/README.md) | 0.1.0-beta.1 | Video playback (LibVLC), metadata panel, playback speed, frame histogram, SRT/ASS/SSA/VTT subtitles, multiple audio tracks |
+| [Audio Pro](src/QuickLook.Plugin.AudioPro/README.md) | 0.1.0-beta.1 | Audio metadata, tags, lyrics and playback (first beta: routing & panel shell) |
 
 ---
 

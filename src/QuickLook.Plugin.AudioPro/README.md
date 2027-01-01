@@ -2,7 +2,7 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-**Audio Pro** is the audio member of the QuickLook Pro plugin suite (Photo Pro · Video Pro · Audio Pro) for [QuickLook](https://github.com/QL-Win/QuickLook) on Windows.
+**Audio Pro** is the audio member of the QuickLook Pro plugin suite for [QuickLook](https://github.com/QL-Win/QuickLook) on Windows: [Photo Pro](../../README.md) · [Video Pro](../QuickLook.Plugin.VideoPro/README.md) · **Audio Pro**.
 
 [![License](https://img.shields.io/badge/license-GPLv3-blue.svg)](../../LICENSE)
 [![Host](https://img.shields.io/badge/host-QuickLook%204.6.0-blue)](https://github.com/QL-Win/QuickLook)
@@ -82,6 +82,10 @@ src/QuickLook.Plugin.AudioPro/  this plugin (IViewer entry point, panel, UiText,
 packaging/audiopro/             QuickLook plugin metadata (namespace, version, description)
 tests/MediaPreview.Tests/       unit tests for the shared core
 ```
+
+## About the author
+
+I am a photography enthusiast. I built Photo Pro first for my own photo and RAW preview workflow, and while making it I found two more needs — video and audio — so Video Pro and Audio Pro were built as the other two members of the QuickLook Pro suite. They share the same foundations as Photo Pro, and I hope professional video and audio users can try these early versions and share feedback.
 
 ## Licence
 

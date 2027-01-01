@@ -29,7 +29,7 @@ Video Pro is a QuickLook viewer plugin for video files on Windows and part of th
 | RealMedia | `.rm`, `.rmvb` |
 | Insta360 spherical video | `.insv` |
 
-## 4. Metadata panel content (planned)
+## 4. Metadata panel content
 
 - Format and container, video codec and profile, resolution, frame rate, bitrate, duration, rotation, HDR format
 - Audio tracks: codec, channels, sample rate, language
@@ -46,7 +46,7 @@ Video Pro is a QuickLook viewer plugin for video files on Windows and part of th
 
 ## 6. Not supported (known limitations)
 
-- Playback and the metadata panel are not implemented in this beta — a placeholder panel is shown
+- Reverse-geocoded place names for the GPS location are not implemented yet; the raw location tag from the file metadata is shown
 - Files whose extension is outside the whitelist are not claimed (left to QuickLook)
 - `.lrv` 360° proxy files stay with Photo Pro
 - `.ts` / `.mts` files are only claimed when MPEG-TS sync bytes are found, so TypeScript sources are never hijacked
@@ -54,4 +54,4 @@ Video Pro is a QuickLook viewer plugin for video files on Windows and part of th
 
 ## 7. Performance and multi-core scheduling
 
-Parsing and decoding will run off the UI thread. The current beta shows the placeholder panel synchronously.
+Playback runs in LibVLC (native threads, hardware acceleration where available); MediaInfo parsing runs off the UI thread; histogram snapshots are captured asynchronously.

@@ -13,17 +13,17 @@
 
 ### Playback
 
-- [ ] Play video inside QuickLook with the system / bundled decoders; graceful fallback when decoding fails
-- [ ] **Playback speed** (倍速播放): 0.5× – 4×, slow motion and fast-forward, reset to 1×
-- [ ] Play / pause, seek bar with picture-follows-seek preview, volume / mute
+- [x] Play video inside QuickLook with the system / bundled decoders; graceful fallback when decoding fails
+- [x] **Playback speed** (倍速播放): 0.5× – 4×, slow motion and fast-forward, reset to 1×
+- [x] Play / pause, seek bar with picture-follows-seek preview, volume / mute
 - [ ] Frame-step forward / backward and time display
-- [ ] Keyboard shortcuts consistent with Photo Pro (Space, arrow keys, `H` for the info panel)
+- [x] Keyboard shortcuts consistent with Photo Pro (Space, arrow keys, `H` for the info panel)
 
 ### Metadata panel (shown by default)
 
-- [ ] **Panel visible by default** when a video opens; **`H` key or button hides / shows it**, and the state is remembered through QuickLook's `SettingHelper`; hidden panel can always be reopened
+- [x] **Panel visible by default** when a video opens; **`H` key or button hides / shows it**, and the state is remembered through QuickLook's `SettingHelper`; hidden panel can always be reopened
 - [ ] Format and container, video codec / profile / level, width × height, aspect ratio, frame rate (CFR / VFR), bitrate, duration, rotation, bit depth, chroma, colour space, HDR format (HDR10 / HLG / Dolby Vision), encoder tags
-- [ ] **Multiple audio tracks** (多音轨): list every audio track with codec, channels / layout, sample rate, bitrate and language; switch the active track
+- [x] **Multiple audio tracks** (多音轨): list every audio track with codec, channels / layout, sample rate, bitrate and language; switch the active track
 - [ ] **Subtitles** (字幕): embedded subtitle tracks and **external subtitle files auto-loaded** from the same folder with the same base name (`.srt`, `.ass`, `.ssa`, `.vtt`, including language-suffixed names such as `movie.zh.srt`); **choose the subtitle track / language**, turn subtitles on or off, basic styling, text encoding detection (UTF-8 / UTF-16 / GBK / Big5 …)
 - [ ] **Histogram** of the current video frame (RGB + luminance / luminance only), drawn in the panel like Photo Pro, switchable colour mode
 - [ ] **Location**: GPS coordinates and offline reverse-geocoded place names (country / region / city / suburb), using the same GeoNames dataset as Photo Pro; English place names, Chinese in Chinese UI following Photo Pro's place-name rules
