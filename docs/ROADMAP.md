@@ -231,6 +231,7 @@ monopolise the CPU.
   (same as LibRaw `cam_xyz_coeff` / lumen-raw) and encodes sRGB. When decoding fails it falls back to the embedded
   JPEG / later LibRaw layers with a note. 12 new tests (301 total); disk cache format version bumped to 8.
   README / SUPPORT list the tested models.
+- ⬜ **Future: design / editing project-file previews**: read-only preview of Photoshop `.psd` / `.psb`, Lightroom project files (`.lrcat` etc.) and Illustrator `.ai` (embedded composite / thumbnail plus document metadata first), no editing.
 - ⬜ Collect real samples for the unverified brands (Nikon NEF incl. High Efficiency, Fujifilm RAF, Olympus ORF,
   Panasonic RW2, Pentax PEF, Samsung SRW, Leica RWL, Hasselblad 3FR/FFF, Phase One IIQ, Leaf MOS, Mamiya MEF,
   Epson ERF, Minolta RW, Kodak DCR/KDC, Canon CR3) and fix whatever the raw files reveal; mark each row in
