@@ -36,7 +36,7 @@
 
 - ✅ 按 `1`：把照片切换到 **100%**（1 位图像素 = 1 DIP）；再按一次回到适应窗口。
 - ✅ 按住 **Ctrl** 缩放：Ctrl + 鼠标滚轮（以指针为中心）与 Ctrl + `+` / `-`（以视图中心），范围 5%–800%；放大后按住左键拖动或用滚轮平移（Shift + 滚轮横向）；右下角徽标显示缩放百分比；切换照片时恢复适应窗口。
-- ✅ 按 `I`（或右上角按钮）隐藏 EXIF 面板的状态现在会被记住：通过 QuickLook 的 `SettingHelper` 保存（域 `QuickLook.Plugin.PhotoExifPreview`，文件 `%AppData%\pooi.moe\QuickLook\QuickLook.Plugin.PhotoExifPreview.config`），下一次预览以及重启 QuickLook 后都保持隐藏/显示。这部分是纯 WPF 代码、没有单元测试，待在 Windows 界面确认。
+- ✅ 按 `I`（或右上角按钮）隐藏 EXIF 面板的状态现在会被记住：通过 QuickLook 的 `SettingHelper` 保存（域 `QuickLook.Plugin.PhotoPro`，文件 `%AppData%\pooi.moe\QuickLook\QuickLook.Plugin.PhotoPro.config`），下一次预览以及重启 QuickLook 后都保持隐藏/显示。这部分是纯 WPF 代码、没有单元测试，待在 Windows 界面确认。
 - ✅ **置顶按钮**：右上角信息按钮旁新增 `置顶` / `Pin on top` 按钮，点击切换 QuickLook 预览窗口的 `Topmost` 并写入 QuickLook 自己的 `Topmost` 设置，下次预览和重启后都保持置顶；激活时显示 `已置顶` / `Pinned`。纯 WPF 代码，待在 Windows 界面确认。
 - ✅ **已修复：隐藏 EXIF 面板后窗口宽度仍是显示信息时的宽度。** `Plugin.Prepare` 计算首选窗口大小时总是加上 348 px 的面板宽度，导致按 `I` 隐藏面板后下一次打开预览仍按显示面板的宽度开窗（照片两侧多出空白）。现在只在面板显示时才把面板宽度计入首选宽度。
 
@@ -146,7 +146,7 @@ lumen-raw 对 HDR PQ 拍摄的 CR3（如 EOS R5 Mark II）用 FFmpeg 解码内�
 - ✅ **进程内 LRU 预览缓存**（`PreviewCache.Shared`，跨实例——QuickLook 每次预览都会创建新的插件实例）：最多 10,000 条 / 2 GB 安全上限（实际上不设上限——拍更大照片的机器内存也更大）的 `PreviewResult`（EXIF 元数据 + 内嵌 JPEG 字节或 RGB 像素），键为绝对路径 + 文件长度 + 修改时间 + 界面语言，按最近最少使用淘汰；`PreviewPipeline.BuildCached` 命中时跳过 EXIF 解析、容器解析与解码。
 - ✅ **解码位图缓存**（`RenderCache`，最多 512 条 / 4 GB 安全上限，按每像素 4 字节计重）：保留最近若干张冻结的预览位图，来回翻看最近的缓存照片时也跳过 JPEG / WIC 解码。（缓存的是当前预览解码尺寸，长边 ≤ 3840 px。）
 - ✅ **预取相邻照片**（`PreviewPrefetcher`）：当前照片就绪后，后台任务按资源管理器名称排序（`StrCmpLogicalW` 自然排序）把同文件夹的**前 2 张与后 2 张**（由近到远：后 1、前 1、后 2、前 2）构建并渲染进内存缓存、磁盘缓存与位图缓存；共用当前预览的 `CancellationToken`，用户切换照片后立即停止。文件夹列表缓存 8 个目录。
-- ✅ **持久化磁盘缓存**（`PreviewDiskCache.Shared`）：`%LocalAppData%\pooi.moe\QuickLook\PhotoExifPreviewCache\*.qlpc`，20 GB 安全上限（仅超过上限时按最后写入时间最旧优先淘汰），键与内存缓存相同并哈希为文件名，临时文件原子写入，带版本的二进制格式，损坏条目会被删除并按未命中处理；所有 I/O 异常都被忽略。重启 QuickLook 后也能秒开，对慢速 NAS / 云盘目录尤其有用。
+- ✅ **持久化磁盘缓存**（`PreviewDiskCache.Shared`）：`%LocalAppData%\pooi.moe\QuickLook\PhotoProCache\*.qlpc`，20 GB 安全上限（仅超过上限时按最后写入时间最旧优先淘汰），键与内存缓存相同并哈希为文件名，临时文件原子写入，带版本的二进制格式，损坏条目会被删除并按未命中处理；所有 I/O 异常都被忽略。重启 QuickLook 后也能秒开，对慢速 NAS / 云盘目录尤其有用。
 - 基准测试（macOS，Synology CloudStorage）：CR3 冷启动 563 ms → 内存命中 0 ms / 磁盘命中 2 ms；ARW 23 ms → 0 / 1 ms；JPEG 20 ms → 0 / 0 ms。缓存单元测试覆盖：LRU 顺序、字节预算、语言隔离、键失效、磁盘往返、磁盘淘汰、损坏条目、`BuildCached` 内存 → 磁盘 → 重建流程。
 
 ## P2 — 工程与社区
@@ -159,7 +159,7 @@ lumen-raw 对 HDR PQ 拍摄的 CR3（如 EOS R5 Mark II）用 FFmpeg 解码内�
 - ✅ 每个 Release 增加 `SHA256SUMS.txt` 资产（并在说明里列校验和），与 lumen-raw 一致（自 v1.2.11 起）。
 - ⬜ 精简安装包：审查复制进包的约 80 个 `netstandard` facade DLL，只保留 .NET Framework 4.6.2 真正需要的。
 - ✅ 展开「全部 EXIF 标签」时才构建标签行（v1.6.3，首次展开时懒加载；面板构建不再提前创建全部标签控件）。
-- ✅ 上游列表：README 插件目录链接 PR [QL-Win/QuickLook#2120](https://github.com/QL-Win/QuickLook/pull/2120) 已合并（2026-12-20）；PhotoExifPreview 已加入 wiki [Available Plugins](https://github.com/QL-Win/QuickLook/wiki/Available-Plugins)（2026-12-21，wiki 提交 `7072c4f`）；PR [#2122](https://github.com/QL-Win/QuickLook/pull/2122) 与 Issue [#2123](https://github.com/QL-Win/QuickLook/issues/2123) 因插件列表不在主仓库维护已被维护者关闭。
+- ✅ 上游列表：README 插件目录链接 PR [QL-Win/QuickLook#2120](https://github.com/QL-Win/QuickLook/pull/2120) 已合并（2026-12-20）；Photo Pro 已加入 wiki [Available Plugins](https://github.com/QL-Win/QuickLook/wiki/Available-Plugins)（2026-12-21，wiki 提交 `7072c4f`）；PR [#2122](https://github.com/QL-Win/QuickLook/pull/2122) 与 Issue [#2123](https://github.com/QL-Win/QuickLook/issues/2123) 因插件列表不在主仓库维护已被维护者关闭。
 
 ## 非目标
 

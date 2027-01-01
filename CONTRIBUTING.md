@@ -12,8 +12,8 @@ contribute and the conditions a change needs to meet before it can be merged.
 
 | I want to… | Start here |
 | --- | --- |
-| Report a bug | [Bug report template](https://github.com/Chenghao999/quicklook-photo-exif-preview/issues/new?template=bug_report.yml) |
-| Provide a photo / RAW sample | [Sample submission template](https://github.com/Chenghao999/quicklook-photo-exif-preview/issues/new?template=sample_submission.yml) |
+| Report a bug | [Bug report template](https://github.com/Chenghao999/quicklook-photo-pro/issues/new?template=bug_report.yml) |
+| Provide a photo / RAW sample | [Sample submission template](https://github.com/Chenghao999/quicklook-photo-pro/issues/new?template=sample_submission.yml) |
 | Suggest a feature or improvement | Check [docs/ROADMAP.md](docs/ROADMAP.md) and existing issues, then open a new issue |
 | Submit code, translations or documentation | Read the [conditions for changes](#conditions-for-changes) below, then open a pull request |
 
@@ -71,8 +71,8 @@ Every pull request is expected to satisfy the following conditions.
 - **Non-destructive.** Preview the photo without changing it. Star ratings are written to an `.xmp`
   sidecar next to the photo; preview rotation, zoom and EXIF reading happen in memory. Never modify
   the original photo file.
-- **Cross-platform build.** `PhotoExifPreview.Core` targets `netstandard2.0` and `net8.0`;
-  `QuickLook.Plugin.PhotoExifPreview` targets `net462` WPF **without XAML** (UI is built in C# so it
+- **Cross-platform build.** `PhotoPro.Core` targets `netstandard2.0` and `net8.0`;
+  `QuickLook.Plugin.PhotoPro` targets `net462` WPF **without XAML** (UI is built in C# so it
   cross-compiles on macOS/Linux). Keep it building on macOS, Linux and Windows with the .NET 8 SDK.
 - Do not bump the SDK version in `global.json` casually (it is pinned so Windows CI uses SDK 8 and
   does not split embedded resources into a separate assembly).
@@ -85,11 +85,11 @@ Every pull request is expected to satisfy the following conditions.
 
 ### 3. Tests
 
-- Run `dotnet test tests/PhotoExifPreview.Tests/PhotoExifPreview.Tests.csproj` — all tests must pass.
-- Logic changes need new or updated xUnit tests under `tests/PhotoExifPreview.Tests`. Use synthetic
+- Run `dotnet test tests/PhotoPro.Tests/PhotoPro.Tests.csproj` — all tests must pass.
+- Logic changes need new or updated xUnit tests under `tests/PhotoPro.Tests`. Use synthetic
   fixtures; never add real personal photos to the test suite.
 - Format / decoding changes: document how you verified the change, for example with the CLI
-  (`dotnet run --project src/PhotoExifPreview.Cli -- <file> --out-dir out --all-tags`).
+  (`dotnet run --project src/PhotoPro.Cli -- <file> --out-dir out --all-tags`).
 - UI or Windows native-path changes should be tested on Windows; please say in the pull request what
   you verified and what still needs confirmation.
 - CI (`.github/workflows/build.yml`, ubuntu + windows) must be green: unit tests pass and
@@ -109,7 +109,7 @@ Every pull request is expected to satisfy the following conditions.
 
 - Place-name data is generated **from original sources only** (GeoNames CC BY 4.0, Natural Earth
   public domain) by `tools/geonames/build_geo_data.py`. Do not copy third-party curated geodata.
-- If you regenerate the dataset, commit all parts (`src/PhotoExifPreview.Core/Geo/geo-data.bin.gz.part*`),
+- If you regenerate the dataset, commit all parts (`src/PhotoPro.Core/Geo/geo-data.bin.gz.part*`),
   keep the loader's format version in sync, and update the attribution in
   [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) when sources change.
 - In the Chinese UI, country and admin1 region names are Chinese for all countries. Mainland China,
@@ -172,14 +172,14 @@ Only the .NET 8 SDK is needed (macOS, Linux or Windows):
 
 ```bash
 # Unit tests (synthetic fixtures)
-dotnet test tests/PhotoExifPreview.Tests/PhotoExifPreview.Tests.csproj
+dotnet test tests/PhotoPro.Tests/PhotoPro.Tests.csproj
 
 # End-to-end smoke test with your own raw file (the file is never committed)
-PHOTOEXIF_TEST_ARW="/path/to/your.ARW" \
-  dotnet test tests/PhotoExifPreview.Tests/PhotoExifPreview.Tests.csproj
+PHOTOPRO_TEST_ARW="/path/to/your.ARW" \
+  dotnet test tests/PhotoPro.Tests/PhotoPro.Tests.csproj
 
 # Console verifier: prints EXIF, writes a preview image and report
-dotnet run --project src/PhotoExifPreview.Cli -- /path/to/photo.ARW --out-dir out --all-tags
+dotnet run --project src/PhotoPro.Cli -- /path/to/photo.ARW --out-dir out --all-tags
 #    add --lang en or --lang zh-tw to change the report language
 
 # Package .qlplugin (output in artifacts/)

@@ -28,7 +28,7 @@ TEMPLATE = """# 月度依赖更新 {month}
 ## 更新清单
 
 - [ ] 审阅并合并 Dependabot 的 NuGet / GitHub Actions PR（或手动升级过期包）
-- [ ] 若 LibRaw 上游有新的月度快照：更新 `.github/workflows/raw23.yml` 的 `LIBRAW_COMMIT`（及 `BUILD-INFO.txt` / 文档中的版本与 commit），运行 `build-raw23` workflow，把 `raw23_bridge.dll`、`COPYRIGHT`、`LICENSE.LGPL`、`LICENSE.CDDL`、`BUILD-INFO.txt` 更新到 `src/QuickLook.Plugin.PhotoExifPreview/native/raw23/` 并提交
+- [ ] 若 LibRaw 上游有新的月度快照：更新 `.github/workflows/raw23.yml` 的 `LIBRAW_COMMIT`（及 `BUILD-INFO.txt` / 文档中的版本与 commit），运行 `build-raw23` workflow，把 `raw23_bridge.dll`、`COPYRIGHT`、`LICENSE.LGPL`、`LICENSE.CDDL`、`BUILD-INFO.txt` 更新到 `src/QuickLook.Plugin.PhotoPro/native/raw23/` 并提交
 - [ ] 检查原生运行库：`Sdcb.LibRaw.runtime.win64`（LibRaw 0.21.1）、`FileOnQ.Imaging.Heif`（libheif / libde265 / dav1d）是否有新版
 - [ ] 检查 .NET SDK（`global.json`）与 QuickLook.Common 版本
 - [ ] 运行 `dotnet test`（当前 301 项）与 `./packaging/pack.sh`，确认通过

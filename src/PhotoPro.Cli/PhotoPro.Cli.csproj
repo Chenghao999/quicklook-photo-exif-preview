@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>PhotoPro.Cli</RootNamespace>
+    <AssemblyName>photopro</AssemblyName>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PhotoPro.Core\PhotoPro.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="..\QuickLook.Plugin.PhotoPro\Translations.config" Link="Translations.config" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

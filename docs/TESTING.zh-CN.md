@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | 核心逻辑 | `dotnet test`（xUnit，net8.0，可在 macOS/Linux/Windows 运行）共 317 项：格式路由与魔数识别、JPEG 头/方向探测、合成 ARW/CR2/NEF/RAF TIFF 与 CRX（CR3）结构、内嵌 JPEG 提取（含 Strip 偏移、大端、越界、IFD 环、CR3 PRVW 的 JPEG/HEVC/截断/多盒）、EXIF 解析（中英文标签/枚举、IFD0 中存储的镜头/序列号/枚举回退、镜头规格格式化、SubIFD RAW 位深）、方向合并规则、16-bit 线性 DNG（Strip、Predictor、缩放、ColorMatrix1、并行行解码）、CR3 HEVC 盒解析（PRVW/THMB、hvcC 数组、IMGD NAL 长度、colr nclx）、HEVC Y'CbCr → sRGB 与 PQ → SDR 转换（对照 lumen-raw 参考值）、界面语言检测（CurrentUICulture → InstalledUICulture → GetUserDefaultUILanguage，简体 / 繁体 / English）与简繁转换、预览缓存（内存 LRU、磁盘缓存往返/淘汰/损坏、BuildCached）、XMP 星级评分（附件、内嵌、优先级）、离线逆地理编码（合成数据集：25 km 规则、人口最多城市选择、同省/州最近本地地点作为区/街道、150 km 偏远地区回退、国家回退、海岸邻格、非法坐标、损坏数据；真实 GeoNames 查询：杭州 / 东京 / 旧金山 / 悉尼 / 纽约 / 黄石 / 海洋；中国大陆与港澳台中文地名及大陆官方命名；其他国家仅国家/省州汉化（如 日本 / 东京都、新西兰 / 奥克兰大区）且城市/区街道保留英文；直方图采样（RGB / 亮度分箱、BGR 支持、子采样预算）；GPS TIFF 样例经 ExifReader 在 zh / zh-TW / en 下的输出）、ICC 色彩管理（ICC v2/v4 矩阵/TRC 解析、sRGB 等效判定、Display P3 → sRGB 数值、内置 Adobe RGB (1998) 生成与转换、JPEG APP2 分段提取、HEIF colr prof/rICC 提取、管线中内嵌 ICC / EXIF Adobe RGB 回退 / 内嵌 ICC 优先）、LibRaw 202611 快照色彩转换（16-bit 线性相机 RGB → sRGB、行归一化不影响结果、中性灰保持中性、无效矩阵/奇异矩阵返回 null、扩展名候选 ARW/NEF/NRW）、多语言（`Translations.config` 与 QuickLook 相同的 29 个语言块、`LocKeys` 中每个键在所有 29 个语言块都存在且非空、zh-CN / zh-TW / en 源翻译、未知语言回退 en、父语言解析、注入本地化器、26 个非源语言块均已实际翻译（每块超过 200 个键与英文不同））、IPTC 字段（中英文）、GPS 拍摄方向/目标经纬度/目标方位/轨迹/速度、Sony Lens ID 映射表、HDR HEIC（Apple gain map 元数据解析、PQ/HLG → SDR 色调映射、非法输入、非 HDR 不变）、预览缓存 / 预取、任务取消、RAW 回退到 WIC、libheif 不可用回退 | ✅ 317 / 317 通过 |
 | CI | GitHub Actions `.github/workflows/build.yml`（ubuntu-latest）：每次推送自动跑 `dotnet test` + `packaging/pack.sh` + 上传 `.qlplugin` 构建产物 | ✅ 通过（约 40 秒） |
-| 真实样片 CLI（macOS 交叉构建的 net462 插件） | `PhotoExifPreview.Cli` 实测：Sony Alpha 7 V `A7V06409.ARW`（41 MB、14-bit、Lossless Compressed RAW 2 → JpgFromRaw 7008 × 4672 + 完整 EXIF）、多张 Alpha 7 V ARW、Canon `CR2`（5184 × 3456、应用方向 6）、iPhone DNG（4032 × 3024、应用方向 6）、机内 Alpha 7 V JPEG、HEIC（EXIF） | ✅ |
+| 真实样片 CLI（macOS 交叉构建的 net462 插件） | `PhotoPro.Cli` 实测：Sony Alpha 7 V `A7V06409.ARW`（41 MB、14-bit、Lossless Compressed RAW 2 → JpgFromRaw 7008 × 4672 + 完整 EXIF）、多张 Alpha 7 V ARW、Canon `CR2`（5184 × 3456、应用方向 6）、iPhone DNG（4032 × 3024、应用方向 6）、机内 Alpha 7 V JPEG、HEIC（EXIF） | ✅ |
 | 插件构建 | macOS 上 `dotnet build` 编译 net462 WPF 插件（`EnableWindowsTargeting`）；`pack.sh` 检查包结构（必要 DLL 齐全、不包含 `QuickLook.Common.dll`） | ✅ |
 | 发布资产 | 从 GitHub 下载已发布的 `.qlplugin` 并与本地构建对比 SHA-256 | ✅ |
 
@@ -23,7 +23,7 @@
 | **T0 — 自动化** | 每次提交 / PR | CI | `dotnet test`、`pack.sh` |
 | **T1 — Windows 冒烟测试** | 每个版本发布前 | 维护者 | 手工清单（§3） |
 | **T2 — Windows 格式矩阵** | 每个功能版本 / 有新样片时 | 维护者 + 贡献者 | 手工矩阵（§4） |
-| **T3 — 原生路径验证** | 涉及原生 DLL 的版本 | 维护者 | 手工 + CLI（`PHOTOEXIF_LIBRAW_DIR` / `PHOTOEXIF_LIBHEIF_DIR`）（§5） |
+| **T3 — 原生路径验证** | 涉及原生 DLL 的版本 | 维护者 | 手工 + CLI（`PHOTOPRO_LIBRAW_DIR` / `PHOTOPRO_LIBHEIF_DIR`）（§5） |
 | **T4 — 多语言检查** | 涉及界面文案的版本 | 维护者 | 手工（§6） |
 | **T5 — 健壮性 / 回归** | 每个版本 | 维护者 | 手工（§7） |
 
@@ -34,7 +34,7 @@
 
 环境：Windows 10/11 x64，已安装 QuickLook 4.6.0。准备一张 Sony Alpha 7 V 的无损压缩 ARW（可选：一张竖拍 ARW、一张有损压缩 RAW，再加一张 JPEG）。
 
-1. **安装**：双击 `QuickLook.Plugin.PhotoExifPreview-1.15.0.qlplugin` → QuickLook 安装面板 → 安装 → 托盘图标右键 Quit → 重新启动 QuickLook。预期：没有「插件加载失败」弹窗。
+1. **安装**：双击 `QuickLook.Plugin.PhotoPro-1.15.0.qlplugin` → QuickLook 安装面板 → 安装 → 托盘图标右键 Quit → 重新启动 QuickLook。预期：没有「插件加载失败」弹窗。
 2. **Alpha 7 V ARW**：资源管理器选中后按空格。预期：
    - 满幅 3:2、方向正确、无黑边、无裁切错位；
    - 左下角徽标：`相机内嵌 JPEG · JpgFromRaw · 7008 × 4672 · 全尺寸 · 14-bit · Sony Lossless Compressed RAW 2`（英文界面：`Camera embedded JPEG · JpgFromRaw · 7008 × 4672 · full size · 14-bit · Sony Lossless Compressed RAW 2`）；
@@ -99,7 +99,7 @@
 | libheif 解码 | 没装商店 HEIF 扩展的机器上打开 HEIC/AVIF | 徽标 `libheif 解码` |
 | libde265 HEVC（CR3 HDR-PQ） | 以 HDR PQ 拍摄的 CR3（如 EOS R5 Mark II HDR 模式） | 徽标 `CR3 HEVC 预览 · … · HDR PQ → SDR · libde265 解码`；颜色接近相机 SDR 渲染（无偏粉/偏绿）；工作线程解码无报错（日志无 libde265 警告） |
 | 缺少 VC++ 运行库 | （没有 VC++ 2015–2022 x64 的虚拟机） | Alpha 7 V ARW 仍可预览（内嵌 JPEG）；LibRaw/libheif 给出明确错误 |
-| Windows 上跑 CLI | `PHOTOEXIF_LIBRAW_DIR=<插件目录>\libraw PHOTOEXIF_LIBHEIF_DIR=<插件目录>\libheif dotnet run --project src/PhotoExifPreview.Cli -c Release -- sample.cr3 --lang en` | 报告 `Source: LibRaw thumbnail/sensor decode`、`libheif decode`，HDR-PQ CR3 则为 `CR3 HEVC preview` |
+| Windows 上跑 CLI | `PHOTOPRO_LIBRAW_DIR=<插件目录>\libraw PHOTOPRO_LIBHEIF_DIR=<插件目录>\libheif dotnet run --project src/PhotoPro.Cli -c Release -- sample.cr3 --lang en` | 报告 `Source: LibRaw thumbnail/sensor decode`、`libheif decode`，HDR-PQ CR3 则为 `CR3 HEVC preview` |
 
 ## 6. T4 — 多语言检查
 
@@ -139,7 +139,7 @@
 ## 10. 发布回归清单
 
 1. `dotnet test` 全部通过。
-2. `PHOTOEXIF_TEST_ARW=<真实 Alpha 7 V ARW> dotnet test --filter RealSonyA7M5Arw_WhenProvidedViaEnvironment` 通过。
+2. `PHOTOPRO_TEST_ARW=<真实 Alpha 7 V ARW> dotnet test --filter RealSonyA7M5Arw_WhenProvidedViaEnvironment` 通过。
 3. CLI 抽查：Alpha 7 V ARW、CR2、DNG、JPEG、HEIC、线性 DNG，`--lang zh` 与 `--lang en`。
 4. 版本号在 `packaging/QuickLook.Plugin.Metadata.config` 与两个 `.csproj` 中同步；README 资产名同步。
 5. `./packaging/pack.sh`；在 Windows 上安装 `.qlplugin` 并重跑 T1。

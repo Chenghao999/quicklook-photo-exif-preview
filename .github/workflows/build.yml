@@ -28,7 +28,7 @@ jobs:
 
       - name: Run unit tests
         run: |
-          dotnet test tests/PhotoExifPreview.Tests/PhotoExifPreview.Tests.csproj -c Release --verbosity minimal
+          dotnet test tests/PhotoPro.Tests/PhotoPro.Tests.csproj -c Release --verbosity minimal
           dotnet test tests/MediaPreview.Tests/MediaPreview.Tests.csproj -c Release --verbosity minimal
 
       - name: Pack .qlplugin
@@ -73,6 +73,6 @@ jobs:
               "artifacts/${asset}-${version}.zip" \
               "$sums/SHA256SUMS.txt"
           }
-          attach packaging/QuickLook.Plugin.Metadata.config QuickLook.Plugin.PhotoExifPreview "v"
+          attach packaging/QuickLook.Plugin.Metadata.config QuickLook.Plugin.PhotoPro "v"
           attach packaging/videopro/QuickLook.Plugin.Metadata.config QuickLook.Plugin.VideoPro "videopro-v"
           attach packaging/audiopro/QuickLook.Plugin.Metadata.config QuickLook.Plugin.AudioPro "audiopro-v"

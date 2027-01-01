@@ -14,7 +14,7 @@
 | [Photo Sphere Viewer](https://photo-sphere-viewer.js.org/) 5.15.1 / [three.js](https://threejs.org/) 0.185.1 | 360° 全景与全景视频渲染（`viewer/vendor/`） | MIT | 随包分发未修改的前端库，许可文件在 `viewer/vendor/psv/LICENSE`、`viewer/vendor/three/LICENSE` |
 | [ExifTool](https://exiftool.org/) Sony/Minolta LensType 表（`Image::ExifTool::Minolta::minoltaLensTypes` / `Sony::sonyLensTypes`） | `SonyLensIds.cs` 将 Sony 数字 Lens ID 映射为镜头名（241 条） | Perl Artistic License 或 GPL（与 GPL-3.0 兼容） | 仅使用公开的镜头型号 ID 对照数据；ExifTool © Phil Harvey。不随包分发 ExifTool 程序 |
 | .NET Standard 支持库（`netstandard.dll`、`System.Memory`、`System.Text.Encoding.CodePages` 等） | .NET Framework 4.6.2 运行 netstandard2.0 库所需 | MIT | 随包分发托管库 |
-| [GeoNames](https://www.geonames.org/) 地名数据（`cities500`、`admin1CodesASCII.txt`、`countryInfo.txt`） | 离线逆地理编码（GPS 坐标 → 英文城市 / 省州 / 国家） | CC BY 4.0 | 由 `tools/geonames/build_geo_data.py` 预处理为紧凑二进制，内嵌在 `PhotoExifPreview.Core.dll` 中；数据 © GeoNames |
+| [GeoNames](https://www.geonames.org/) 地名数据（`cities500`、`admin1CodesASCII.txt`、`countryInfo.txt`） | 离线逆地理编码（GPS 坐标 → 英文城市 / 省州 / 国家） | CC BY 4.0 | 由 `tools/geonames/build_geo_data.py` 预处理为紧凑二进制，内嵌在 `PhotoPro.Core.dll` 中；数据 © GeoNames |
 | [Natural Earth](https://www.naturalearthdata.com/) 1:50m Admin 0 countries | 无城市时按国界栅格回退国家名 | Public domain | 预处理为 0.25° 国家栅格并内嵌 |
 
 ## 说明

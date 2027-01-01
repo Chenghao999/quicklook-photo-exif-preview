@@ -6,7 +6,7 @@
 
 [![License](https://img.shields.io/badge/license-GPLv3-blue.svg)](../../LICENSE)
 [![Host](https://img.shields.io/badge/host-QuickLook%204.6.0-blue)](https://github.com/QL-Win/QuickLook)
-[![Status](https://img.shields.io/badge/status-0.1.0--beta.1-orange)](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases)
+[![Status](https://img.shields.io/badge/status-0.1.0--beta.1-orange)](https://github.com/Chenghao999/quicklook-photo-pro/releases)
 
 > **Status: first beta (skeleton).** The project, packaging, localisation and format routing are in place; audio playback and the metadata panel are not implemented yet. Previewing a claimed format currently shows a placeholder panel. Install it to test routing, theming and localisation only.
 
@@ -59,7 +59,7 @@ Later:
 
 ## Installation
 
-1. Open [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases) and download `QuickLook.Plugin.AudioPro-0.1.0-beta.1.qlplugin`.
+1. Open [Releases](https://github.com/Chenghao999/quicklook-photo-pro/releases) and download `QuickLook.Plugin.AudioPro-0.1.0-beta.1.qlplugin`.
 2. Install it through QuickLook's plugin installer, then quit and restart QuickLook.
 
 **Manual install**: extract `QuickLook.Plugin.AudioPro-0.1.0-beta.1.zip` into QuickLook's plugin folder (`%AppData%\pooi.moe\QuickLook\QuickLook.Plugin\QuickLook.Plugin.AudioPro\`, portable: `UserData\QuickLook.Plugin\QuickLook.Plugin.AudioPro\`), then restart QuickLook.

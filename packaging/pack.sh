@@ -4,7 +4,7 @@
 # QuickLook's PluginInstaller).
 #
 # Usage: packaging/pack.sh [--plugin photo|video|audio|all]   (default: photo)
-#   photo  QuickLook.Plugin.PhotoExifPreview  (display name: Photo Pro; v3.x)
+#   photo  QuickLook.Plugin.PhotoPro  (display name: Photo Pro; v3.x)
 #   video  QuickLook.Plugin.VideoPro          (display name: Video Pro; skeleton)
 #   audio  QuickLook.Plugin.AudioPro          (display name: Audio Pro; skeleton)
 set -euo pipefail
@@ -122,11 +122,11 @@ pack_photo() {
     local config="$ROOT/packaging/QuickLook.Plugin.Metadata.config"
     local version proj out stage
     version="$(read_version "$config")"
-    proj="$ROOT/src/QuickLook.Plugin.PhotoExifPreview/QuickLook.Plugin.PhotoExifPreview.csproj"
-    out="$ROOT/src/QuickLook.Plugin.PhotoExifPreview/bin/Release"
+    proj="$ROOT/src/QuickLook.Plugin.PhotoPro/QuickLook.Plugin.PhotoPro.csproj"
+    out="$ROOT/src/QuickLook.Plugin.PhotoPro/bin/Release"
     stage="$ART/stage/photo"
 
-    echo "==> Building QuickLook.Plugin.PhotoExifPreview $version (Release, net462)"
+    echo "==> Building QuickLook.Plugin.PhotoPro $version (Release, net462)"
     # Remove stale outputs first: PreserveNewest leaves older-dated native files (and removed
     # dependencies) behind, which would otherwise end up in the package.
     rm -rf "$out"
@@ -139,8 +139,8 @@ pack_photo() {
 
     require_files "$stage" \
         QuickLook.Plugin.Metadata.config \
-        QuickLook.Plugin.PhotoExifPreview.dll \
-        PhotoExifPreview.Core.dll \
+        QuickLook.Plugin.PhotoPro.dll \
+        PhotoPro.Core.dll \
         MetadataExtractor.dll \
         XmpCore.dll \
         System.Memory.dll \
@@ -164,7 +164,7 @@ pack_photo() {
         exit 1
     fi
     forbid_host_assemblies "$stage"
-    make_package "$stage" "$ART/QuickLook.Plugin.PhotoExifPreview-$version.qlplugin"
+    make_package "$stage" "$ART/QuickLook.Plugin.PhotoPro-$version.qlplugin"
 }
 
 # pack_media <video|audio> <AppName>: shared layout of the media plugin packages.

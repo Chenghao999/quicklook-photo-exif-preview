@@ -10,7 +10,7 @@ Status: v1.15.0 (2026-12-23). Complements [Support matrix](SUPPORT.md) and [Road
 | --- | --- | --- |
 | Core logic | `dotnet test` (xUnit, net8.0, runs on macOS/Linux/Windows) — 317 tests: format routing & magic numbers, JPEG header/orientation probe, synthetic ARW/CR2/NEF/RAF TIFF and CRX (CR3) structures, embedded-JPEG extraction (incl. strip offsets, big endian, out-of-range, IFD loop, CR3 PRVW JPEG/HEVC/truncated/multiple boxes), EXIF parsing (Chinese + English labels/enums, IFD0-stored lens/serial/enums fallback, LensSpecification formatting, SubIFD raw bit depth), orientation resolution rules, 16-bit linear DNG (strips, predictor, downscaling, ColorMatrix1, parallel row decode), CR3 HEVC box parsing (PRVW/THMB, hvcC arrays, IMGD NAL lengths, colr nclx), HEVC Y'CbCr → sRGB and PQ → SDR conversion against lumen-raw reference values, UI language detection (CurrentUICulture → InstalledUICulture → GetUserDefaultUILanguage, Simplified / Traditional / English) and Simplified → Traditional conversion, preview caching (memory LRU, disk cache round-trip/eviction/corruption, BuildCached), XMP star rating (sidecar, embedded, precedence), offline reverse geocoding (synthetic datasets: 25 km rule, most-populous city selection, nearest local suburb in the same region, 150 km remote fallback, fallback country, coastal neighbours, invalid coordinates, corrupt data; real GeoNames lookups for Hangzhou / Tokyo / San Francisco / Sydney / New York / Yellowstone / ocean; Chinese localisation for mainland China and Hong Kong / Macao / Taiwan with mainland official naming; country / admin1-only localisation for other countries (e.g. 日本 / 东京都, 新西兰 / 奥克兰大区) with English city / suburb kept; histogram sampling (RGB / luminance bins, BGR support, sub-sampling budget); GPS TIFF fixture through ExifReader in zh / zh-TW / en), ICC colour management (ICC v2/v4 matrix/TRC parsing, sRGB-equivalence detection, Display P3 → sRGB values, generated built-in Adobe RGB (1998) round-trip and conversion, JPEG APP2 split-segment extraction, HEIF colr prof/rICC extraction, pipeline embedded ICC / EXIF Adobe RGB fallback / embedded ICC precedence), LibRaw 202611 colour conversion (16-bit linear camera RGB → sRGB, row normalisation invariance, neutral grey stays neutral, invalid/singular matrices return null, ARW/NEF/NRW candidate extensions), localisation (`Translations.config` with the same 29 language blocks as QuickLook, every `LocKeys` key present and non-empty in all 29 blocks, zh-CN / zh-TW / en source translations, unknown-locale fallback to en, parent-locale resolution, injected localizer, all 26 non-source language blocks actually translated (more than 200 keys differ from English)), IPTC fields (zh/en), GPS image direction / destination latitude, longitude, bearing / track / speed, Sony Lens ID table, HDR HEIC (Apple gain map metadata parsing, PQ/HLG → SDR tone mapping, invalid inputs, non-HDR untouched), caching / prefetching, cancellation, RAW fallback to WIC, libheif-unavailable fallback | ✅ 317 / 317 pass |
 | CI | GitHub Actions `.github/workflows/build.yml` (ubuntu-latest): `dotnet test` + `packaging/pack.sh` + upload `.qlplugin` artifact on every push | ✅ passing (≈40 s) |
-| Real-sample CLI (macOS, cross-built net462 plugin) | `PhotoExifPreview.Cli` on real files: Sony Alpha 7 V `A7V06409.ARW` (41 MB, 14-bit, Lossless Compressed RAW 2 → JpgFromRaw 7008 × 4672 + full EXIF), additional Alpha 7 V ARWs, Canon `CR2` (5184 × 3456, applied orientation 6), iPhone DNG (4032 × 3024, applied orientation 6), in-camera Alpha 7 V JPEG, HEIC (EXIF) | ✅ |
+| Real-sample CLI (macOS, cross-built net462 plugin) | `PhotoPro.Cli` on real files: Sony Alpha 7 V `A7V06409.ARW` (41 MB, 14-bit, Lossless Compressed RAW 2 → JpgFromRaw 7008 × 4672 + full EXIF), additional Alpha 7 V ARWs, Canon `CR2` (5184 × 3456, applied orientation 6), iPhone DNG (4032 × 3024, applied orientation 6), in-camera Alpha 7 V JPEG, HEIC (EXIF) | ✅ |
 | Plugin build | `dotnet build` net462 WPF plugin on macOS (`EnableWindowsTargeting`), package structure checked by `pack.sh` (required DLLs present, `QuickLook.Common.dll` not shipped) | ✅ |
 | Release assets | Downloaded the published `.qlplugin` from GitHub and compared SHA-256 with the local build | ✅ |
 
@@ -25,7 +25,7 @@ is the plan for that verification.
 | **T0 — Automated** | Every commit / PR | CI | `dotnet test`, `pack.sh` |
 | **T1 — Windows smoke test** | Before each release | Maintainer | Manual checklist (§3) |
 | **T2 — Windows format matrix** | Each feature release / when samples arrive | Maintainer + contributors | Manual matrix (§4) |
-| **T3 — Native-path verification** | Each release touching native DLLs | Maintainer | Manual + CLI with `PHOTOEXIF_LIBRAW_DIR` / `PHOTOEXIF_LIBHEIF_DIR` (§5) |
+| **T3 — Native-path verification** | Each release touching native DLLs | Maintainer | Manual + CLI with `PHOTOPRO_LIBRAW_DIR` / `PHOTOPRO_LIBHEIF_DIR` (§5) |
 | **T4 — Localisation** | Each release touching UI strings | Maintainer | Manual (§6) |
 | **T5 — Robustness / regression** | Each release | Maintainer | Manual (§7) |
 
@@ -37,7 +37,7 @@ is the plan for that verification.
 Environment: Windows 10/11 x64, QuickLook 4.6.0 installed. Prepare one Sony Alpha 7 V ARW (lossless compressed),
 optionally a portrait ARW and a lossy *Compressed RAW* ARW, plus one JPEG.
 
-1. **Install**: double-click `QuickLook.Plugin.PhotoExifPreview-1.15.0.qlplugin` → QuickLook installer panel →
+1. **Install**: double-click `QuickLook.Plugin.PhotoPro-1.15.0.qlplugin` → QuickLook installer panel →
    Install → tray icon right-click → Quit → start QuickLook again. Expected: no "plugin failed to load" dialog.
 2. **Alpha 7 V ARW**: select it in Explorer and press Space. Expected:
    - full 3:2 frame, upright, no black borders or crop offset;
@@ -105,7 +105,7 @@ screenshot if something is off. Samples marked ⬜ are still needed from contrib
 | libheif decode | HEIC/AVIF on a machine without Store HEIF extensions | Badge `libheif decode` |
 | libde265 HEVC (CR3 HDR-PQ) | CR3 shot with HDR PQ (e.g. EOS R5 Mark II HDR mode) | Badge `CR3 HEVC preview · … · HDR PQ → SDR · libde265 decode`; colours look like the camera's SDR rendering (no pink/green cast); worker threads decode without error (log has no libde265 warnings) |
 | Missing VC++ runtime | (VM without VC++ 2015–2022 x64) | Alpha 7 V ARW still previews (embedded JPEG); LibRaw/libheif show a clear error message |
-| CLI on Windows | `PHOTOEXIF_LIBRAW_DIR=<plugin>\libraw PHOTOEXIF_LIBHEIF_DIR=<plugin>\libheif dotnet run --project src/PhotoExifPreview.Cli -c Release -- sample.cr3 --lang en` | Reports `Source: LibRaw thumbnail/sensor decode`, `libheif decode`, or `CR3 HEVC preview` for HDR-PQ CR3 |
+| CLI on Windows | `PHOTOPRO_LIBRAW_DIR=<plugin>\libraw PHOTOPRO_LIBHEIF_DIR=<plugin>\libheif dotnet run --project src/PhotoPro.Cli -c Release -- sample.cr3 --lang en` | Reports `Source: LibRaw thumbnail/sensor decode`, `libheif decode`, or `CR3 HEVC preview` for HDR-PQ CR3 |
 
 ## 6. T4 — Localisation checks
 
@@ -155,7 +155,7 @@ A repository issue template for "sample / bug report" is on the roadmap.
 ## 10. Release regression checklist
 
 1. `dotnet test` — all green.
-2. `PHOTOEXIF_TEST_ARW=<real Alpha 7 V ARW> dotnet test --filter RealSonyA7M5Arw_WhenProvidedViaEnvironment` — green.
+2. `PHOTOPRO_TEST_ARW=<real Alpha 7 V ARW> dotnet test --filter RealSonyA7M5Arw_WhenProvidedViaEnvironment` — green.
 3. CLI spot check: Alpha 7 V ARW, CR2, DNG, JPEG, HEIC, a linear DNG, `--lang zh` and `--lang en`.
 4. Version synchronised in `packaging/QuickLook.Plugin.Metadata.config` and both `.csproj` files; README asset
    names updated.

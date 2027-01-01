@@ -89,8 +89,8 @@ Items marked ⬜ are not started; ✅ done.
   to 5%–800%; when zoomed in, drag with the left mouse button or scroll the wheel (Shift + wheel horizontally) to pan.
   A badge at the bottom-right shows the zoom percentage; every new photo starts fit-to-window.
 - ✅ Pressing `I` (or the top-right button) to hide the EXIF panel is now remembered: the state is stored through
-  QuickLook's `SettingHelper` (domain `QuickLook.Plugin.PhotoExifPreview`, file
-  `%AppData%\pooi.moe\QuickLook\QuickLook.Plugin.PhotoExifPreview.config`), so the next preview and a restarted
+  QuickLook's `SettingHelper` (domain `QuickLook.Plugin.PhotoPro`, file
+  `%AppData%\pooi.moe\QuickLook\QuickLook.Plugin.PhotoPro.config`), so the next preview and a restarted
   QuickLook keep the panel hidden/visible. Needs confirmation in the Windows UI (WPF-only code, not unit-tested).
 - ✅ **Pin on top button**: a `置顶` / `Pin on top` button next to the top-right info toggle flips the QuickLook viewer
   window's `Topmost` and saves it to QuickLook's own `Topmost` setting, so the window stays always-on-top for the
@@ -282,7 +282,7 @@ monopolise the CPU.
   it shares the preview's `CancellationToken` and stops as soon as the user moves on. Folder listings are cached for
   8 directories.
 - ✅ **Persistent disk cache** (`PreviewDiskCache.Shared`): `%LocalAppData%\pooi.moe\QuickLook\
-  PhotoExifPreviewCache\*.qlpc`, 20 GB safety cap (oldest-first eviction via last-write time only when exceeded), entries keyed like the
+  PhotoProCache\*.qlpc`, 20 GB safety cap (oldest-first eviction via last-write time only when exceeded), entries keyed like the
   memory cache and hashed to file names, atomic temp-file write, versioned binary format, corrupt entries deleted
   and treated as misses; every I/O error is swallowed. Makes photos instant after a QuickLook restart, especially on
   slow NAS / cloud folders.
@@ -302,7 +302,7 @@ monopolise the CPU.
   .NET Framework 4.6.2 actually needs.
 - ✅ Build the "All EXIF tags" rows only when the section is first expanded (v1.6.3; rows are no longer created up front at panel build time).
 - ✅ Upstream listing: README plugin-catalog link PR [QL-Win/QuickLook#2120](https://github.com/QL-Win/QuickLook/pull/2120)
-  merged (2026-12-20); PhotoExifPreview added to the wiki
+  merged (2026-12-20); Photo Pro added to the wiki
   [Available Plugins](https://github.com/QL-Win/QuickLook/wiki/Available-Plugins) (2026-12-21, wiki commit `7072c4f`);
   PR [#2122](https://github.com/QL-Win/QuickLook/pull/2122) and Issue [#2123](https://github.com/QL-Win/QuickLook/issues/2123)
   were closed by the maintainers because the plugin list is not maintained in the main repo.

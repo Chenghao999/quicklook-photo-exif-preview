@@ -10,8 +10,8 @@
 
 | 我想…… | 从这里开始 |
 | --- | --- |
-| 反馈问题 | [问题反馈模板](https://github.com/Chenghao999/quicklook-photo-exif-preview/issues/new?template=bug_report.yml) |
-| 提供照片 / RAW 样片 | [样片提供模板](https://github.com/Chenghao999/quicklook-photo-exif-preview/issues/new?template=sample_submission.yml) |
+| 反馈问题 | [问题反馈模板](https://github.com/Chenghao999/quicklook-photo-pro/issues/new?template=bug_report.yml) |
+| 提供照片 / RAW 样片 | [样片提供模板](https://github.com/Chenghao999/quicklook-photo-pro/issues/new?template=sample_submission.yml) |
 | 提出功能或改进建议 | 先看[后续修改计划](docs/ROADMAP.zh-CN.md)和已有 issue，再开新 issue |
 | 提交代码、翻译或文档 | 先阅读下方[修改条件](#修改条件)，再提交 Pull Request |
 
@@ -56,7 +56,7 @@
 - **一个 Pull Request 只做一件事。** 保持改动聚焦，不要把无关的重构和功能、修复混在一起。
 - **完全离线。** 插件不得加入任何网络请求、遥测或在线查询。
 - **不破坏原文件。** 预览不修改照片；星级评分写入照片旁的 `.xmp` 附件，预览旋转、缩放和 EXIF 读取都在内存中完成，绝不修改原始照片文件。
-- **跨平台构建。** `PhotoExifPreview.Core` 目标框架为 `netstandard2.0` 与 `net8.0`；`QuickLook.Plugin.PhotoExifPreview` 为 `net462` WPF 插件、**不使用 XAML**（界面用 C# 编写，才能在 macOS / Linux 上交叉编译）。改动须保持能用 .NET 8 SDK 在 macOS、Linux、Windows 上构建。
+- **跨平台构建。** `PhotoPro.Core` 目标框架为 `netstandard2.0` 与 `net8.0`；`QuickLook.Plugin.PhotoPro` 为 `net462` WPF 插件、**不使用 XAML**（界面用 C# 编写，才能在 macOS / Linux 上交叉编译）。改动须保持能用 .NET 8 SDK 在 macOS、Linux、Windows 上构建。
 - 不要随意修改 `global.json` 固定的 SDK 版本（固定为 SDK 8 是为了避免 Windows CI 把嵌入资源拆到单独的 assembly）。
 - 没有事先在 issue 里讨论过的，不要新增 NuGet 依赖。
 - 不要阻塞 UI 线程：解码、EXIF 解析和地名查询保持现有的后台执行方式，耗时操作继续遵守现有的取消与缓存路径。
@@ -64,9 +64,9 @@
 
 ### 3. 测试
 
-- 运行 `dotnet test tests/PhotoExifPreview.Tests/PhotoExifPreview.Tests.csproj`，全部测试必须通过。
-- 逻辑改动需要在 `tests/PhotoExifPreview.Tests` 中新增或更新 xUnit 测试；测试使用合成的样例文件，不要把真实个人照片加入测试集。
-- 格式 / 解码改动：请说明验证方式，例如用命令行工具验证（`dotnet run --project src/PhotoExifPreview.Cli -- <文件> --out-dir out --all-tags`）。
+- 运行 `dotnet test tests/PhotoPro.Tests/PhotoPro.Tests.csproj`，全部测试必须通过。
+- 逻辑改动需要在 `tests/PhotoPro.Tests` 中新增或更新 xUnit 测试；测试使用合成的样例文件，不要把真实个人照片加入测试集。
+- 格式 / 解码改动：请说明验证方式，例如用命令行工具验证（`dotnet run --project src/PhotoPro.Cli -- <文件> --out-dir out --all-tags`）。
 - 界面或 Windows 原生库路径的改动请在 Windows 上测试，并在 Pull Request 中说明已确认的内容和仍需确认的部分。
 - CI（`.github/workflows/build.yml`，ubuntu + windows）必须通过：单元测试通过且 `./packaging/pack.sh` 打包成功。
 
@@ -79,7 +79,7 @@
 ### 5. 地名数据与汉化规则
 
 - 地名数据**只从原始数据源生成**（GeoNames，CC BY 4.0；Natural Earth，公有领域），由 `tools/geonames/build_geo_data.py` 生成；不要复制第三方整理好的 geodata。
-- 如果你重新生成了数据集，需要把全部数据分片（`src/PhotoExifPreview.Core/Geo/geo-data.bin.gz.part*`）一并提交，保持加载器的格式版本同步；数据源变化时更新 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) 中的署名。
+- 如果你重新生成了数据集，需要把全部数据分片（`src/PhotoPro.Core/Geo/geo-data.bin.gz.part*`）一并提交，保持加载器的格式版本同步；数据源变化时更新 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) 中的署名。
 - 中文界面下所有国家的国家与省/州名都显示中文；中国大陆、香港、澳门与台湾按大陆官方命名显示中文地名：`台湾省`（繁体 `台灣省`）、`香港特别行政区`（繁体 `香港特別行政區`）、`澳门特别行政区`（繁体 `澳門特別行政區`），国家字段均为 `中国`。其他国家的城市与区 / 街道保留英文原名。不接受政治性错误的标注。
 - 修改缓存格式或数据集格式时，要提升格式版本号，避免继续使用旧缓存。
 
@@ -131,14 +131,14 @@
 
 ```bash
 # 单元测试（合成样例）
-dotnet test tests/PhotoExifPreview.Tests/PhotoExifPreview.Tests.csproj
+dotnet test tests/PhotoPro.Tests/PhotoPro.Tests.csproj
 
 # 用你自己的 RAW 文件做端到端冒烟测试（文件不会被提交）
-PHOTOEXIF_TEST_ARW="/path/to/your.ARW" \
-  dotnet test tests/PhotoExifPreview.Tests/PhotoExifPreview.Tests.csproj
+PHOTOPRO_TEST_ARW="/path/to/your.ARW" \
+  dotnet test tests/PhotoPro.Tests/PhotoPro.Tests.csproj
 
 # 命令行验证：打印 EXIF、写出预览图与报告
-dotnet run --project src/PhotoExifPreview.Cli -- /path/to/photo.ARW --out-dir out --all-tags
+dotnet run --project src/PhotoPro.Cli -- /path/to/photo.ARW --out-dir out --all-tags
 #    加 --lang en 或 --lang zh-tw 可切换报告语言
 
 # 打包 .qlplugin（输出到 artifacts/）

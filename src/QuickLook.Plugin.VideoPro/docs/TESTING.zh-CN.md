@@ -11,7 +11,7 @@
 
 | 级别 | 位置 | 内容 |
 | --- | --- | --- |
-| T0 | CI（Ubuntu + Windows） | `dotnet test` 运行 PhotoExifPreview.Tests 与 MediaPreview.Tests；`packaging/pack.sh --plugin video/audio` |
+| T0 | CI（Ubuntu + Windows） | `dotnet test` 运行 PhotoPro.Tests 与 MediaPreview.Tests；`packaging/pack.sh --plugin video/audio` |
 | T1 | Windows 手动 | 安装 `.qlplugin`，预览一个已声明格式，确认占位面板与标题 |
 | T2 | Windows 手动 | 格式矩阵：各容器类别抽样，确认显示占位页；未声明文件交还 QuickLook |
 | T3 | Windows 手动 | 多语言：简体 / 繁體 / English 界面，其他 QuickLook 语言合理回退 |
@@ -45,7 +45,7 @@
 
 ## 8. 发布回归清单
 
-- [ ] `dotnet test tests/PhotoExifPreview.Tests` 与 `tests/MediaPreview.Tests` 通过
+- [ ] `dotnet test tests/PhotoPro.Tests` 与 `tests/MediaPreview.Tests` 通过
 - [ ] `./packaging/pack.sh --plugin photo|video|audio` 生成安装包
 - [ ] Windows 冒烟测试（T1）与多语言（T3）通过
 - [ ] 发布说明包含校验和与升级说明

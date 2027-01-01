@@ -27,10 +27,10 @@ jobs:
       - name: Collect outdated NuGet packages
         run: |
           set +e
-          dotnet restore QuickLookPhotoExifPreview.sln >/dev/null
+          dotnet restore QuickLookPro.sln >/dev/null
           {
             echo '```'
-            dotnet list QuickLookPhotoExifPreview.sln package --outdated 2>&1
+            dotnet list QuickLookPro.sln package --outdated 2>&1
             echo '```'
           } > nuget-outdated.md
           cat nuget-outdated.md

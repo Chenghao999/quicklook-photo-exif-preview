@@ -24,8 +24,10 @@
 
   <ItemGroup>
     <!-- QuickLook.Common is provided by the host QuickLook.exe: compile against it, never ship it. -->
+    <PackageReference Include="LibVLCSharp.WPF" Version="3.10.2" />
     <PackageReference Include="QuickLook.Common" Version="4.6.0" ExcludeAssets="runtime" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <PackageReference Include="QuickLook.MediaInfo" Version="26.5.0" />
   </ItemGroup>
 
   <ItemGroup>

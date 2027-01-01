@@ -6,7 +6,7 @@
 
 [![License](https://img.shields.io/badge/license-GPLv3-blue.svg)](../../LICENSE)
 [![Host](https://img.shields.io/badge/host-QuickLook%204.6.0-blue)](https://github.com/QL-Win/QuickLook)
-[![Status](https://img.shields.io/badge/status-0.1.0--beta.1-orange)](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases)
+[![Status](https://img.shields.io/badge/status-0.1.0--beta.1-orange)](https://github.com/Chenghao999/quicklook-photo-pro/releases)
 
 > **状态：首个测试版（项目骨架）。** 工程、打包、多语言与格式路由已就绪；音频播放与元数据面板尚未实现，目前预览会显示占位页。此版本仅用于验证接管、主题与多语言。
 
@@ -59,7 +59,7 @@
 
 ## 安装
 
-1. 打开 [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases)，下载 `QuickLook.Plugin.AudioPro-0.1.0-beta.1.qlplugin`。
+1. 打开 [Releases](https://github.com/Chenghao999/quicklook-photo-pro/releases)，下载 `QuickLook.Plugin.AudioPro-0.1.0-beta.1.qlplugin`。
 2. 通过 QuickLook 插件安装器安装，然后退出并重启 QuickLook。
 
 **手动安装**：把 `QuickLook.Plugin.AudioPro-0.1.0-beta.1.zip` 解压到 QuickLook 插件目录（`%AppData%\pooi.moe\QuickLook\QuickLook.Plugin\QuickLook.Plugin.AudioPro\`，便携版为 `UserData\QuickLook.Plugin\QuickLook.Plugin.AudioPro\`），然后重启 QuickLook。

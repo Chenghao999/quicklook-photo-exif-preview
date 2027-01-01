@@ -11,7 +11,7 @@
 
 | Level | Where | What |
 | --- | --- | --- |
-| T0 | CI (Ubuntu + Windows) | `dotnet test` for PhotoExifPreview.Tests and MediaPreview.Tests; `packaging/pack.sh --plugin video/audio` |
+| T0 | CI (Ubuntu + Windows) | `dotnet test` for PhotoPro.Tests and MediaPreview.Tests; `packaging/pack.sh --plugin video/audio` |
 | T1 | Windows manual | Install the `.qlplugin`, preview a claimed file, confirm the placeholder panel and title |
 | T2 | Windows manual | Format matrix: a sample of each container family opens the placeholder, non-claimed files are left to QuickLook |
 | T3 | Windows manual | Localisation: Simplified / Traditional Chinese and English UI, other QuickLook languages fall back sensibly |
@@ -45,7 +45,7 @@ Include plugin version, QuickLook version, Windows version, file extension / con
 
 ## 8. Release regression checklist
 
-- [ ] `dotnet test tests/PhotoExifPreview.Tests` and `tests/MediaPreview.Tests` pass
+- [ ] `dotnet test tests/PhotoPro.Tests` and `tests/MediaPreview.Tests` pass
 - [ ] `./packaging/pack.sh --plugin photo|video|audio` produces packages
 - [ ] Windows smoke test (T1) and localisation (T3) pass
 - [ ] Release notes list checksums and upgrade notes

@@ -14,7 +14,7 @@ module ABI (incompatible with the Sdcb.LibRaw 0.21 wrapper used for other RAW fi
 - **Output**: `raw23_bridge.dll` (16-bit linear, camera-white-balanced camera RGB), plus
   `COPYRIGHT`, `LICENSE.LGPL`, `LICENSE.CDDL` copied from the LibRaw source and a
   `BUILD-INFO.txt` with the SHA-256.
-- **Vendored copy**: `src/QuickLook.Plugin.PhotoExifPreview/native/raw23/` — updated by
+- **Vendored copy**: `src/QuickLook.Plugin.PhotoPro/native/raw23/` — updated by
   downloading the `raw23-bridge` artifact of the workflow run and copying its files there.
 
 ## Scope
@@ -41,7 +41,7 @@ has moved past the pinned commit. When updating to a newer snapshot, change `LIB
 1. Run the `build-raw23` workflow (Actions → build-raw23 → Run workflow).
 2. Download its `raw23-bridge` artifact (`gh run download <run-id> -n raw23-bridge -D raw23-artifact`).
 3. Copy `raw23_bridge.dll`, `COPYRIGHT`, `LICENSE.LGPL`, `LICENSE.CDDL`, `BUILD-INFO.txt` into
-   `src/QuickLook.Plugin.PhotoExifPreview/native/raw23/` and commit.
+   `src/QuickLook.Plugin.PhotoPro/native/raw23/` and commit.
 
 To move to a newer LibRaw snapshot: change `LIBRAW_COMMIT` / `LIBRAW_SHA` in the workflow and the
 `a9a14b1970d1` references in this folder, `Raw23Decoder.cs` and docs, then rebuild.

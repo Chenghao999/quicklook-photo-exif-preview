@@ -27,8 +27,8 @@ import tempfile
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 VERSION_FILES = [
     "packaging/QuickLook.Plugin.Metadata.config",
-    "src/PhotoExifPreview.Core/PhotoExifPreview.Core.csproj",
-    "src/QuickLook.Plugin.PhotoExifPreview/QuickLook.Plugin.PhotoExifPreview.csproj",
+    "src/PhotoPro.Core/PhotoPro.Core.csproj",
+    "src/QuickLook.Plugin.PhotoPro/QuickLook.Plugin.PhotoPro.csproj",
     "README.md",
     "README.zh-CN.md",
     "docs/ROADMAP.md",
@@ -113,7 +113,7 @@ def main():
 
     if not args.skip_tests:
         print("==> Running unit tests")
-        if run(["dotnet", "test", "tests/PhotoExifPreview.Tests/PhotoExifPreview.Tests.csproj",
+        if run(["dotnet", "test", "tests/PhotoPro.Tests/PhotoPro.Tests.csproj",
                 "-c", "Release", "--verbosity", "minimal"]).returncode != 0:
             sys.exit("Unit tests failed; changes remain uncommitted in the working tree.")
 
@@ -161,7 +161,7 @@ def main():
         run(["gh", "run", "watch", str(run_id), "--exit-status", "--interval", "5"])
 
     print("==> Fetching checksums from the draft release")
-    temp_dir = tempfile.mkdtemp(prefix="photoexif-release-")
+    temp_dir = tempfile.mkdtemp(prefix="photopro-release-")
     sums = None
     try:
         for _ in range(10):

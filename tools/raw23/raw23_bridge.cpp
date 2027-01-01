@@ -4,7 +4,7 @@
 // a9a14b1970d1, version string 0.23.0-Snapshot202611) by
 // .github/workflows/raw23.yml. The snapshot's ABI is not compatible with the
 // LibRaw 0.21 wrapper (Sdcb.LibRaw) used elsewhere in the plugin, so this
-// bridge exposes only what PhotoExifPreview.Core.Raw23Decoder needs:
+// bridge exposes only what PhotoPro.Core.Raw23Decoder needs:
 // Sony ARW6 (Alpha 7 V compressed RAW 2 / HQ) and Nikon High Efficiency /
 // High Efficiency★ NEF sensor decoding at half size.
 //

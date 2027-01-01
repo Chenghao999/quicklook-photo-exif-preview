@@ -8,7 +8,7 @@
 <!-- Commands and results, e.g. `dotnet test ...`, CLI output, `./packaging/pack.sh`. -->
 <!-- 写明运行了哪些命令与结果。 -->
 
-- [ ] `dotnet test tests/PhotoExifPreview.Tests/PhotoExifPreview.Tests.csproj` passes / 全部通过
+- [ ] `dotnet test tests/PhotoPro.Tests/PhotoPro.Tests.csproj` passes / 全部通过
 - [ ] New or updated unit tests added for logic changes / 逻辑改动已新增或更新单元测试
 - [ ] `./packaging/pack.sh` succeeds / 打包成功
 - [ ] Tested on Windows (required for UI or native-library changes) — describe below / 已在 Windows 实测（界面或原生库改动必填）

@@ -4,15 +4,15 @@
 
 A photo preview plugin for [QuickLook](https://github.com/QL-Win/QuickLook) on Windows: **press Space to preview a photo — including camera RAW files — and read its complete EXIF data in a side panel.**
 
-[![Release](https://img.shields.io/github/v/release/Chenghao999/quicklook-photo-exif-preview?label=release&color=blue)](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases)
-[![Downloads](https://img.shields.io/github/downloads/Chenghao999/quicklook-photo-exif-preview/total?label=downloads&color=brightgreen)](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases)
-[![GitHub stars](https://img.shields.io/github/stars/Chenghao999/quicklook-photo-exif-preview.svg)](https://github.com/Chenghao999/quicklook-photo-exif-preview/stargazers)
+[![Release](https://img.shields.io/github/v/release/Chenghao999/quicklook-photo-pro?label=release&color=blue)](https://github.com/Chenghao999/quicklook-photo-pro/releases)
+[![Downloads](https://img.shields.io/github/downloads/Chenghao999/quicklook-photo-pro/total?label=downloads&color=brightgreen)](https://github.com/Chenghao999/quicklook-photo-pro/releases)
+[![GitHub stars](https://img.shields.io/github/stars/Chenghao999/quicklook-photo-pro.svg)](https://github.com/Chenghao999/quicklook-photo-pro/stargazers)
 [![License](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
-[![Build](https://github.com/Chenghao999/quicklook-photo-exif-preview/actions/workflows/build.yml/badge.svg)](https://github.com/Chenghao999/quicklook-photo-exif-preview/actions/workflows/build.yml)
+[![Build](https://github.com/Chenghao999/quicklook-photo-pro/actions/workflows/build.yml/badge.svg)](https://github.com/Chenghao999/quicklook-photo-pro/actions/workflows/build.yml)
 
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20x64%20%7C%20x86%20%7C%20ARM64-0078D6?logo=windows&logoColor=white)](https://learn.microsoft.com/windows/)
-[![UI languages](https://img.shields.io/badge/UI%20languages-29-blue)](https://github.com/Chenghao999/quicklook-photo-exif-preview#languages-and-what-quicklook-covers)
-[![Formats](https://img.shields.io/badge/formats-RAW%20%2B%20JPEG%20%2F%20PNG%20%2F%20HEIC%20%2F%20AVIF-informational)](https://github.com/Chenghao999/quicklook-photo-exif-preview#supported-formats)
+[![UI languages](https://img.shields.io/badge/UI%20languages-29-blue)](https://github.com/Chenghao999/quicklook-photo-pro#languages-and-what-quicklook-covers)
+[![Formats](https://img.shields.io/badge/formats-RAW%20%2B%20JPEG%20%2F%20PNG%20%2F%20HEIC%20%2F%20AVIF-informational)](https://github.com/Chenghao999/quicklook-photo-pro#supported-formats)
 
 ## Documentation
 
@@ -120,9 +120,9 @@ The RAW extension set and pipeline are modelled after [lumen-raw](https://github
 | Software | UI languages |
 | --- | --- |
 | **QuickLook 4.6.0** (host) | 29 languages: العربية, Català, Deutsch, Ελληνικά, English, Español, Français, עברית, हिन्दी, Magyar, Indonesia, Italiano, 日本語, 한국어, मराठी, Norsk bokmål, Nederlands, Polski, Português (Brasil), Português (Portugal), Română, Русский, Slovenčina, Svenska, Türkçe, Українська, Tiếng Việt, 简体中文, 繁體中文 |
-| **This plugin** (v3.0.0) | **Ships its own `Translations.config` covering all 29 QuickLook language blocks**, read with QuickLook.Common's `TranslationHelper` using the plugin's own file path (same fallback order as QuickLook: exact locale → parent language → `en` → key). **English, 简体中文 and 繁體中文** are fully maintained; the other 26 languages have complete machine translations (first pass; native-speaker corrections welcome). Language detection still follows the Windows display language, with the `InstalledUICulture` / `GetUserDefaultUILanguage()` fallback for Chinese Windows. Core contains no UI text: string keys (`LocKeys`) plus an injected `UiLanguage.Get(key)` localizer. Documentation: [English](README.md) / [简体中文](README.zh-CN.md). |
+| **This plugin** (v4.0.0) | **Ships its own `Translations.config` covering all 29 QuickLook language blocks**, read with QuickLook.Common's `TranslationHelper` using the plugin's own file path (same fallback order as QuickLook: exact locale → parent language → `en` → key). **English, 简体中文 and 繁體中文** are fully maintained; the other 26 languages have complete machine translations (first pass; native-speaker corrections welcome). Language detection still follows the Windows display language, with the `InstalledUICulture` / `GetUserDefaultUILanguage()` fallback for Chinese Windows. Core contains no UI text: string keys (`LocKeys`) plus an injected `UiLanguage.Get(key)` localizer. Documentation: [English](README.md) / [简体中文](README.zh-CN.md). |
 
-Translations are welcome — every UI string lives in the matching language block of `src/QuickLook.Plugin.PhotoExifPreview/Translations.config` (keys are listed in `src/PhotoExifPreview.Core/LocKeys.cs`); machine or human translations are equally welcome, and `TranslationsConfigTests` checks that all keys exist in all 29 language blocks.
+Translations are welcome — every UI string lives in the matching language block of `src/QuickLook.Plugin.PhotoPro/Translations.config` (keys are listed in `src/PhotoPro.Core/LocKeys.cs`); machine or human translations are equally welcome, and `TranslationsConfigTests` checks that all keys exist in all 29 language blocks.
 
 ### Place-name localisation scope and rationale
 
@@ -136,7 +136,7 @@ Literal translations of place names often differ from what people actually call 
 | Area | QuickLook 4.6.0 built-in | This plugin |
 | --- | --- | --- |
 | Non-photo files | Text/code, Markdown, CSV, PDF, Office documents, archives, fonts, video & audio, email, certificates, PE/ELF, 60+ community plugins… | Not touched (left to QuickLook's own plugins) |
-| Photo & RAW preview | Built-in Image Viewer (WIC / ImageMagick / Magick.NET — depends on its bundled LibRaw/exiv2), SVG, PSD, HDR, EXR, JPEG 2000, JXL, JXR, DICOM, APNG/animated GIF/WebP… | Takes over photo formats (priority 20 > ImageViewer 0): JPEG, PNG, TIFF, BMP, GIF, WebP, HEIC/HEIF, AVIF and camera RAW — with the embedded-camera-JPEG-first strategy and bundled libheif for HEIC/AVIF |
+| Photo & RAW preview | Built-in Image Viewer (WIC / ImageMagick / Magick.NET — depends on its bundled LibRaw/exiv2), SVG, PSD, HDR, EXR, JPEG 2000, JXL, JXR, DICOM, APNG/animated GIF/WebP… | Takes over photo formats (priority 31 > ImageViewer 0): JPEG, PNG, TIFF, BMP, GIF, WebP, HEIC/HEIF, AVIF and camera RAW — with the embedded-camera-JPEG-first strategy and bundled libheif for HEIC/AVIF |
 | EXIF data | No dedicated EXIF panel (only used for orientation/thumbnail) | Full EXIF panel: key chips, grouped sections, GPS, maker notes, all tags |
 | New-camera RAW (Sony Alpha 7 V / ILCE-7M5) | Depends on the ImageViewer's bundled LibRaw version | Direct TIFF IFD `JpgFromRaw` extraction, 14-bit info, Sony RAW compression type, full-size preview for *Compressed RAW 2* |
 | 16-bit linear RGB DNG | — | Built-in `LinearDngReader` (LUMEN RAW exports and similar, with `ColorMatrix1` conversion) |
@@ -144,20 +144,22 @@ Literal translations of place names often differ from what people actually call 
 
 ## Installation
 
-1. Open [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases) and download `QuickLook.Plugin.PhotoExifPreview-3.0.0.qlplugin`.
+1. Open [Releases](https://github.com/Chenghao999/quicklook-photo-pro/releases) and download `QuickLook.Plugin.PhotoPro-4.0.0.qlplugin`.
 2. **Double-click** it (or select it in Explorer and press Space). QuickLook opens the plugin installer panel — click install.
 3. Right-click the QuickLook tray icon → **Quit**, then start QuickLook again.
 4. Select a photo in Explorer and press Space.
 
-**Manual install**: extract `QuickLook.Plugin.PhotoExifPreview-3.0.0.zip` into
+**Manual install**: extract `QuickLook.Plugin.PhotoPro-4.0.0.zip` into
 
 ```
-%AppData%\pooi.moe\QuickLook\QuickLook.Plugin\QuickLook.Plugin.PhotoExifPreview\
+%AppData%\pooi.moe\QuickLook\QuickLook.Plugin\QuickLook.Plugin.PhotoPro\
 ```
 
-(for the portable edition: `UserData\QuickLook.Plugin\QuickLook.Plugin.PhotoExifPreview\` under the QuickLook program folder), then restart QuickLook.
+(for the portable edition: `UserData\QuickLook.Plugin\QuickLook.Plugin.PhotoPro\` under the QuickLook program folder), then restart QuickLook.
 
-**Uninstall**: delete the `QuickLook.Plugin.PhotoExifPreview` folder and restart QuickLook.
+**Uninstall**: delete the `QuickLook.Plugin.PhotoPro` folder and restart QuickLook.
+
+**Upgrading from 3.x (`QuickLook.Plugin.PhotoExifPreview`)**: 4.0 renames the assembly and namespace to `QuickLook.Plugin.PhotoPro`. Existing panel / histogram settings are migrated automatically on first run, and the old `PHOTOEXIF_*` environment variables are still read as a fallback. After installing, delete the old `%AppData%\pooi.moe\QuickLook\QuickLook.Plugin\QuickLook.Plugin.PhotoExifPreview\` folder (or `UserData\QuickLook.Plugin\...` for the portable edition) and restart QuickLook — the new plugin already has higher priority (31 > 30), so it takes over immediately, but removing the old folder avoids loading both.
 
 **Requirements**
 
@@ -193,15 +195,15 @@ The RAW preview and metadata approach follows [hety0211/lumen-raw](https://githu
 - **ICC colour management** (`IccProfile` / `IccExtractor`): Core parses ICC v2/v4 matrix/TRC RGB profiles (`curv` tables/power, `para` parametric types 0–4; sRGB-equivalent profiles are skipped) and extracts embedded profiles from JPEG APP2 `ICC_PROFILE` segments and HEIC/HEIF/AVIF `colr` boxes (`prof` / `rICC`); when there is no embedded ICC but EXIF ColorSpace = Adobe RGB or Interoperability Index = R03, a generated built-in Adobe RGB (1998) ICC v4 is used. UI-decoded previews (original files via WIC, RAW embedded JPEGs) hand the source ICC bytes to WPF `ColorConvertedBitmap` (falling back to the unconverted bitmap on failure); libheif pixel output is converted by Core with matrix + tone-curve lookups. Matches lumen-raw by converting to the display (sRGB) space.
 - **Localisation** (`UiLanguage` / `TranslationLoader` / plugin `UiText` + `Translations.config`): Core embeds no UI text — every string is a `LocKeys` constant looked up through an injected `UiLanguage` context (`Get(key)`). The plugin ships `Translations.config` next to its DLL and reads it with `QuickLook.Common.Helpers.TranslationHelper.Get(id, file, locale, failsafe)`; the fallback order matches QuickLook (exact locale → parent language → `en` → key). The CLI and tests read the same XML through `TranslationLoader`.
 - **EXIF** (`ExifReader`): MetadataExtractor 2.8.1 reads EXIF / GPS / Sony maker notes / HEIF metadata; common enumerations are localised to Chinese; Sony's `SonyRawFileType` (SubIFD tag `0x7000`) maps to `Sony Lossless Compressed RAW 2` etc.; bit depth comes from SubIFD `BitsPerSample`.
-- **Offline reverse geocoding** (`GeoGeocoder`): a compact dataset shipped next to `PhotoExifPreview.Core.dll` (`Geo/geo-data.bin.gz.part*`, 1 MB parts concatenated by the loader), built by `tools/geonames/build_geo_data.py` from GeoNames (cities500, admin1 and country names, alternateNamesV2, CN full dump, CC BY 4.0) and Natural Earth country boundaries (public domain). Within 25 km, the most populous populated place is the **city**, and the nearest local place in the same region is the **suburb / district** (e.g. Mishixiang for Hangzhou, Tribeca for New York, Eifuku for Tokyo). In remote areas with nothing within 25 km, the nearest populated place within **150 km** still supplies the region and an approximate city, plus the nearest local place in that region as the suburb (e.g. a photo in rural Yunnan → `Yunnan / Jianshui / Guishan`); beyond that a 0.25° country raster supplies the country alone. Place names are English in English UI; in Chinese UI, country and admin1 region names are Chinese for all countries (from GeoNames alternateNamesV2 / official province names, OpenCC Traditional conversion). China (mainland) and Hong Kong / Macao / Taiwan also localise city / suburb names (mainland China uses the official full names from the GeoNames CN dump ADM2/ADM3/ADM4 rows, e.g. `中国 / 浙江省 / 杭州市 / 米市巷街道`, `中国 / 河南省 / 洛阳市 / 洛龙区`, 瀍河回族区; Hong Kong / Macao / Taiwan use cities500 embedded Chinese aliases; Taiwan = 台湾省 / 台灣省, Hong Kong = 香港特别行政区 / 香港特別行政區, Macao = 澳门特别行政区 / 澳門特別行政區, all under 中国), while city and suburb names in other countries stay in their original English form on purpose (see Place-name localisation scope and rationale). No network access is used, and the dataset is only decompressed on the first GPS lookup. `tools/geonames/build_immich_geodata.py` can also produce a Chinese-localised Immich `/build/geodata` pack from the same sources: mainland China uses official full administrative names, Hong Kong / Macao / Taiwan are grouped under 中国 with mainland official naming, and all other countries localise only country + admin1 region names while city / suburb names stay English; it also writes an `i18n-iso-countries` compatibility pack for older Immich versions.
+- **Offline reverse geocoding** (`GeoGeocoder`): a compact dataset shipped next to `PhotoPro.Core.dll` (`Geo/geo-data.bin.gz.part*`, 1 MB parts concatenated by the loader), built by `tools/geonames/build_geo_data.py` from GeoNames (cities500, admin1 and country names, alternateNamesV2, CN full dump, CC BY 4.0) and Natural Earth country boundaries (public domain). Within 25 km, the most populous populated place is the **city**, and the nearest local place in the same region is the **suburb / district** (e.g. Mishixiang for Hangzhou, Tribeca for New York, Eifuku for Tokyo). In remote areas with nothing within 25 km, the nearest populated place within **150 km** still supplies the region and an approximate city, plus the nearest local place in that region as the suburb (e.g. a photo in rural Yunnan → `Yunnan / Jianshui / Guishan`); beyond that a 0.25° country raster supplies the country alone. Place names are English in English UI; in Chinese UI, country and admin1 region names are Chinese for all countries (from GeoNames alternateNamesV2 / official province names, OpenCC Traditional conversion). China (mainland) and Hong Kong / Macao / Taiwan also localise city / suburb names (mainland China uses the official full names from the GeoNames CN dump ADM2/ADM3/ADM4 rows, e.g. `中国 / 浙江省 / 杭州市 / 米市巷街道`, `中国 / 河南省 / 洛阳市 / 洛龙区`, 瀍河回族区; Hong Kong / Macao / Taiwan use cities500 embedded Chinese aliases; Taiwan = 台湾省 / 台灣省, Hong Kong = 香港特别行政区 / 香港特別行政區, Macao = 澳门特别行政区 / 澳門特別行政區, all under 中国), while city and suburb names in other countries stay in their original English form on purpose (see Place-name localisation scope and rationale). No network access is used, and the dataset is only decompressed on the first GPS lookup. `tools/geonames/build_immich_geodata.py` can also produce a Chinese-localised Immich `/build/geodata` pack from the same sources: mainland China uses official full administrative names, Hong Kong / Macao / Taiwan are grouped under 中国 with mainland official naming, and all other countries localise only country + admin1 region names while city / suburb names stay English; it also writes an `i18n-iso-countries` compatibility pack for older Immich versions.
 - **Size**: the package is about 8.8 MB (LibRaw 0.21 + libheif native DLLs ~2 MB each, the LibRaw 202611 snapshot bridge ~1.2 MB plus the ~4.7 MB reverse-geocoding dataset); Magick.NET (used by QuickLook's own ImageViewer, ~100 MB) is not needed.
 
 ## Project structure
 
 ```
-quicklook-photo-exif-preview/
+quicklook-photo-pro/
 ├── src/
-│   ├── PhotoExifPreview.Core/              # cross-platform core (netstandard2.0 + net8.0)
+│   ├── PhotoPro.Core/              # cross-platform core (netstandard2.0 + net8.0)
 │   │   ├── PhotoFormats.cs                 # extension / magic-number routing
 │   │   ├── JpegProbe.cs                    # JPEG SOF size + APP1 orientation
 │   │   ├── EmbeddedPreviewExtractor.cs     # TIFF IFD / RAF embedded JPEG extraction
@@ -213,15 +215,15 @@ quicklook-photo-exif-preview/
 │   │   ├── GeoGeocoder.cs                  # offline reverse geocoding (embedded GeoNames dataset)
 │   │   ├── Geo/geo-data.bin.gz.part00..04  # dataset parts built by tools/geonames/build_geo_data.py
 │   │   └── PreviewPipeline.cs              # layered preview decisions + orientation rules
-│   ├── QuickLook.Plugin.PhotoExifPreview/  # net462 WPF plugin (no XAML)
+│   ├── QuickLook.Plugin.PhotoPro/  # net462 WPF plugin (no XAML)
 │   │   ├── Plugin.cs                       # IViewer implementation
 │   │   ├── PreviewSizing.cs                # window size from the photo aspect ratio
 │   │   └── PhotoPreviewPanel.cs            # image area + EXIF panel
-│   └── PhotoExifPreview.Cli/               # console verifier (photoexif)
+│   └── PhotoPro.Cli/               # console verifier (photopro)
 ├── tools/geonames/build_geo_data.py       # rebuilds the embedded reverse-geocoding dataset
 ├── tools/geonames/build_immich_geodata.py # builds a Chinese-localised Immich /build/geodata pack
 ├── tools/release.py                       # one-command release (bump, test, pack, CI, checksums, publish)
-├── tests/PhotoExifPreview.Tests/           # xUnit tests (311)
+├── tests/PhotoPro.Tests/           # xUnit tests (311)
 │   └── fixtures/                           # synthetic JPEGs (no personal data)
 ├── packaging/
 │   ├── QuickLook.Plugin.Metadata.config    # .qlplugin metadata
@@ -243,14 +245,14 @@ Only the .NET 8 SDK is required (macOS, Linux or Windows):
 
 ```bash
 # 1. Unit tests (synthetic fixtures)
-dotnet test tests/PhotoExifPreview.Tests/PhotoExifPreview.Tests.csproj
+dotnet test tests/PhotoPro.Tests/PhotoPro.Tests.csproj
 
 # 2. End-to-end smoke test with your own Sony ARW (the file is never committed)
-PHOTOEXIF_TEST_ARW="/path/to/A7V06409.ARW" \
-  dotnet test tests/PhotoExifPreview.Tests/PhotoExifPreview.Tests.csproj
+PHOTOPRO_TEST_ARW="/path/to/A7V06409.ARW" \
+  dotnet test tests/PhotoPro.Tests/PhotoPro.Tests.csproj
 
 # 3. Console verifier: prints EXIF, writes a preview image and report
-dotnet run --project src/PhotoExifPreview.Cli -- /path/to/photo.ARW --out-dir out --all-tags
+dotnet run --project src/PhotoPro.Cli -- /path/to/photo.ARW --out-dir out --all-tags
 #    add --lang en for English report/EXIF labels
 
 # 4. Package .qlplugin (output in artifacts/)
@@ -261,7 +263,7 @@ python3 tools/release.py 1.15.0 --notes-file /tmp/release-v1.15.0-notes.md
 ```
 
 On Windows you can point the CLI at the native folders from an extracted `.qlplugin` package to verify the LibRaw /
-libheif paths: `PHOTOEXIF_LIBRAW_DIR=...\libraw`, `PHOTOEXIF_LIBHEIF_DIR=...\libheif`.
+libheif paths: `PHOTOPRO_LIBRAW_DIR=...\libraw`, `PHOTOPRO_LIBHEIF_DIR=...\libheif`.
 
 ### Verification done locally (cross-built on macOS)
 
@@ -279,7 +281,7 @@ libheif paths: `PHOTOEXIF_LIBRAW_DIR=...\libraw`, `PHOTOEXIF_LIBHEIF_DIR=...\lib
 
 ## Windows verification checklist
 
-1. Double-click `QuickLook.Plugin.PhotoExifPreview-3.0.0.qlplugin` → install in the QuickLook panel → quit and restart QuickLook.
+1. Double-click `QuickLook.Plugin.PhotoPro-4.0.0.qlplugin` → install in the QuickLook panel → quit and restart QuickLook.
 2. Select an Alpha 7 V **ARW** and press Space:
    - upright, full 3:2 frame, no black borders or crop offset;
    - bottom-left badge: `Camera embedded JPEG · JpgFromRaw · 7008 × 4672 · full size · 14-bit · Sony Lossless Compressed RAW 2`;

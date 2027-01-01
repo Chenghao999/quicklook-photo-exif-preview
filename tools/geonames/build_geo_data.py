@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the offline reverse-geocoding dataset embedded in PhotoExifPreview.Core.
+"""Builds the offline reverse-geocoding dataset embedded in PhotoPro.Core.
 
 Data sources (English names, plus Simplified / Traditional Chinese names for countries, admin1
 regions, and cities / suburbs in China, Hong Kong, Macao and Taiwan):
@@ -16,8 +16,8 @@ regions, and cities / suburbs in China, Hong Kong, Macao and Taiwan):
     rasterized country fallback when no city is within 25 km:
       https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_50m_admin_0_countries.geojson
 
-Output: src/PhotoExifPreview.Core/Geo/geo-data.bin.gz.part00..NN (1 MB parts of the gzip-compressed
-binary, little-endian, concatenated by PhotoExifPreview.Core/GeoGeocoder.cs).
+Output: src/PhotoPro.Core/Geo/geo-data.bin.gz.part00..NN (1 MB parts of the gzip-compressed
+binary, little-endian, concatenated by PhotoPro.Core/GeoGeocoder.cs).
 
 Binary layout (before gzip):
   magic "QGEO", u8 version (3), u8 reserved, u16 countryCount
@@ -591,7 +591,7 @@ def write_dataset(out_path, countries, regions, cities, grid):
 def main():
     default_out = os.path.normpath(os.path.join(
         os.path.dirname(os.path.abspath(__file__)), "..", "..",
-        "src", "PhotoExifPreview.Core", "Geo", "geo-data.bin.gz"))
+        "src", "PhotoPro.Core", "Geo", "geo-data.bin.gz"))
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--src", default="/tmp/geodata",

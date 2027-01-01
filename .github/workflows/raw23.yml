@@ -2,7 +2,7 @@ name: build-raw23
 
 # Builds raw23_bridge.dll from the official LibRaw 202611 snapshot source and our own
 # tools/raw23/raw23_bridge.cpp. The resulting artifact is vendored into
-# src/QuickLook.Plugin.PhotoExifPreview/native/raw23/ (see tools/raw23/README.md).
+# src/QuickLook.Plugin.PhotoPro/native/raw23/ (see tools/raw23/README.md).
 
 on:
   workflow_dispatch:

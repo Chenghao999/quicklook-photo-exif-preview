@@ -4,15 +4,15 @@
 
 一款给 Windows [QuickLook](https://github.com/QL-Win/QuickLook) 用的照片预览插件：**按空格就能看照片（包括各品牌 RAW），并在右侧面板完整展示 EXIF 拍摄信息。** Sony Alpha 7 V（ILCE-7M5）ARW 已用真实样片验证。
 
-[![Release](https://img.shields.io/github/v/release/Chenghao999/quicklook-photo-exif-preview?label=release&color=blue)](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases)
-[![Downloads](https://img.shields.io/github/downloads/Chenghao999/quicklook-photo-exif-preview/total?label=downloads&color=brightgreen)](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases)
-[![GitHub stars](https://img.shields.io/github/stars/Chenghao999/quicklook-photo-exif-preview.svg)](https://github.com/Chenghao999/quicklook-photo-exif-preview/stargazers)
+[![Release](https://img.shields.io/github/v/release/Chenghao999/quicklook-photo-pro?label=release&color=blue)](https://github.com/Chenghao999/quicklook-photo-pro/releases)
+[![Downloads](https://img.shields.io/github/downloads/Chenghao999/quicklook-photo-pro/total?label=downloads&color=brightgreen)](https://github.com/Chenghao999/quicklook-photo-pro/releases)
+[![GitHub stars](https://img.shields.io/github/stars/Chenghao999/quicklook-photo-pro.svg)](https://github.com/Chenghao999/quicklook-photo-pro/stargazers)
 [![License](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
-[![Build](https://github.com/Chenghao999/quicklook-photo-exif-preview/actions/workflows/build.yml/badge.svg)](https://github.com/Chenghao999/quicklook-photo-exif-preview/actions/workflows/build.yml)
+[![Build](https://github.com/Chenghao999/quicklook-photo-pro/actions/workflows/build.yml/badge.svg)](https://github.com/Chenghao999/quicklook-photo-pro/actions/workflows/build.yml)
 
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20x64%20%7C%20x86%20%7C%20ARM64-0078D6?logo=windows&logoColor=white)](https://learn.microsoft.com/windows/)
-[![UI languages](https://img.shields.io/badge/UI%20languages-29%20(QuickLook)-blue)](https://github.com/Chenghao999/quicklook-photo-exif-preview/blob/main/README.zh-CN.md#多语言与-quicklook-覆盖范围)
-[![Formats](https://img.shields.io/badge/formats-RAW%20%2B%20JPEG%20%2F%20PNG%20%2F%20HEIC%20%2F%20AVIF-informational)](https://github.com/Chenghao999/quicklook-photo-exif-preview/blob/main/README.zh-CN.md#支持的格式)
+[![UI languages](https://img.shields.io/badge/UI%20languages-29%20(QuickLook)-blue)](https://github.com/Chenghao999/quicklook-photo-pro/blob/main/README.zh-CN.md#多语言与-quicklook-覆盖范围)
+[![Formats](https://img.shields.io/badge/formats-RAW%20%2B%20JPEG%20%2F%20PNG%20%2F%20HEIC%20%2F%20AVIF-informational)](https://github.com/Chenghao999/quicklook-photo-pro/blob/main/README.zh-CN.md#支持的格式)
 
 ## 文档
 
@@ -120,9 +120,9 @@ RAW 扩展名集合与管线参考 [lumen-raw](https://github.com/hety0211/lumen
 | 软件 | 界面语言 |
 | --- | --- |
 | **QuickLook 4.6.0**（宿主） | 29 种语言：العربية、Català、Deutsch、Ελληνικά、English、Español、Français、עברית、हिन्दी、Magyar、Indonesia、Italiano、日本語、한국어、मराठी、Norsk bokmål、Nederlands、Polski、Português (Brasil)、Português (Portugal)、Română、Русский、Slovenčina、Svenska、Türkçe、Українська、Tiếng Việt、简体中文、繁體中文 |
-| **本插件**（v3.0.0） | **随包 `Translations.config`，覆盖 QuickLook 全部 29 种语言块**，通过 QuickLook.Common 的 `TranslationHelper` 读取插件自己的配置文件（显式路径；回退顺序与 QuickLook 一致：精确语言 → 父语言 → `en` → 键名）。**简体中文 / 繁體中文 / English** 为完整维护的源码翻译；其余 26 种语言已提供完整机器翻译（第一版，欢迎母语者修正）。语言检测沿用 Windows 显示语言，并在中文 Windows 宿主线程语言异常时回退 `InstalledUICulture` / `GetUserDefaultUILanguage()`。Core 不内嵌任何 UI 文本，只用 `LocKeys` 键 + 注入的 `UiLanguage.Get(key)`。文档：[English](README.md) / [简体中文](README.zh-CN.md)。 |
+| **本插件**（v4.0.0） | **随包 `Translations.config`，覆盖 QuickLook 全部 29 种语言块**，通过 QuickLook.Common 的 `TranslationHelper` 读取插件自己的配置文件（显式路径；回退顺序与 QuickLook 一致：精确语言 → 父语言 → `en` → 键名）。**简体中文 / 繁體中文 / English** 为完整维护的源码翻译；其余 26 种语言已提供完整机器翻译（第一版，欢迎母语者修正）。语言检测沿用 Windows 显示语言，并在中文 Windows 宿主线程语言异常时回退 `InstalledUICulture` / `GetUserDefaultUILanguage()`。Core 不内嵌任何 UI 文本，只用 `LocKeys` 键 + 注入的 `UiLanguage.Get(key)`。文档：[English](README.md) / [简体中文](README.zh-CN.md)。 |
 
-欢迎为插件补充翻译——所有界面文字都在 `src/QuickLook.Plugin.PhotoExifPreview/Translations.config` 的对应语言块中（键名见 `src/PhotoExifPreview.Core/LocKeys.cs`）；机器学习/人工译文都可以直接提交，`TranslationsConfigTests` 会检查 29 种语言块的键是否齐全、非空且确实已翻译。
+欢迎为插件补充翻译——所有界面文字都在 `src/QuickLook.Plugin.PhotoPro/Translations.config` 的对应语言块中（键名见 `src/PhotoPro.Core/LocKeys.cs`）；机器学习/人工译文都可以直接提交，`TranslationsConfigTests` 会检查 29 种语言块的键是否齐全、非空且确实已翻译。
 
 ### 地名的汉化范围与理由
 
@@ -136,7 +136,7 @@ RAW 扩展名集合与管线参考 [lumen-raw](https://github.com/hety0211/lumen
 | 方面 | QuickLook 4.6.0 自带 | 本插件 |
 | --- | --- | --- |
 | 非照片文件 | 文本/代码、Markdown、CSV、PDF、Office 文档、压缩包、字体、视频/音频、邮件、证书、PE/ELF，以及 60+ 社区插件… | 不接管（仍由 QuickLook 自带插件处理） |
-| 照片与 RAW 预览 | 自带 Image Viewer（WIC / ImageMagick / Magick.NET，依赖其内置的 LibRaw/exiv2），以及 SVG、PSD、HDR、EXR、JPEG 2000、JXL、JXR、DICOM、APNG/动图 GIF/WebP… | 接管照片格式（优先级 20 > ImageViewer 0）：JPEG、PNG、TIFF、BMP、GIF、WebP、HEIC/HEIF、AVIF 与相机 RAW——采用「相机内嵌 JPEG 优先」策略，HEIC/AVIF 由内置 libheif 解码 |
+| 照片与 RAW 预览 | 自带 Image Viewer（WIC / ImageMagick / Magick.NET，依赖其内置的 LibRaw/exiv2），以及 SVG、PSD、HDR、EXR、JPEG 2000、JXL、JXR、DICOM、APNG/动图 GIF/WebP… | 接管照片格式（优先级 31 > ImageViewer 0）：JPEG、PNG、TIFF、BMP、GIF、WebP、HEIC/HEIF、AVIF 与相机 RAW——采用「相机内嵌 JPEG 优先」策略，HEIC/AVIF 由内置 libheif 解码 |
 | EXIF 信息 | 没有专门的 EXIF 面板（仅用于方向和缩略图） | 完整 EXIF 面板：关键参数卡片、分组明细、GPS、厂商注释、全部标签 |
 | 新机型 RAW（Sony Alpha 7 V / ILCE-7M5） | 取决于 ImageViewer 内置 LibRaw 版本 | 直接读取 TIFF IFD 的 `JpgFromRaw`，显示 14-bit 位深与 Sony RAW 压缩类型，有损 *Compressed RAW 2* 也能全尺寸预览 |
 | 16-bit 线性 RGB DNG | — | 内置 `LinearDngReader`（LUMEN RAW 导出等，支持 `ColorMatrix1` 宽色域转换） |
@@ -144,20 +144,22 @@ RAW 扩展名集合与管线参考 [lumen-raw](https://github.com/hety0211/lumen
 
 ## 安装
 
-1. 打开 [Releases](https://github.com/Chenghao999/quicklook-photo-exif-preview/releases)，下载 `QuickLook.Plugin.PhotoExifPreview-3.0.0.qlplugin`。
+1. 打开 [Releases](https://github.com/Chenghao999/quicklook-photo-pro/releases)，下载 `QuickLook.Plugin.PhotoPro-4.0.0.qlplugin`。
 2. **双击**它（或在资源管理器中选中后按空格），QuickLook 会弹出插件安装面板，点击安装。
 3. 右键系统托盘里的 QuickLook 图标 → **Quit**，然后重新启动 QuickLook。
 4. 在资源管理器里选中照片按空格即可。
 
-**手动安装**：把 `QuickLook.Plugin.PhotoExifPreview-3.0.0.zip` 解压到
+**手动安装**：把 `QuickLook.Plugin.PhotoPro-4.0.0.zip` 解压到
 
 ```
-%AppData%\pooi.moe\QuickLook\QuickLook.Plugin\QuickLook.Plugin.PhotoExifPreview\
+%AppData%\pooi.moe\QuickLook\QuickLook.Plugin\QuickLook.Plugin.PhotoPro\
 ```
 
-（便携版 QuickLook 则是程序目录下的 `UserData\QuickLook.Plugin\QuickLook.Plugin.PhotoExifPreview\`），然后重启 QuickLook。
+（便携版 QuickLook 则是程序目录下的 `UserData\QuickLook.Plugin\QuickLook.Plugin.PhotoPro\`），然后重启 QuickLook。
 
-**卸载**：删除 `QuickLook.Plugin.PhotoExifPreview` 文件夹，重启 QuickLook。
+**卸载**：删除 `QuickLook.Plugin.PhotoPro` 文件夹，重启 QuickLook。
+
+**从 3.x（`QuickLook.Plugin.PhotoExifPreview`）升级**：4.0 将程序集与命名空间改为 `QuickLook.Plugin.PhotoPro`。面板 / 直方图设置会在首次运行时自动迁移，旧环境变量 `PHOTOEXIF_*` 仍作为回退读取。安装后请删除旧的 `%AppData%\pooi.moe\QuickLook\QuickLook.Plugin\QuickLook.Plugin.PhotoExifPreview\` 文件夹（便携版为 `UserData\QuickLook.Plugin\...`）并重启 QuickLook——新插件优先级更高（31 > 30）会立即接管，但删掉旧目录可避免同时加载两份插件。
 
 **运行要求**
 
@@ -193,15 +195,15 @@ RAW 预览与元数据方案参考了 [hety0211/lumen-raw](https://github.com/he
 - **ICC 色彩管理**（`IccProfile` / `IccExtractor`）：在 Core 中解析 ICC v2/v4 矩阵/TRC RGB 配置文件（`curv` 曲线表/幂函数、`para` 参数曲线 0–4；sRGB 等效配置自动跳过），从 JPEG APP2 `ICC_PROFILE` 分段与 HEIC/HEIF/AVIF 的 `colr` 盒（`prof` / `rICC`）提取内嵌 ICC；没有内嵌 ICC 但 EXIF ColorSpace = Adobe RGB 或 Interoperability Index = R03 时使用程序生成的内置 Adobe RGB (1998) ICC v4。界面解码路径（原图 WIC、RAW 内嵌 JPEG）把源 ICC 字节交给 WPF `ColorConvertedBitmap` 转成 sRGB（失败时回退未转换位图）；libheif 像素路径由 Core 直接按色彩空间矩阵与传递曲线转换（查找表加速）。与 lumen-raw 一致转换到显示空间。
 - **多语言**（`UiLanguage` / `TranslationLoader` / 插件 `UiText` + `Translations.config`）：Core 不内嵌 UI 文本，所有文案是 `LocKeys` 常量键 + 注入的 `UiLanguage` 上下文（`Get(key)` 查找）；插件把 `Translations.config` 放在插件 DLL 旁并由 `QuickLook.Common.Helpers.TranslationHelper.Get(id, file, locale, failsafe)` 读取，回退顺序与 QuickLook 相同（精确语言 → 父语言 → `en` → 键名）；CLI / 测试使用 `TranslationLoader` 读取同一份 XML。
 - **EXIF**（`ExifReader`）：MetadataExtractor 2.8.1 读取 EXIF / GPS / Sony MakerNote / HEIF 元数据；常见枚举做了中文化；Sony `SonyRawFileType`（SubIFD tag `0x7000`）映射为 `Sony Lossless Compressed RAW 2` 等文本；位深取 SubIFD `BitsPerSample`。
-- **离线逆地理编码**（`GeoGeocoder`）：数据集随 `PhotoExifPreview.Core.dll` 以 `Geo/geo-data.bin.gz.part*`（1 MB 分片，加载器按顺序拼接）形式分发，由 `tools/geonames/build_geo_data.py` 从 GeoNames（cities500、admin1、countryInfo、alternateNamesV2、CN 全量数据，CC BY 4.0）和 Natural Earth 国界（公有领域）生成。25 km 内人口最多的居民点为**城市**，同一省/州内最近的本地地点为**区 / 街道**（如杭州的 Mishixiang、纽约的 Tribeca、东京的 Eifuku）。25 km 内没有任何居民点的偏远地区，会继续在 **150 km** 内找最近的有常住人口的居民点，给出省/州与近似城市，并把该省/州内最近的本地地点作为区 / 街道（如云南乡村照片 → `Yunnan / Jianshui / Guishan`）；再远则用 0.25° 国家栅格只给出国家。英文界面显示英文地名；中文界面下所有国家的国家与省/州一级名称显示中文（来自 GeoNames alternateNamesV2 与国家/省官方名称，OpenCC 繁体转换），中国大陆与港澳台进一步显示中文城市 / 区街道（中国大陆使用 GeoNames CN 全量数据 ADM2/ADM3/ADM4 官方全称，含市 / 区 / 县 / 街道及民族自治名称，如 `中国 / 浙江省 / 杭州市 / 米市巷街道`、`中国 / 河南省 / 洛阳市 / 洛龙区`、`瀍河回族区`；港澳台使用 cities500 内嵌中文别名与官方省名表，如 `中国 / 香港特别行政区 / 香港 / 旺角`、`中国 / 澳门特别行政区 / 澳门 / 大堂区`、`中国 / 台湾省 / 台北 / 内湖`，繁体对应 `香港特別行政區`、`澳門特別行政區`、`台灣省`）；其他国家城市与区街道**有意保留英文原名**（原因见「地名的汉化范围与理由」）。不联网，数据集只在第一次遇到 GPS 照片时解压加载。`tools/geonames/build_immich_geodata.py` 还可从同一批原始数据生成中文 Immich `/build/geodata` 数据包：中国大陆用官方行政区划全称，港澳台归入中国并采用大陆官方命名，其他国家只汉化国家与 admin1 省/州名、城市与区街道保留英文；同时生成供旧版 Immich 使用的 `i18n-iso-countries` 兼容包。
+- **离线逆地理编码**（`GeoGeocoder`）：数据集随 `PhotoPro.Core.dll` 以 `Geo/geo-data.bin.gz.part*`（1 MB 分片，加载器按顺序拼接）形式分发，由 `tools/geonames/build_geo_data.py` 从 GeoNames（cities500、admin1、countryInfo、alternateNamesV2、CN 全量数据，CC BY 4.0）和 Natural Earth 国界（公有领域）生成。25 km 内人口最多的居民点为**城市**，同一省/州内最近的本地地点为**区 / 街道**（如杭州的 Mishixiang、纽约的 Tribeca、东京的 Eifuku）。25 km 内没有任何居民点的偏远地区，会继续在 **150 km** 内找最近的有常住人口的居民点，给出省/州与近似城市，并把该省/州内最近的本地地点作为区 / 街道（如云南乡村照片 → `Yunnan / Jianshui / Guishan`）；再远则用 0.25° 国家栅格只给出国家。英文界面显示英文地名；中文界面下所有国家的国家与省/州一级名称显示中文（来自 GeoNames alternateNamesV2 与国家/省官方名称，OpenCC 繁体转换），中国大陆与港澳台进一步显示中文城市 / 区街道（中国大陆使用 GeoNames CN 全量数据 ADM2/ADM3/ADM4 官方全称，含市 / 区 / 县 / 街道及民族自治名称，如 `中国 / 浙江省 / 杭州市 / 米市巷街道`、`中国 / 河南省 / 洛阳市 / 洛龙区`、`瀍河回族区`；港澳台使用 cities500 内嵌中文别名与官方省名表，如 `中国 / 香港特别行政区 / 香港 / 旺角`、`中国 / 澳门特别行政区 / 澳门 / 大堂区`、`中国 / 台湾省 / 台北 / 内湖`，繁体对应 `香港特別行政區`、`澳門特別行政區`、`台灣省`）；其他国家城市与区街道**有意保留英文原名**（原因见「地名的汉化范围与理由」）。不联网，数据集只在第一次遇到 GPS 照片时解压加载。`tools/geonames/build_immich_geodata.py` 还可从同一批原始数据生成中文 Immich `/build/geodata` 数据包：中国大陆用官方行政区划全称，港澳台归入中国并采用大陆官方命名，其他国家只汉化国家与 admin1 省/州名、城市与区街道保留英文；同时生成供旧版 Immich 使用的 `i18n-iso-countries` 兼容包。
 - **体积**：安装包约 8.8 MB（LibRaw 0.21 与 libheif 原生库各约 2 MB，LibRaw 202611 快照桥接库约 1.2 MB，加约 4.7 MB 的离线地名数据集）；不需要 Magick.NET（QuickLook 自带 ImageViewer 用的那个约 100 MB）。
 
 ## 项目结构
 
 ```
-quicklook-photo-exif-preview/
+quicklook-photo-pro/
 ├── src/
-│   ├── PhotoExifPreview.Core/              # 跨平台核心库（netstandard2.0 + net8.0）
+│   ├── PhotoPro.Core/              # 跨平台核心库（netstandard2.0 + net8.0）
 │   │   ├── PhotoFormats.cs                 # 扩展名 / 魔数路由
 │   │   ├── JpegProbe.cs                    # JPEG SOF 尺寸与 APP1 Orientation
 │   │   ├── EmbeddedPreviewExtractor.cs     # TIFF IFD / RAF 内嵌 JPEG 提取
@@ -213,15 +215,15 @@ quicklook-photo-exif-preview/
 │   │   ├── GeoGeocoder.cs                  # 离线逆地理编码（内嵌 GeoNames 数据集）
 │   │   ├── Geo/geo-data.bin.gz.part00..04  # 由 tools/geonames/build_geo_data.py 生成的数据集分片
 │   │   └── PreviewPipeline.cs              # 分层预览决策与方向合并规则
-│   ├── QuickLook.Plugin.PhotoExifPreview/  # net462 WPF 插件（无 XAML）
+│   ├── QuickLook.Plugin.PhotoPro/  # net462 WPF 插件（无 XAML）
 │   │   ├── Plugin.cs                       # IViewer 实现
 │   │   ├── PreviewSizing.cs                # 窗口自适应尺寸
 │   │   └── PhotoPreviewPanel.cs            # 图片区 + EXIF 面板
-│   └── PhotoExifPreview.Cli/               # 控制台验证工具（photoexif）
+│   └── PhotoPro.Cli/               # 控制台验证工具（photopro）
 ├── tools/geonames/build_geo_data.py       # 重新生成内嵌逆地理编码数据集
 ├── tools/geonames/build_immich_geodata.py # 生成中文 Immich /build/geodata 数据包
 ├── tools/release.py                       # 一键发布（改版本、测试、打包、CI、校验和、发布）
-├── tests/PhotoExifPreview.Tests/           # xUnit 测试（317 项）
+├── tests/PhotoPro.Tests/           # xUnit 测试（317 项）
 │   └── fixtures/                           # 合成的小 JPEG（无个人数据）
 ├── packaging/
 │   ├── QuickLook.Plugin.Metadata.config    # .qlplugin 元数据
@@ -243,14 +245,14 @@ quicklook-photo-exif-preview/
 
 ```bash
 # 1. 单元测试（合成样例）
-dotnet test tests/PhotoExifPreview.Tests/PhotoExifPreview.Tests.csproj
+dotnet test tests/PhotoPro.Tests/PhotoPro.Tests.csproj
 
 # 2. 用你自己的 Sony ARW 做端到端冒烟测试（文件不会被提交）
-PHOTOEXIF_TEST_ARW="/path/to/A7V06409.ARW" \
-  dotnet test tests/PhotoExifPreview.Tests/PhotoExifPreview.Tests.csproj
+PHOTOPRO_TEST_ARW="/path/to/A7V06409.ARW" \
+  dotnet test tests/PhotoPro.Tests/PhotoPro.Tests.csproj
 
 # 3. 命令行验证任意照片：打印 EXIF、写出预览图与报告
-dotnet run --project src/PhotoExifPreview.Cli -- /path/to/photo.ARW --out-dir out --all-tags
+dotnet run --project src/PhotoPro.Cli -- /path/to/photo.ARW --out-dir out --all-tags
 #    加 --lang en 可输出英文报告与 EXIF 标签
 
 # 4. 打包 .qlplugin（输出到 artifacts/）
@@ -261,7 +263,7 @@ python3 tools/release.py 1.15.0 --notes-file /tmp/release-v1.15.0-notes.md
 ```
 
 在 Windows 上运行 CLI 验证 LibRaw / libheif 路径时，可以把解压后的包目录中的原生库路径传给环境变量：
-`PHOTOEXIF_LIBRAW_DIR=...\libraw`、`PHOTOEXIF_LIBHEIF_DIR=...\libheif`。
+`PHOTOPRO_LIBRAW_DIR=...\libraw`、`PHOTOPRO_LIBHEIF_DIR=...\libheif`。
 
 ### 本地验证记录（macOS 交叉构建）
 
@@ -275,7 +277,7 @@ python3 tools/release.py 1.15.0 --notes-file /tmp/release-v1.15.0-notes.md
 
 ## Windows 实测清单
 
-1. 双击 `QuickLook.Plugin.PhotoExifPreview-3.0.0.qlplugin` → QuickLook 弹出安装面板 → 安装 → 退出并重启 QuickLook。
+1. 双击 `QuickLook.Plugin.PhotoPro-4.0.0.qlplugin` → QuickLook 弹出安装面板 → 安装 → 退出并重启 QuickLook。
 2. 选中一张 Alpha 7 V 的 **ARW** 按空格：
    - 画面方向正确、满幅 3:2，无黑边、无裁切错位；
    - 左下角徽标显示 `相机内嵌 JPEG · JpgFromRaw · 7008 × 4672 · 全尺寸 · 14-bit · Sony Lossless Compressed RAW 2`；
