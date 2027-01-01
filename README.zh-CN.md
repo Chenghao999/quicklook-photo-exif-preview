@@ -30,8 +30,8 @@
 | 插件 | 状态 | 功能 |
 | --- | --- | --- |
 | **Photo Pro**（本页） | v3.0.0 | 照片与相机 RAW 预览 + 完整 EXIF 信息面板 |
-| [Video Pro](src/QuickLook.Plugin.VideoPro/README.zh-CN.md) | 0.1.0-beta.2 | 视频播放（LibVLC）、元数据面板、倍速播放、帧直方图、SRT/ASS/SSA/VTT 字幕、多音轨切换、离线 GPS 地名 |
-| [Audio Pro](src/QuickLook.Plugin.AudioPro/README.zh-CN.md) | 0.1.0-beta.2 | 音频播放（LibVLC）、标签、封面、LRC 歌词高亮、多音轨切换、倍速播放 |
+| [Video Pro](https://github.com/Chenghao999/quicklook-video-pro/blob/main/README.zh-CN.md) | 0.1.0-beta.2 | 视频播放（LibVLC）、元数据面板、倍速播放、帧直方图、SRT/ASS/SSA/VTT 字幕、多音轨切换、离线 GPS 地名 |
+| [Audio Pro](https://github.com/Chenghao999/quicklook-audio-pro/blob/main/README.zh-CN.md) | 0.1.0-beta.2 | 音频播放（LibVLC）、标签、封面、LRC 歌词高亮、多音轨切换、倍速播放 |
 
 ---
 

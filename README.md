@@ -30,8 +30,8 @@ Looking for something else? Browse the community-maintained [QuickLook Available
 | Plugin | Status | What it does |
 | --- | --- | --- |
 | **Photo Pro** (this page) | v3.0.0 | Photo & camera RAW preview with a complete EXIF panel |
-| [Video Pro](src/QuickLook.Plugin.VideoPro/README.md) | 0.1.0-beta.2 | Video playback (LibVLC), metadata panel, playback speed, frame histogram, SRT/ASS/SSA/VTT subtitles, multiple audio tracks, offline GPS place names |
-| [Audio Pro](src/QuickLook.Plugin.AudioPro/README.md) | 0.1.0-beta.2 | Audio playback (LibVLC), tags, cover art, LRC lyrics with highlight, multiple audio tracks, playback speed |
+| [Video Pro](https://github.com/Chenghao999/quicklook-video-pro) | 0.1.0-beta.2 | Video playback (LibVLC), metadata panel, playback speed, frame histogram, SRT/ASS/SSA/VTT subtitles, multiple audio tracks, offline GPS place names |
+| [Audio Pro](https://github.com/Chenghao999/quicklook-audio-pro) | 0.1.0-beta.2 | Audio playback (LibVLC), tags, cover art, LRC lyrics with highlight, multiple audio tracks, playback speed |
 
 ---
 
