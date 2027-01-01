@@ -27,16 +27,21 @@ jobs:
           dotnet-version: 8.0.x
 
       - name: Run unit tests
-        run: dotnet test tests/PhotoExifPreview.Tests/PhotoExifPreview.Tests.csproj -c Release --verbosity minimal
+        run: |
+          dotnet test tests/PhotoExifPreview.Tests/PhotoExifPreview.Tests.csproj -c Release --verbosity minimal
+          dotnet test tests/MediaPreview.Tests/MediaPreview.Tests.csproj -c Release --verbosity minimal
 
       - name: Pack .qlplugin
         shell: bash
-        run: ./packaging/pack.sh
+        run: |
+          ./packaging/pack.sh --plugin photo
+          ./packaging/pack.sh --plugin video
+          ./packaging/pack.sh --plugin audio
 
       - name: Upload package artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: QuickLook.Plugin.PhotoExifPreview-${{ matrix.os }}
+          name: QuickLook.Pro-${{ matrix.os }}
           path: artifacts/*.qlplugin
           if-no-files-found: error
 
