@@ -17,7 +17,7 @@ namespace MediaPreview.Tests
         [InlineData("VideoPro", "en", LocKeys.VideoTagline, "Video metadata preview and playback — coming soon")]
         [InlineData("VideoPro", "zh-CN", LocKeys.File, "文件")]
         [InlineData("VideoPro", "zh-TW", LocKeys.File, "檔案")]
-        [InlineData("VideoPro", "de-DE", LocKeys.VideoTagline, "Video metadata preview and playback — coming soon")] // English fallback
+        [InlineData("VideoPro", "de-DE", LocKeys.VideoTagline, "Video-Metadatenvorschau und Wiedergabe — bald verfügbar")]
         [InlineData("AudioPro", "zh-CN", LocKeys.AudioTagline, "音频元数据、标签与播放预览 — 即将推出")]
         [InlineData("AudioPro", "zh-TW", LocKeys.Placeholder, "開發中，功能即將加入")]
         public void Translations_resolve_with_language_fallback(string plugin, string locale, string key, string expected)
