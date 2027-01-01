@@ -11,7 +11,7 @@
     <Nullable>disable</Nullable>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <PlatformTarget>AnyCPU</PlatformTarget>
-    <Version>0.1.0</Version>
+    <Version>0.1.0-beta.1</Version>
     <Product>Audio Pro</Product>
     <Company>Chenghao Li</Company>
     <Description>Audio metadata, tags and playback preview for QuickLook (Windows). Work in progress.</Description>

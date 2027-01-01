@@ -11,7 +11,7 @@
     <Nullable>disable</Nullable>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <PlatformTarget>AnyCPU</PlatformTarget>
-    <Version>0.1.0</Version>
+    <Version>0.1.0-beta.1</Version>
     <Product>Video Pro</Product>
     <Company>Chenghao Li</Company>
     <Description>Video metadata preview and playback for QuickLook (Windows). Work in progress.</Description>

@@ -11,9 +11,17 @@ namespace MediaPreview.Tests
         [InlineData("/home/user/clip.mov", MediaKind.Video)]
         [InlineData(@"D:\shoot\A001.MKV", MediaKind.Video)]
         [InlineData(@"D:\shoot\clip.insv", MediaKind.Video)]
+        [InlineData(@"D:\shoot\clip.qt", MediaKind.Video)]
+        [InlineData(@"D:\shoot\clip.webm", MediaKind.Video)]
+        [InlineData(@"D:\shoot\clip.m2ts", MediaKind.Video)]
+        [InlineData(@"D:\shoot\clip.mxf", MediaKind.Video)]
         [InlineData(@"C:\music\song.mp3", MediaKind.Audio)]
         [InlineData(@"C:\music\song.FLAC", MediaKind.Audio)]
         [InlineData(@"C:\music\song.m4a", MediaKind.Audio)]
+        [InlineData(@"C:\music\song.opus", MediaKind.Audio)]
+        [InlineData(@"C:\music\song.dts", MediaKind.Audio)]
+        [InlineData(@"C:\music\track.mod", MediaKind.Audio)]
+        [InlineData(@"C:\music\track.xm", MediaKind.Audio)]
         [InlineData(@"C:\photos\IMG_0001.JPG", MediaKind.Unknown)]
         [InlineData(@"C:\photos\DSC0001.ARW", MediaKind.Unknown)]
         [InlineData(@"C:\photos\clip.lrv", MediaKind.Unknown)]   // 360° proxy stays with Photo Pro
@@ -48,6 +56,32 @@ namespace MediaPreview.Tests
             Assert.False(MediaFormats.CanHandle(@"C:\song.mp3", MediaKind.Video));
             Assert.True(MediaFormats.CanHandle(@"C:\song.mp3", MediaKind.Audio));
             Assert.False(MediaFormats.CanHandle(@"C:\photo.jpg", MediaKind.Video));
+        }
+
+        [Fact]
+        public void TypeScript_sources_are_not_claimed_as_mpeg_transport_streams()
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "lumen-media-tests-" + System.Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            try
+            {
+                string script = Path.Combine(folder, "index.ts");
+                File.WriteAllText(script, "export const answer: number = 42;\n");
+                Assert.Equal(MediaKind.Video, MediaFormats.Classify(script));
+                Assert.False(MediaFormats.CanHandle(script, MediaKind.Video));
+
+                string stream = Path.Combine(folder, "clip.ts");
+                byte[] packets = new byte[512];
+                packets[0] = 0x47;
+                packets[188] = 0x47;
+                packets[376] = 0x47;
+                File.WriteAllBytes(stream, packets);
+                Assert.True(MediaFormats.CanHandle(stream, MediaKind.Video));
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
         }
 
         [Fact]

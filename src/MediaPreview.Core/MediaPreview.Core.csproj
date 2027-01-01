@@ -6,7 +6,7 @@
     <Nullable>disable</Nullable>
     <RootNamespace>MediaPreview.Core</RootNamespace>
     <AssemblyName>MediaPreview.Core</AssemblyName>
-    <Version>0.1.0</Version>
+    <Version>0.1.0-beta.1</Version>
     <Authors>Chenghao Li</Authors>
     <Description>Shared format detection and UI language helpers for the QuickLook Video Pro and Audio Pro plugins.</Description>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>

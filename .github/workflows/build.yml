@@ -45,20 +45,34 @@ jobs:
           path: artifacts/*.qlplugin
           if-no-files-found: error
 
-      - name: Attach packages to the matching GitHub release
+      - name: Attach packages to the matching GitHub releases
         if: github.event_name != 'pull_request' && matrix.os == 'ubuntu-latest'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          VERSION=$(python3 -c "import re;print(re.search(r'<Version>([^<]+)', open('packaging/QuickLook.Plugin.Metadata.config', encoding='utf-8').read()).group(1))" 2>/dev/null || python -c "import re;print(re.search(r'<Version>([^<]+)', open('packaging/QuickLook.Plugin.Metadata.config', encoding='utf-8').read()).group(1))")
-          TAG="v$VERSION"
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            (cd artifacts && sha256sum "QuickLook.Plugin.PhotoExifPreview-${VERSION}.qlplugin" "QuickLook.Plugin.PhotoExifPreview-${VERSION}.zip" > SHA256SUMS.txt)
-            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
-              "artifacts/QuickLook.Plugin.PhotoExifPreview-${VERSION}.qlplugin" \
-              "artifacts/QuickLook.Plugin.PhotoExifPreview-${VERSION}.zip" \
-              "artifacts/SHA256SUMS.txt"
-          else
-            echo "Release $TAG not found; skipping release upload"
-          fi
+          # attach <metadata config> <package base name> <tag prefix>
+          #   Photo Pro:  tag v<version>
+          #   Video Pro:  tag videopro-v<version>
+          #   Audio Pro:  tag audiopro-v<version>
+          attach() {
+            local config="$1" asset="$2" prefix="$3"
+            local version tag
+            version=$(python3 -c "import re,sys;print(re.search(r'<Version>([^<]+)', open(sys.argv[1], encoding='utf-8').read()).group(1).strip())" "$config" 2>/dev/null \
+              || python -c "import re,sys;print(re.search(r'<Version>([^<]+)', open(sys.argv[1], encoding='utf-8').read()).group(1).strip())" "$config")
+            tag="${prefix}${version}"
+            if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              echo "Release $tag not found; skipping release upload"
+              return 0
+            fi
+            local sums="artifacts/sums-${prefix:-photo}"
+            mkdir -p "$sums"
+            (cd artifacts && sha256sum "${asset}-${version}.qlplugin" "${asset}-${version}.zip" > "../$sums/SHA256SUMS.txt")
+            gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber \
+              "artifacts/${asset}-${version}.qlplugin" \
+              "artifacts/${asset}-${version}.zip" \
+              "$sums/SHA256SUMS.txt"
+          }
+          attach packaging/QuickLook.Plugin.Metadata.config QuickLook.Plugin.PhotoExifPreview "v"
+          attach packaging/videopro/QuickLook.Plugin.Metadata.config QuickLook.Plugin.VideoPro "videopro-v"
+          attach packaging/audiopro/QuickLook.Plugin.Metadata.config QuickLook.Plugin.AudioPro "audiopro-v"
