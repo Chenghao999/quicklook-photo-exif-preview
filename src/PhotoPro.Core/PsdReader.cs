@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Text;
@@ -11,8 +12,17 @@ namespace PhotoPro.Core
     /// (raw, PackBits RLE or ZIP compression) to RGB24, downscaled to <see cref="MaxEdge"/> while
     /// decoding so very large documents stay cheap. Editing is never attempted.
     /// </summary>
+    public sealed class PsdLayerInfo
+    {
+        public string Name { get; set; }
+        public int Opacity { get; set; } = 255;
+        public bool Hidden { get; set; }
+    }
+
     public sealed class PsdReadResult
     {
+        /// <summary>Layer names (top-most first, capped at 50) parsed from the layer records.</summary>
+        public List<PsdLayerInfo> Layers { get; set; } = new List<PsdLayerInfo>();
         public int Width { get; set; }
         public int Height { get; set; }
         public int Depth { get; set; }
@@ -186,22 +196,32 @@ namespace PhotoPro.Core
             }
             stream.Position = Math.Min(stream.Length, resourcesEnd);
 
-            // --- layer and mask information (only the layer count is needed) ---
+            // --- layer and mask information (layer count and layer names) ---
             try
             {
                 long layerMaskLength = psb ? ReadU64Exact(stream) : ReadU32Exact(stream);
-                long layerMaskEnd = stream.Position + layerMaskLength;
+                long layerMaskEnd = Math.Min(stream.Length, stream.Position + layerMaskLength);
                 if (layerMaskLength > 0)
                 {
                     long layerInfoLength = psb ? ReadU64Exact(stream) : ReadU32Exact(stream);
                     if (layerInfoLength > 0)
                     {
+                        long infoStart = stream.Position;
+                        long infoEnd = Math.Min(layerMaskEnd, infoStart + layerInfoLength);
                         int layerCount = (short)(((stream.ReadByte() & 0xFF) << 8) | (stream.ReadByte() & 0xFF));
                         result.LayerCount = Math.Abs(layerCount);
                         result.MergedAlpha = layerCount < 0;
+                        try
+                        {
+                            ReadLayerRecords(stream, psb, Math.Abs(layerCount), infoEnd, result.Layers);
+                        }
+                        catch
+                        {
+                            // Layer names are optional metadata; keep the count and the composite.
+                        }
                     }
                 }
-                stream.Position = Math.Min(stream.Length, layerMaskEnd);
+                stream.Position = layerMaskEnd;
             }
             catch
             {
@@ -219,6 +239,125 @@ namespace PhotoPro.Core
                 result.Warning = ex.Message;
             }
             return result;
+        }
+
+        private const int MaxListedLayers = 50;
+
+        /// <summary>
+        /// Walks the layer records after the 2-byte layer count and collects each layer's name
+        /// (the Unicode <c>luni</c> block wins over the legacy Pascal name), opacity and visibility.
+        /// Group start/end divider records (<c>lsct</c> type 3, names starting with "&lt;/") are skipped.
+        /// </summary>
+        private static void ReadLayerRecords(Stream stream, bool psb, int layerCount, long infoEnd, List<PsdLayerInfo> layers)
+        {
+            for (int i = 0; i < layerCount && stream.Position + 18 <= infoEnd; i++)
+            {
+                Skip(stream, 16); // top, left, bottom, right
+                int channelCount = ((stream.ReadByte() & 0xFF) << 8) | (stream.ReadByte() & 0xFF);
+                if (channelCount < 0 || channelCount > 64)
+                    break;
+                Skip(stream, (long)channelCount * (psb ? 10 : 6)); // id (2) + data length (4 / 8)
+                Skip(stream, 4); // blend mode signature
+                Skip(stream, 4); // blend mode key
+                int opacity = stream.ReadByte() & 0xFF;
+                Skip(stream, 1); // clipping
+                int flags = stream.ReadByte() & 0xFF;
+                Skip(stream, 1); // filler
+                long extraLength = ReadU32Exact(stream);
+                long extraEnd = Math.Min(infoEnd, stream.Position + extraLength);
+                if (extraEnd < stream.Position)
+                    break;
+
+                long maskLength = ReadU32Exact(stream);
+                Skip(stream, maskLength);
+                long blendingLength = ReadU32Exact(stream);
+                Skip(stream, blendingLength);
+
+                int nameLength = stream.ReadByte();
+                if (nameLength < 0)
+                    break;
+                var nameBytes = ReadExact(stream, nameLength, "PSD layer name");
+                string name = Encoding.GetEncoding(28591).GetString(nameBytes);
+                int pascalTotal = 1 + nameLength;
+                Skip(stream, (4 - (pascalTotal & 3)) & 3);
+
+                bool divider = false;
+                long pos = stream.Position;
+                while (pos + 12 <= extraEnd)
+                {
+                    stream.Position = pos;
+                    string signature = Encoding.ASCII.GetString(ReadExact(stream, 4, "PSD layer block signature"));
+                    if (signature != "8BIM" && signature != "8B64")
+                        break;
+                    string key = Encoding.ASCII.GetString(ReadExact(stream, 4, "PSD layer block key"));
+                    long length = ReadU32Exact(stream);
+                    if (IsEightByteLengthKey(key))
+                        length = (length << 32) | ReadU32Exact(stream);
+                    long dataStart = stream.Position;
+                    if (dataStart + length > extraEnd)
+                        break;
+                    if (key == "luni" && length >= 4)
+                    {
+                        var unicode = ReadExact(stream, (int)Math.Min(length, 4096), "PSD Unicode layer name");
+                        int charCount = (int)ReadU32(unicode, 0);
+                        int maxChars = Math.Min(charCount, (unicode.Length - 4) / 2);
+                        var chars = new StringBuilder(maxChars);
+                        for (int c = 0; c < maxChars; c++)
+                        {
+                            char ch = (char)((unicode[4 + c * 2] << 8) | unicode[5 + c * 2]);
+                            if (ch != '\0')
+                                chars.Append(ch);
+                        }
+                        if (chars.Length > 0)
+                            name = chars.ToString();
+                    }
+                    else if (key == "lsct" && length >= 4)
+                    {
+                        var section = ReadExact(stream, 4, "PSD section divider");
+                        long type = ReadU32(section, 0);
+                        if (type == 3)
+                            divider = true;
+                    }
+                    pos = dataStart + length;
+                }
+                stream.Position = extraEnd;
+
+                if (!divider && !string.IsNullOrEmpty(name) && !name.StartsWith("</"))
+                {
+                    if (layers.Count < MaxListedLayers)
+                    {
+                        layers.Add(new PsdLayerInfo
+                        {
+                            Name = name.Trim(),
+                            Opacity = (int)Math.Round(opacity * 100.0 / 255.0),
+                            Hidden = (flags & 0x02) != 0,
+                        });
+                    }
+                }
+            }
+        }
+
+        private static bool IsEightByteLengthKey(string key)
+        {
+            switch (key)
+            {
+                case "LMsk":
+                case "Lr16":
+                case "Lr32":
+                case "Layr":
+                case "Mt16":
+                case "Mt32":
+                case "Mtrn":
+                case "Alph":
+                case "FMsk":
+                case "lnk2":
+                case "FEid":
+                case "FXid":
+                case "PxSD":
+                    return true;
+                default:
+                    return false;
+            }
         }
 
         private static void DecodeComposite(Stream stream, bool psb, PsdReadResult result, byte[] palette, int maxEdge)

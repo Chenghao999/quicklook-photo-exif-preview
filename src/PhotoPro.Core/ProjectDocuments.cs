@@ -140,6 +140,20 @@ namespace PhotoPro.Core
 
             AddCreditSection(meta, lang, xmp);
 
+            if (psd.Layers != null && psd.Layers.Count > 0)
+            {
+                var layerSection = new InfoSection(lang.Get(LocKeys.T0289));
+                for (int i = 0; i < psd.Layers.Count; i++)
+                {
+                    var layer = psd.Layers[i];
+                    string value = layer.Name;
+                    if (layer.Opacity < 100)
+                        value += " · " + layer.Opacity.ToString(CultureInfo.InvariantCulture) + "%";
+                    layerSection.Items.Add(new InfoItem((i + 1).ToString(CultureInfo.InvariantCulture), value));
+                }
+                meta.Sections.Add(layerSection);
+            }
+
             if (psd.HasComposite)
             {
                 byte[] pixels = psd.RgbPixels;

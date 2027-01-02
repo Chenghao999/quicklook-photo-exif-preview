@@ -88,12 +88,12 @@ Extension set is identical to lumen-raw's RAW list (`arw sr2 srf crw cr2 cr3 nef
 
 - **360° panoramas**: XMP GPano equirectangular JPG/JPEG and Insta360 `.insp` / `.lrv` / `.insv` (with its `.lrv` proxy) are shown as an interactive sphere via WebView2 + Photo Sphere Viewer / three.js (camera motion data keeps the horizon level).
 
-### Design project files (read-only, preview 4.1.0-beta.3)
+### Design project files (read-only, preview 4.1.0-beta.4)
 
 | Format | Extensions | Preview | Document panel |
 | --- | --- | --- | --- |
-| Photoshop | `.psd` `.psb` `.psdt` | Flattened composite decoded to RGB (raw / PackBits RLE / ZIP incl. 16-bit prediction; RGB, Grayscale, CMYK, Indexed, Bitmap, Duotone, Lab; 8 / 16 / 32-bit; downscaled to 3840 px while decoding). Multichannel files fall back to the embedded JPEG thumbnail (resource 1036). | Colour mode, bit depth, channels, layer count, resolution (DPI), dimensions, ICC profile, XMP title / author / copyright / software / created / modified |
-| Illustrator | `.ai` (PDF-compatible) | Largest embedded JPEG image (DCTDecode XObject); vector-only files show document details only | Dimensions, format, file size, XMP software (Creative Cloud version), title / author / copyright / dates |
+| Photoshop | `.psd` `.psb` `.psdt` | Flattened composite decoded to RGB (raw / PackBits RLE / ZIP incl. 16-bit prediction; RGB, Grayscale, CMYK, Indexed, Bitmap, Duotone, Lab; 8 / 16 / 32-bit; downscaled to 3840 px while decoding). Multichannel files fall back to the embedded JPEG thumbnail (resource 1036). | Colour mode, bit depth, channels, layer count, resolution (DPI), dimensions, ICC profile, XMP title / author / copyright / software / created / modified; Layers section lists up to 50 layer names (Unicode `luni` names, opacity when below 100%, group dividers skipped) |
+| Illustrator | `.ai` (PDF-compatible) | Largest embedded JPEG image (DCTDecode XObject); vector-only files show document details only (XMP read from plain or Flate-compressed metadata streams) | Dimensions, format, file size, XMP software (Creative Cloud version), title / author / copyright / dates |
 | Lightroom catalog | `.lrcat` (SQLite) | No picture — summary note only | Catalogue version, photos, folders, collections, format, file size |
 | Krita | `.kra` | `mergedimage.png` (or `preview.png`) | Dimensions, layers, format, file size, Krita version |
 | Sketch | `.sketch` | `previews/preview.png` | Dimensions, format, file size, Sketch version |

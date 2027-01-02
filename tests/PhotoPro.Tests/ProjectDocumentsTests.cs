@@ -93,8 +93,72 @@ public class ProjectDocumentsTests : IDisposable
         return ms.ToArray();
     }
 
+    private sealed class TestLayer
+    {
+        public string PascalName;
+        public string UnicodeName;
+        public int Opacity = 255;
+        public int Flags;
+        public long SectionType; // -1 = none, otherwise lsct type (3 = group end)
+    }
+
+    private static byte[] LayerRecord(TestLayer layer)
+    {
+        var extra = new MemoryStream();
+        Be32(extra, 0); // mask data length
+        Be32(extra, 0); // blending ranges length
+        byte[] pascal = Encoding.ASCII.GetBytes(layer.PascalName ?? string.Empty);
+        extra.WriteByte((byte)pascal.Length);
+        extra.Write(pascal);
+        int pad = (4 - ((1 + pascal.Length) & 3)) & 3;
+        for (int i = 0; i < pad; i++)
+            extra.WriteByte(0);
+        if (layer.UnicodeName != null)
+        {
+            var block = new MemoryStream();
+            Be32(block, layer.UnicodeName.Length);
+            foreach (char ch in layer.UnicodeName)
+            {
+                block.WriteByte((byte)(ch >> 8));
+                block.WriteByte((byte)ch);
+            }
+            var data = block.ToArray();
+            extra.Write(Encoding.ASCII.GetBytes("8BIM"));
+            extra.Write(Encoding.ASCII.GetBytes("luni"));
+            Be32(extra, data.Length);
+            extra.Write(data);
+        }
+        if (layer.SectionType >= 0)
+        {
+            extra.Write(Encoding.ASCII.GetBytes("8BIM"));
+            extra.Write(Encoding.ASCII.GetBytes("lsct"));
+            Be32(extra, 4);
+            Be32(extra, layer.SectionType);
+        }
+
+        var ms = new MemoryStream();
+        Be32(ms, 0); Be32(ms, 0); Be32(ms, 2); Be32(ms, 2); // rect
+        Be16(ms, 3);
+        for (int c = 0; c < 3; c++)
+        {
+            Be16(ms, c);
+            Be32(ms, 0); // channel data length
+        }
+        ms.Write(Encoding.ASCII.GetBytes("8BIM"));
+        ms.Write(Encoding.ASCII.GetBytes("norm"));
+        ms.WriteByte((byte)layer.Opacity);
+        ms.WriteByte(0); // clipping
+        ms.WriteByte((byte)layer.Flags);
+        ms.WriteByte(0); // filler
+        var extraBytes = extra.ToArray();
+        Be32(ms, extraBytes.Length);
+        ms.Write(extraBytes);
+        return ms.ToArray();
+    }
+
     private static byte[] BuildPsd(int width, int height, int depth, int mode, int channels, byte compression,
-        byte[] imageData, IEnumerable<byte[]> resources = null, int version = 1, short layerCount = 0, byte[] palette = null)
+        byte[] imageData, IEnumerable<byte[]> resources = null, int version = 1, short layerCount = 0, byte[] palette = null,
+        IEnumerable<TestLayer> layers = null)
     {
         var ms = new MemoryStream();
         ms.Write(Encoding.ASCII.GetBytes("8BPS"));
@@ -120,19 +184,19 @@ public class ProjectDocumentsTests : IDisposable
         Be32(ms, resourceBytes.Length);
         ms.Write(resourceBytes);
 
-        if (layerCount != 0)
+        if (layerCount != 0 || layers != null)
         {
             var section = new MemoryStream();
+            var layerInfo = new MemoryStream();
+            Be16(layerInfo, (ushort)layerCount);
+            foreach (var layer in layers ?? Enumerable.Empty<TestLayer>())
+                layerInfo.Write(LayerRecord(layer));
+            var layerInfoBytes = layerInfo.ToArray();
             if (version == 2)
-            {
-                Be64(section, 2);
-                Be16(section, (ushort)layerCount);
-            }
+                Be64(section, layerInfoBytes.Length);
             else
-            {
-                Be32(section, 2);
-                Be16(section, (ushort)layerCount);
-            }
+                Be32(section, layerInfoBytes.Length);
+            section.Write(layerInfoBytes);
             var sectionBytes = section.ToArray();
             if (version == 2)
                 Be64(ms, sectionBytes.Length);
@@ -473,6 +537,33 @@ public class ProjectDocumentsTests : IDisposable
     }
 
     [Fact]
+    public void Psd_LayerRecords_NameOpacityVisibilityAndUnicodeNames()
+    {
+        var layers = new[]
+        {
+            new TestLayer { PascalName = "Background", Opacity = 255, Flags = 0 },
+            new TestLayer { PascalName = "layer2", UnicodeName = "图层 2", Opacity = 128, Flags = 0x02 },
+            new TestLayer { PascalName = "</Layer group>", SectionType = 3 },
+        };
+        var psd = BuildPsd(2, 2, 8, 3, 3, 0, RgbPlanes, layerCount: 3, layers: layers);
+        var path = WriteTemp("layers.psd", psd);
+        var result = PreviewPipeline.Build(path, UiLanguage.English);
+        Assert.Null(result.ErrorMessage);
+        Assert.Equal("3", result.Metadata.Sections.Single(s => s.Title == "Photoshop document").Items.Single(i => i.Label == "Layers").Value);
+
+        var layerSection = Assert.Single(result.Metadata.Sections, s => s.Title == "Layers");
+        Assert.Equal(2, layerSection.Items.Count);
+        Assert.Equal("Background", layerSection.Items[0].Value);
+        Assert.Equal("图层 2 · 50%", layerSection.Items[1].Value);
+
+        var parsed = PsdReader.Read(path);
+        Assert.Equal(2, parsed.Layers.Count);
+        Assert.False(parsed.Layers[0].Hidden);
+        Assert.True(parsed.Layers[1].Hidden);
+        Assert.Equal(50, parsed.Layers[1].Opacity);
+    }
+
+    [Fact]
     public void Psd_UnsupportedComposite_FallsBackToThumbnailResource()
     {
         var jpeg = new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 0, 0x10, (byte)'J', (byte)'F', (byte)'I', (byte)'F', 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0xFF, 0xD9 };
@@ -538,6 +629,23 @@ public class ProjectDocumentsTests : IDisposable
         Assert.Equal(6, result.PixelWidth);
         Assert.Equal(4, result.PixelHeight);
         Assert.Equal(6, result.Metadata.Width);
+        var credit = Assert.Single(result.Metadata.Sections, s => s.Title == "Author & copyright");
+        Assert.Contains(credit.Items, i => i.Label == "Title" && i.Value == "Logo");
+        Assert.Contains(credit.Items, i => i.Label == "Software / firmware" && i.Value == "Adobe Illustrator 2026");
+    }
+
+    [Fact]
+    public void Ai_FlateCompressedXmpMetadata_IsInflated()
+    {
+        var compressed = new MemoryStream();
+        using (var zlib = new ZLibStream(compressed, CompressionLevel.Optimal, leaveOpen: true))
+            zlib.Write(Encoding.UTF8.GetBytes(AiXmp));
+        var ms = new MemoryStream();
+        ms.Write(Encoding.ASCII.GetBytes("%PDF-1.7\n1 0 obj\n<< /Type /Metadata /Subtype /XML /Filter /FlateDecode /Length " + compressed.Length + " >>\nstream\n"));
+        ms.Write(compressed.ToArray());
+        ms.Write(Encoding.ASCII.GetBytes("\nendstream\nendobj\n%%EOF\n"));
+        var path = WriteTemp("vector-compressed.ai", ms.ToArray());
+        var result = PreviewPipeline.Build(path, UiLanguage.English);
         var credit = Assert.Single(result.Metadata.Sections, s => s.Title == "Author & copyright");
         Assert.Contains(credit.Items, i => i.Label == "Title" && i.Value == "Logo");
         Assert.Contains(credit.Items, i => i.Label == "Software / firmware" && i.Value == "Adobe Illustrator 2026");

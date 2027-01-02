@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.IO.Compression;
 using System.Text;
 
 namespace PhotoPro.Core
@@ -65,7 +66,7 @@ namespace PhotoPro.Core
                 return result;
             }
             result.IsPdfCompatible = true;
-            result.XmpText = FindXmp(data);
+            result.XmpText = FindXmp(data) ?? FindCompressedXmp(data);
             FindLargestJpeg(data, result);
             return result;
         }
@@ -94,6 +95,84 @@ namespace PhotoPro.Core
                 if (length > 4 * 1024 * 1024)
                     continue;
                 return Encoding.UTF8.GetString(data, start, length);
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Illustrator usually writes the XMP metadata stream compressed (FlateDecode). Find an
+        /// XML metadata stream whose dictionary mentions Metadata/XML + FlateDecode, inflate it
+        /// (bounded) and return the XMP packet.
+        /// </summary>
+        private static string FindCompressedXmp(byte[] data)
+        {
+            int search = 0;
+            while (true)
+            {
+                int streamKeyword = IndexOf(data, Ascii("stream"), search);
+                if (streamKeyword < 0)
+                    break;
+                search = streamKeyword + 6;
+                if (streamKeyword >= 3 && data[streamKeyword - 3] == 'd' && data[streamKeyword - 2] == 'n' && data[streamKeyword - 1] == 'e')
+                    continue;
+                int dictStart = Math.Max(0, streamKeyword - 2048);
+                string dict = Encoding.ASCII.GetString(data, dictStart, streamKeyword - dictStart);
+                int dictOpen = dict.LastIndexOf("<<", StringComparison.Ordinal);
+                if (dictOpen < 0)
+                    continue;
+                dict = dict.Substring(dictOpen);
+                if (dict.IndexOf("/FlateDecode", StringComparison.Ordinal) < 0)
+                    continue;
+                if (dict.IndexOf("/Metadata", StringComparison.Ordinal) < 0 &&
+                    dict.IndexOf("/XML", StringComparison.Ordinal) < 0)
+                    continue;
+                int dataStart = streamKeyword + 6;
+                if (dataStart < data.Length && data[dataStart] == 0x0D) dataStart++;
+                if (dataStart < data.Length && data[dataStart] == 0x0A) dataStart++;
+                int end = IndexOf(data, Ascii("endstream"), dataStart);
+                if (end < 0)
+                    break;
+                int length = end - dataStart;
+                if (length < 4 || length > 64 * 1024 * 1024)
+                {
+                    search = end + 9;
+                    continue;
+                }
+                try
+                {
+                    // zlib wrapper: skip the 2-byte header, then inflate the raw deflate stream.
+                    using (var input = new MemoryStream(data, dataStart + 2, length - 2, false))
+                    using (var deflate = new DeflateStream(input, CompressionMode.Decompress))
+                    using (var output = new MemoryStream())
+                    {
+                        var buffer = new byte[16384];
+                        int total = 0;
+                        int read;
+                        while ((read = deflate.Read(buffer, 0, buffer.Length)) > 0)
+                        {
+                            output.Write(buffer, 0, read);
+                            total += read;
+                            if (total > 8 * 1024 * 1024)
+                                break;
+                        }
+                        if (total > 0)
+                        {
+                            string text = Encoding.UTF8.GetString(output.GetBuffer(), 0, (int)output.Length);
+                            if (text.IndexOf("<x:xmpmeta", StringComparison.Ordinal) >= 0 ||
+                                text.IndexOf("<rdf:RDF", StringComparison.Ordinal) >= 0)
+                            {
+                                string packet = FindXmp(Encoding.UTF8.GetBytes(text));
+                                if (packet != null)
+                                    return packet;
+                            }
+                        }
+                    }
+                }
+                catch
+                {
+                    // Not a valid zlib stream: keep scanning.
+                }
+                search = end + 9;
             }
             return null;
         }

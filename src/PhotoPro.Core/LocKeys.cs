@@ -291,5 +291,6 @@ namespace PhotoPro.Core
         public const string T0286 = "T0286";
         public const string T0287 = "T0287";
         public const string T0288 = "T0288";
+        public const string T0289 = "T0289";
     }
 }
