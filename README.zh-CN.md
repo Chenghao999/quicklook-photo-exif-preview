@@ -73,7 +73,7 @@ Sony ARW 和其他品牌的 RAW 走同一套预览管线（见[支持的格式](
 - **翻看飞快**：最近看过的照片、解码位图和磁盘缓存都会保留，同文件夹的前后各两张会在后台预取，方向键连续翻看几乎无等待。
 - **顺手的小操作**：按 `I` 隐藏 / 显示面板，按 `H` 显示 / 隐藏面板中机型与镜头下方的直方图（表头可切换「彩色」/「纯白」），按 `R` / `Shift+R` 顺时针 / 逆时针旋转预览 90°（`Ctrl+R` 重置，不修改文件），按 `1` 或 Ctrl + 滚轮缩放，放大后可拖动平移，还可以把窗口置顶，方便边看边操作。
 - **多架构**：与官方 QuickLook 宿主目标一致，原生库按架构分目录随包提供 **x64、x86 与 ARM64** 三套（`libraw23/{x64,x86,arm64}`、`libheif/{x64,x86,arm64}`），加载器按当前进程架构选择对应目录。
-- **360° 全景**：内置 360° 照片/视频查看（借鉴并集成 QuickLook.Plugin.SphereViewer，WebView2 + Photo Sphere Viewer/three.js）：XMP `GPano:ProjectionType=equirectangular` 的 JPG/JPEG 自动以球面显示；支持 Insta360 `.insp`（双鱼眼照片）与 `.lrv` / `.insv`（全景视频，`.insv` 使用同名 `.lrv` 代理）并可用相机 IMU 数据保持地平线水平；拖动环视、滚轮缩放、方向键旋转、`Esc` 返回平面。插件 Priority 提到 30，无需再装 SphereViewer。
+- **360° 全景**：内置 360° 照片查看器（WebView2 + Photo Sphere Viewer）：带 XMP `GPano:ProjectionType=equirectangular` 的等距柱状 JPG/JPEG 与 Insta360 `.insp` 双鱼眼照片以交互球面显示。360° 全景视频（`.insv` / `.lrv`）已迁至 Video Pro。
 - **HDR HEIC**：支持 HDR HEIC —— 主图带 PQ / HLG 时按 BT.2408（203 nit 参考白 + 高光滚降）色调映射到 SDR；iPhone 的 Apple HDR gain map 照片显示其 SDR 基础图（SDR 显示下的正确渲染），并在面板显示 `HDR 元数据`（如 `HDR gain map · 5.301× headroom`）与来源徽标标注。
 - **深色 / 浅色主题**：跟随 QuickLook 自身主题（自动 / 浅色 / 深色）或 Windows 应用主题，自动切换图片区、EXIF 面板、徽标与直方图的深色 / 白色配色。
 - **多语言界面**：随包 `Translations.config` 覆盖 QuickLook 全部 29 种语言块，经 QuickLook.Common `TranslationHelper` 读取；简体中文、繁體中文、English 为源码翻译，其余 26 种为完整机器翻译（欢迎修正）。跟随 Windows 显示语言，中文 Windows 保留回退检测。

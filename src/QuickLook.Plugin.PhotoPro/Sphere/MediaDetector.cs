@@ -61,16 +61,9 @@ internal static class MediaDetector
                     : null;
 
             case ".lrv":
-                // Low-resolution H.264 copy of an Insta360 video, same dual-fisheye layout. Other
-                // cameras (e.g. GoPro) also write .lrv files, so require the Insta360 name.
-                return LrvName.IsMatch(Path.GetFileName(path))
-                    ? new SphereMedia(path, path, Projection.DualFisheye, true)
-                    : null;
-
             case ".insv":
-                // Two HEVC tracks in one file cannot play in a web view; show its .lrv copy instead.
-                var proxy = FindLrvProxy(path);
-                return proxy == null ? null : new SphereMedia(path, proxy, Projection.DualFisheye, true);
+                // 360° spherical video moved to Video Pro (project quicklook-video-pro).
+                return null;
 
             case ".jpg":
             case ".jpeg":
