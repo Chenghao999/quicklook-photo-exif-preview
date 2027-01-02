@@ -355,12 +355,13 @@ namespace PhotoPro.Core
             {
                 try
                 {
+                    // MetadataExtractor 2.10 returns a nullable GeoLocation struct.
                     var location = gps.GetGeoLocation();
-                    if (location != null && !location.IsZero)
+                    if (location.HasValue && !location.Value.IsZero)
                     {
                         meta.HasGps = true;
-                        meta.Latitude = location.Latitude;
-                        meta.Longitude = location.Longitude;
+                        meta.Latitude = location.Value.Latitude;
+                        meta.Longitude = location.Value.Longitude;
                     }
                     var altitudeDescription = gps.GetDescription(GpsDirectory.TagAltitude);
                     if (!string.IsNullOrEmpty(altitudeDescription) &&

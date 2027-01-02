@@ -88,7 +88,7 @@ Extension set is identical to lumen-raw's RAW list (`arw sr2 srf crw cr2 cr3 nef
 
 - **360° panoramas**: XMP GPano equirectangular JPG/JPEG and Insta360 `.insp` / `.lrv` / `.insv` (with its `.lrv` proxy) are shown as an interactive sphere via WebView2 + Photo Sphere Viewer / three.js (camera motion data keeps the horizon level).
 
-### Design project files (read-only, preview 4.1.0-beta.2)
+### Design project files (read-only, preview 4.1.0-beta.3)
 
 | Format | Extensions | Preview | Document panel |
 | --- | --- | --- | --- |

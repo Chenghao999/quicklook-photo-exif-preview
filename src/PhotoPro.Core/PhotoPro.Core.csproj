@@ -6,7 +6,7 @@
     <Nullable>disable</Nullable>
     <RootNamespace>PhotoPro.Core</RootNamespace>
     <AssemblyName>PhotoPro.Core</AssemblyName>
-    <Version>4.1.0-beta.2</Version>
+    <Version>4.1.0-beta.3</Version>
     <Authors>Chenghao Li</Authors>
     <Description>RAW/photo preview and EXIF extraction pipeline shared by the Photo Pro plugin and its CLI.</Description>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
@@ -14,12 +14,12 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="MetadataExtractor" Version="2.8.1" />
+    <PackageReference Include="MetadataExtractor" Version="2.10.0" />
     <!-- Offline reverse geocoding (GeoNames dataset + GeoGeocoder) shared with Video Pro. -->
     <PackageReference Include="QuickLookPro.Geo" Version="1.0.0" />
     <PackageReference Include="System.Memory" Version="4.6.3" Condition="'$(TargetFramework)' == 'netstandard2.0'" />
-    <PackageReference Include="System.Text.Encoding.CodePages" Version="4.7.0" Condition="'$(TargetFramework)' == 'netstandard2.0'" />
-    <PackageReference Include="System.Text.Encoding.CodePages" Version="8.0.0" Condition="'$(TargetFramework)' == 'net8.0'" />
+    <PackageReference Include="System.Text.Encoding.CodePages" Version="10.0.16" Condition="'$(TargetFramework)' == 'netstandard2.0'" />
+    <PackageReference Include="System.Text.Encoding.CodePages" Version="10.0.16" Condition="'$(TargetFramework)' == 'net8.0'" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
