@@ -140,7 +140,7 @@
 
 1. `dotnet test` 全部通过。
 2. `PHOTOPRO_TEST_ARW=<真实 Alpha 7 V ARW> dotnet test --filter RealSonyA7M5Arw_WhenProvidedViaEnvironment` 通过。
-3. CLI 抽查：Alpha 7 V ARW、CR2、DNG、JPEG、HEIC、线性 DNG，`--lang zh` 与 `--lang en`。
+3. CLI 抽查：Alpha 7 V ARW、CR2、DNG、JPEG、HEIC、线性 DNG、PSD/PSB、`.ai`、`.lrcat`、`.kra`、`.sketch`，`--lang zh` 与 `--lang en`。
 4. 版本号在 `packaging/QuickLook.Plugin.Metadata.config` 与两个 `.csproj` 中同步；README 资产名同步。
 5. `./packaging/pack.sh`；在 Windows 上安装 `.qlplugin` 并重跑 T1。
 6. 发布 GitHub Release（`.qlplugin` + `.zip`）；下载资产核对 SHA-256 与本地一致。

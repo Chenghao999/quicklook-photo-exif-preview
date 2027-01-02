@@ -24,6 +24,11 @@ namespace QuickLook.Plugin.PhotoPro
         {
             double aspect = 0;
 
+            // Design project files (PSD, AI, LRCAT, KRA, SKETCH) are not decoded by WIC in the
+            // host; skip probing and use the default aspect so Prepare stays instant.
+            if (PhotoFormats.IsProjectKind(PhotoFormats.GetKind(path)))
+                return ComputePreferredSize(0, panelWidth);
+
             try
             {
                 var embedded = EmbeddedPreviewExtractor.TryExtract(path);

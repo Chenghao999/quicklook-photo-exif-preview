@@ -277,5 +277,19 @@ namespace PhotoPro.Core
         public const string T0272 = "T0272";
         public const string T0273 = "T0273";
         public const string T0274 = "T0274";
+        public const string T0275 = "T0275";
+        public const string T0276 = "T0276";
+        public const string T0277 = "T0277";
+        public const string T0278 = "T0278";
+        public const string T0279 = "T0279";
+        public const string T0280 = "T0280";
+        public const string T0281 = "T0281";
+        public const string T0282 = "T0282";
+        public const string T0283 = "T0283";
+        public const string T0284 = "T0284";
+        public const string T0285 = "T0285";
+        public const string T0286 = "T0286";
+        public const string T0287 = "T0287";
+        public const string T0288 = "T0288";
     }
 }

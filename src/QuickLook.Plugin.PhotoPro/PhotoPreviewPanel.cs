@@ -581,7 +581,7 @@ namespace QuickLook.Plugin.PhotoPro
         private void SetRating(int rating)
         {
             var result = _currentResult;
-            if (result == null || result.Metadata == null || string.IsNullOrEmpty(result.FilePath))
+            if (result == null || result.IsProject || result.Metadata == null || string.IsNullOrEmpty(result.FilePath))
                 return;
 
             int value = Math.Max(0, Math.Min(5, rating));
@@ -1163,9 +1163,20 @@ namespace QuickLook.Plugin.PhotoPro
 
             if (!result.HasPreview)
             {
-                ShowError(
-                    _language.Get(LocKeys.T0130),
-                    result.ErrorMessage ?? _language.Get(LocKeys.T0131));
+                if (result.IsProject)
+                {
+                    // Project files without a picture (Lightroom catalog, vector-only Illustrator
+                    // file): show a short document note; the details live in the panel.
+                    ShowError(
+                        result.InfoTitle ?? _language.Get(LocKeys.T0130),
+                        result.InfoDetail ?? _language.Get(LocKeys.T0131));
+                }
+                else
+                {
+                    ShowError(
+                        _language.Get(LocKeys.T0130),
+                        result.ErrorMessage ?? _language.Get(LocKeys.T0131));
+                }
                 return;
             }
 
@@ -1506,9 +1517,13 @@ namespace QuickLook.Plugin.PhotoPro
 
             // Star rating (xmp:Rating): reads a .xmp sidecar or the file's embedded XMP and can be
             // edited here — click a star or press Ctrl+0-5; the value is saved to the sidecar.
+            // Project files (PSD/PSB/AI/LRCAT/KRA/SKETCH) are read-only documents: no rating row.
+            bool isProject = result.IsProject || PhotoFormats.IsProjectKind(result.Kind);
             _panelStars.Clear();
             _panelRatingNumeric = null;
             _panelRatingHint = null;
+            if (!isProject)
+            {
             var ratingRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
             ratingRow.Children.Add(Text(_language.Get(LocKeys.T0138), 11, MutedBrush));
             for (int i = 1; i <= 5; i++)
@@ -1534,6 +1549,7 @@ namespace QuickLook.Plugin.PhotoPro
             _panelRatingHint.Margin = new Thickness(0, 2, 0, 0);
             _panelContent.Children.Add(_panelRatingHint);
             UpdateRatingVisuals();
+            }
 
             // Key shooting parameters as chips
             if (meta.HasShootingData)
@@ -1590,7 +1606,7 @@ namespace QuickLook.Plugin.PhotoPro
                 }
                 _panelContent.Children.Add(gear);
             }
-            else if (!meta.HasShootingData)
+            else if (!meta.HasShootingData && !isProject)
             {
                 var hint = Text(_language.Get(LocKeys.T0141), 12, MutedBrush, wrap: true);
                 hint.Margin = new Thickness(0, 14, 0, 0);

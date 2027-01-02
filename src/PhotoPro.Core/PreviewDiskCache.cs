@@ -20,7 +20,7 @@ namespace PhotoPro.Core
     {
         // No practical limit: the disk cache keeps history until this very large safety cap is hit.
         public const long DefaultMaxBytes = 20L * 1024 * 1024 * 1024; // 20 GB safety cap
-        private const int FormatVersion = 10;
+        private const int FormatVersion = 11;
         private const long MaxEntryBytes = 256L * 1024 * 1024;
         private const string EntryExtension = ".qlpc";
         private static readonly byte[] Magic = { (byte)'Q', (byte)'L', (byte)'P', (byte)'C' };
@@ -307,6 +307,9 @@ namespace PhotoPro.Core
             WriteBytes(writer, result.SourceIccProfile);
             WriteString(writer, result.ErrorMessage);
             WriteString(writer, result.Warning);
+            writer.Write(result.IsProject);
+            WriteString(writer, result.InfoTitle);
+            WriteString(writer, result.InfoDetail);
             writer.Write(result.ElapsedMs);
             writer.Write(result.Metadata != null);
             if (result.Metadata != null)
@@ -333,6 +336,9 @@ namespace PhotoPro.Core
             result.SourceIccProfile = ReadBytes(reader);
             result.ErrorMessage = ReadString(reader);
             result.Warning = ReadString(reader);
+            result.IsProject = reader.ReadBoolean();
+            result.InfoTitle = ReadString(reader);
+            result.InfoDetail = ReadString(reader);
             result.ElapsedMs = reader.ReadInt64();
             if (reader.ReadBoolean())
                 result.Metadata = ReadMetadata(reader);

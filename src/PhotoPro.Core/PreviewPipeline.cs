@@ -24,6 +24,12 @@ namespace PhotoPro.Core
         Cr3Hevc,
         /// <summary>Sensor data decoded by the LibRaw 202611 snapshot bridge (Sony ARW6 / Nikon HE NEF).</summary>
         Raw23Sensor,
+        /// <summary>Flattened composite decoded from a Photoshop document (.psd / .psb).</summary>
+        ProjectComposite,
+        /// <summary>Preview image stored inside a design document (PSD/AI thumbnail, KRA merged image, Sketch preview).</summary>
+        ProjectEmbeddedPreview,
+        /// <summary>Document summary without a picture (Lightroom catalog, vector-only AI file).</summary>
+        ProjectSummary,
     }
 
     public sealed class PreviewResult
@@ -64,6 +70,13 @@ namespace PhotoPro.Core
         public string Warning { get; set; }
         public long ElapsedMs { get; set; }
         public PhotoMetadata Metadata { get; set; }
+
+        /// <summary>True for design / editing project files (PSD, PSB, AI, LRCAT, KRA, SKETCH).</summary>
+        public bool IsProject { get; set; }
+        /// <summary>Title shown in the image area when a project file has no picture to preview.</summary>
+        public string InfoTitle { get; set; }
+        /// <summary>Detail shown in the image area when a project file has no picture to preview.</summary>
+        public string InfoDetail { get; set; }
 
         public bool HasPreview
         {
@@ -150,6 +163,14 @@ namespace PhotoPro.Core
             var watch = Stopwatch.StartNew();
             var kind = PhotoFormats.GetKind(path);
             cancellationToken.ThrowIfCancellationRequested();
+
+            if (PhotoFormats.IsProjectKind(kind))
+            {
+                var project = ProjectDocuments.Build(path, kind, language, cancellationToken);
+                watch.Stop();
+                project.ElapsedMs = watch.ElapsedMilliseconds;
+                return project;
+            }
 
             PhotoMetadata metadata;
             try

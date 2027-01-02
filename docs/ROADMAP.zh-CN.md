@@ -158,7 +158,7 @@ lumen-raw 对 HDR PQ 拍摄的 CR3（如 EOS R5 Mark II）用 FFmpeg 解码内�
 
 - ✅ 每个 Release 增加 `SHA256SUMS.txt` 资产（并在说明里列校验和），与 lumen-raw 一致（自 v1.2.11 起）。
 - ⬜ 精简安装包：审查复制进包的约 80 个 `netstandard` facade DLL，只保留 .NET Framework 4.6.2 真正需要的。
-- ⬜ **未来：设计 / 修图工程文件预览**：支持 Photoshop `.psd` / `.psb`、Lightroom 工程文件（`.lrcat` 等）与 Illustrator `.ai` 的只读预览（优先内嵌合成图 / 缩略图 + 文档元数据），不做编辑。
+- ✅ **设计 / 修图工程文件预览（预览版 4.1.0-beta.1，2027-01-02）**：只读预览 Photoshop `.psd` / `.psb`（解码合成图像：原始 / RLE / ZIP 压缩，RGB / 灰度 / CMYK / 索引色 / 位图，8 / 16 / 32 位，解码时按长边抽稀；Lab 等模式回退内嵌 JPEG 缩略图；文档元数据来自文件头、图像资源与 XMP）、Illustrator `.ai`（PDF 兼容格式：XMP + 最大内嵌 JPEG；纯矢量文件只显示文档信息）、Lightroom 目录 `.lrcat`（内置只读 SQLite 解析器：目录版本、照片 / 文件夹 / 收藏夹数量）、Krita `.kra` 与 Sketch `.sketch`（内嵌预览图）。工程文件隐藏评分行、直方图与「没有 EXIF」提示。磁盘缓存格式升到 11；新增 29 项测试（共 312 项）。
 - ✅ 展开「全部 EXIF 标签」时才构建标签行（v1.6.3，首次展开时懒加载；面板构建不再提前创建全部标签控件）。
 - ✅ 上游列表：README 插件目录链接 PR [QL-Win/QuickLook#2120](https://github.com/QL-Win/QuickLook/pull/2120) 已合并（2026-12-20）；Photo Pro 已加入 wiki [Available Plugins](https://github.com/QL-Win/QuickLook/wiki/Available-Plugins)（2026-12-21，wiki 提交 `7072c4f`）；PR [#2122](https://github.com/QL-Win/QuickLook/pull/2122) 与 Issue [#2123](https://github.com/QL-Win/QuickLook/issues/2123) 因插件列表不在主仓库维护已被维护者关闭。
 

@@ -643,7 +643,7 @@ namespace PhotoPro.Core
             return null;
         }
 
-        private static int? ReadSidecarRating(string filePath)
+        public static int? ReadSidecarRating(string filePath)
         {
             try
             {

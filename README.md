@@ -29,7 +29,7 @@ Looking for something else? Browse the community-maintained [QuickLook Available
 
 | Plugin | Status | What it does |
 | --- | --- | --- |
-| **Photo Pro** (this page) | v3.0.0 | Photo & camera RAW preview with a complete EXIF panel |
+| **Photo Pro** (this page) | v4.1.0-beta.1 | Photo & camera RAW preview with a complete EXIF panel; read-only preview of Photoshop, Illustrator, Lightroom, Krita and Sketch project files |
 | [Video Pro](https://github.com/Chenghao999/quicklook-video-pro) | 0.1.0-beta.2 | Video playback (LibVLC), metadata panel, playback speed, frame histogram, SRT/ASS/SSA/VTT subtitles, multiple audio tracks, offline GPS place names |
 | [Audio Pro](https://github.com/Chenghao999/quicklook-audio-pro) | 0.1.0-beta.2 | Audio playback (LibVLC), tags, cover art, LRC lyrics with highlight, multiple audio tracks, playback speed |
 
@@ -61,6 +61,7 @@ Sony ARW and RAW files from other brands all go through the same preview pipelin
 ## Features
 
 - **One-key preview**: Press Space on a photo in Explorer to preview it instantly — JPEG, PNG, TIFF, BMP, GIF, WebP, HEIC/HEIF, AVIF, and camera RAW from Sony, Canon, Nikon, Fujifilm, Panasonic, Olympus/OM System, Pentax, Samsung, Leica, Hasselblad, Phase One/Leaf/Mamiya, Epson, Minolta, Kodak and DNG.
+- **Design project files (read-only)**: preview Photoshop `.psd` / `.psb` (decodes the flattened composite image and shows colour mode, bit depth, channels, layer count, resolution, ICC profile and XMP title / author / copyright), Illustrator `.ai` saved with PDF compatibility (XMP metadata plus the largest embedded JPEG image when present), Krita `.kra` and Sketch `.sketch` (embedded preview image), and Lightroom catalogs `.lrcat` (catalogue version and photo / folder / collection counts — no picture). Project files never show the rating row, histogram, shooting chips or "no EXIF" hints; the panel only lists document details.
 - **Compact address line**: photos with GPS place names show a compact line directly above the camera / lens lines, e.g. `中国 河南省 洛阳市 洛龙区`.
 - **Full EXIF panel**: A side panel shows the key parameters first (35 mm equivalent focal length, aperture, shutter speed, ISO), then grouped sections for shooting settings, gear, image & file, time, GPS location (coordinates, altitude and country / region / city / suburb, with Chinese names for China / Hong Kong / Macao / Taiwan in Chinese UI), author & copyright, and every EXIF tag.
 - **Star rating — view and edit**: Shows the photo's XMP star rating (0–5) from a Lightroom-style `.xmp` sidecar or XMP embedded in the file in the panel and the photo's top-left corner; press `Ctrl` + `0`–`5` or click a star to set it and the rating is saved to the `.xmp` sidecar next to the photo (the photo itself is never modified).
@@ -115,11 +116,23 @@ Verified on real files: **Sony Alpha 7 V (ILCE-7M5) ARW** (14-bit, *Lossless Com
 
 Orientation follows the embedded JPEG's own EXIF Orientation first, then the RAW's, using the same rules as lumen-raw.
 
+### Design project files (read-only)
+
+Project files are opened read-only and never modified. Each file type uses what it already stores inside:
+
+| Format | Extensions | Preview |
+| --- | --- | --- |
+| **Photoshop** | `.psd` `.psb` | Flattened composite image decoded to RGB (raw / RLE / ZIP compression; RGB, Grayscale, CMYK, Indexed and Bitmap modes; 8 / 16 / 32-bit). Lab, Multichannel and Duotone documents fall back to the embedded JPEG thumbnail. Document panel: colour mode, bit depth, channels, layer count, resolution (DPI), ICC profile, XMP title / author / copyright / software / dates. |
+| **Illustrator** | `.ai` (saved with PDF compatibility) | XMP metadata plus the largest embedded JPEG image when the file contains one. Vector artwork cannot be rendered here: vector-only files show the document details and a note. Legacy EPS-based `.ai` is not supported. |
+| **Lightroom catalog** | `.lrcat` (SQLite) | Catalogue summary without a picture: catalogue version, photo count, folder count, collection count, file size. |
+| **Krita** | `.kra` | Rendered `mergedimage.png` (or `preview.png`) plus dimensions, layer count and Krita version. |
+| **Sketch** | `.sketch` | `previews/preview.png` plus dimensions and Sketch version. |
+
 ### Not supported
 
 - **Sigma X3F**, **GoPro GPR**, **ARRI RAW**.
 - Animated GIF / WebP / HEIC sequences: only the first frame is shown.
-- Non-photo raster formats (SVG, PSD, …) stay with QuickLook's built-in Image Viewer.
+- SVG, GIMP `.xcf`, Affinity `.afphoto`, Adobe InDesign `.indd`, Clip Studio Paint `.clip`, Procreate and Lightroom preview caches (`.lrprev`) are not supported (some have dedicated QuickLook plugins); legacy EPS-based `.ai` is not supported and vector-only `.ai` shows metadata only.
 
 The RAW extension set and pipeline are modelled after [lumen-raw](https://github.com/hety0211/lumen-raw); this plugin adds HEIC / HEIF / AVIF previews, a QuickLook-native EXIF panel, and caching / prefetching (see [docs/SUPPORT.md](docs/SUPPORT.md) for the full comparison).
 
@@ -130,7 +143,7 @@ The RAW extension set and pipeline are modelled after [lumen-raw](https://github
 | Software | UI languages |
 | --- | --- |
 | **QuickLook 4.6.0** (host) | 29 languages: العربية, Català, Deutsch, Ελληνικά, English, Español, Français, עברית, हिन्दी, Magyar, Indonesia, Italiano, 日本語, 한국어, मराठी, Norsk bokmål, Nederlands, Polski, Português (Brasil), Português (Portugal), Română, Русский, Slovenčina, Svenska, Türkçe, Українська, Tiếng Việt, 简体中文, 繁體中文 |
-| **This plugin** (v4.0.0) | **Ships its own `Translations.config` covering all 29 QuickLook language blocks**, read with QuickLook.Common's `TranslationHelper` using the plugin's own file path (same fallback order as QuickLook: exact locale → parent language → `en` → key). **English, 简体中文 and 繁體中文** are fully maintained; the other 26 languages have complete machine translations (first pass; native-speaker corrections welcome). Language detection still follows the Windows display language, with the `InstalledUICulture` / `GetUserDefaultUILanguage()` fallback for Chinese Windows. Core contains no UI text: string keys (`LocKeys`) plus an injected `UiLanguage.Get(key)` localizer. Documentation: [English](README.md) / [简体中文](README.zh-CN.md). |
+| **This plugin** (v4.1.0-beta.1) | **Ships its own `Translations.config` covering all 29 QuickLook language blocks**, read with QuickLook.Common's `TranslationHelper` using the plugin's own file path (same fallback order as QuickLook: exact locale → parent language → `en` → key). **English, 简体中文 and 繁體中文** are fully maintained; the other 26 languages have complete machine translations (first pass; native-speaker corrections welcome). Language detection still follows the Windows display language, with the `InstalledUICulture` / `GetUserDefaultUILanguage()` fallback for Chinese Windows. Core contains no UI text: string keys (`LocKeys`) plus an injected `UiLanguage.Get(key)` localizer. Documentation: [English](README.md) / [简体中文](README.zh-CN.md). |
 
 Translations are welcome — every UI string lives in the matching language block of `src/QuickLook.Plugin.PhotoPro/Translations.config` (keys are listed in `src/PhotoPro.Core/LocKeys.cs`); machine or human translations are equally welcome, and `TranslationsConfigTests` checks that all keys exist in all 29 language blocks.
 
@@ -154,12 +167,12 @@ Literal translations of place names often differ from what people actually call 
 
 ## Installation
 
-1. Open [Releases](https://github.com/Chenghao999/quicklook-photo-pro/releases) and download `QuickLook.Plugin.PhotoPro-4.0.0.qlplugin`.
+1. Open [Releases](https://github.com/Chenghao999/quicklook-photo-pro/releases) and download `QuickLook.Plugin.PhotoPro-4.1.0-beta.1.qlplugin`.
 2. **Double-click** it (or select it in Explorer and press Space). QuickLook opens the plugin installer panel — click install.
 3. Right-click the QuickLook tray icon → **Quit**, then start QuickLook again.
 4. Select a photo in Explorer and press Space.
 
-**Manual install**: extract `QuickLook.Plugin.PhotoPro-4.0.0.zip` into
+**Manual install**: extract `QuickLook.Plugin.PhotoPro-4.1.0-beta.1.zip` into
 
 ```
 %AppData%\pooi.moe\QuickLook\QuickLook.Plugin\QuickLook.Plugin.PhotoPro\
@@ -291,7 +304,7 @@ libheif paths: `PHOTOPRO_LIBRAW_DIR=...\libraw`, `PHOTOPRO_LIBHEIF_DIR=...\libhe
 
 ## Windows verification checklist
 
-1. Double-click `QuickLook.Plugin.PhotoPro-4.0.0.qlplugin` → install in the QuickLook panel → quit and restart QuickLook.
+1. Double-click `QuickLook.Plugin.PhotoPro-4.1.0-beta.1.qlplugin` → install in the QuickLook panel → quit and restart QuickLook.
 2. Select an Alpha 7 V **ARW** and press Space:
    - upright, full 3:2 frame, no black borders or crop offset;
    - bottom-left badge: `Camera embedded JPEG · JpgFromRaw · 7008 × 4672 · full size · 14-bit · Sony Lossless Compressed RAW 2`;

@@ -1,0 +1,582 @@
+using System;
+using System.IO;
+using System.IO.Compression;
+using System.Text;
+
+namespace PhotoPro.Core
+{
+    /// <summary>
+    /// Read-only parser for Photoshop documents (.psd, .psb). Reads the header, image resources
+    /// (resolution, ICC profile, embedded thumbnail, XMP) and decodes the flattened composite image
+    /// (raw, PackBits RLE or ZIP compression) to RGB24, downscaled to <see cref="MaxEdge"/> while
+    /// decoding so very large documents stay cheap. Editing is never attempted.
+    /// </summary>
+    public sealed class PsdReadResult
+    {
+        public int Width { get; set; }
+        public int Height { get; set; }
+        public int Depth { get; set; }
+        public int ColorMode { get; set; }
+        public int Channels { get; set; }
+        public int? LayerCount { get; set; }
+        public bool MergedAlpha { get; set; }
+        public double? ResolutionX { get; set; }
+        public double? ResolutionY { get; set; }
+        public byte[] IccBytes { get; set; }
+        public byte[] ThumbnailJpeg { get; set; }
+        public int ThumbnailWidth { get; set; }
+        public int ThumbnailHeight { get; set; }
+        public string XmpText { get; set; }
+        public byte[] RgbPixels { get; set; }
+        public int PreviewWidth { get; set; }
+        public int PreviewHeight { get; set; }
+        public int PreviewScale { get; set; } = 1;
+        public string Warning { get; set; }
+
+        public bool HasComposite
+        {
+            get { return RgbPixels != null && PreviewWidth > 0 && PreviewHeight > 0; }
+        }
+
+        public string ColorModeName
+        {
+            get { return PsdReader.DescribeColorMode(ColorMode); }
+        }
+    }
+
+    public static class PsdReader
+    {
+        public const int MaxEdge = 3840;
+        private const int MaxResourceBytes = 64 * 1024 * 1024;
+        private const long MaxRowBytes = 64L * 1024 * 1024;
+        private const long MaxDeflatedBytes = 1024L * 1024 * 1024;
+
+        public static bool IsPsd(string path)
+        {
+            try
+            {
+                using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                {
+                    var sig = new byte[4];
+                    return ReadFully(stream, sig, 4) == 4 && sig[0] == 0x38 && sig[1] == 0x42 && sig[2] == 0x50 && sig[3] == 0x53;
+                }
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public static PsdReadResult Read(string path, int maxEdge = MaxEdge)
+        {
+            if (maxEdge < 1)
+                maxEdge = 1;
+            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 16))
+            {
+                return Read(stream, maxEdge);
+            }
+        }
+
+        private static PsdReadResult Read(Stream stream, int maxEdge)
+        {
+            var result = new PsdReadResult();
+            // --- header (26 bytes) ---
+            var header = ReadExact(stream, 26, "PSD header");
+            if (header == null)
+                throw new InvalidDataException("Not a Photoshop document (header too short).");
+            if (header[0] != '8' || header[1] != 'B' || header[2] != 'P' || header[3] != 'S')
+                throw new InvalidDataException("Not a Photoshop document (missing 8BPS signature).");
+            int version = (header[4] << 8) | header[5];
+            if (version != 1 && version != 2)
+                throw new InvalidDataException("Unsupported PSD version " + version + ".");
+            bool psb = version == 2;
+            result.Channels = (header[12] << 8) | header[13];
+            long rows = ReadU32(header, 14);
+            long cols = ReadU32(header, 18);
+            result.Depth = (header[22] << 8) | header[23];
+            result.ColorMode = (header[24] << 8) | header[25];
+            if (cols <= 0 || rows <= 0 || cols > 300000 || rows > 300000)
+                throw new InvalidDataException("Invalid PSD dimensions " + cols + " × " + rows + ".");
+            result.Width = (int)cols;
+            result.Height = (int)rows;
+
+            // --- colour mode data (palette for indexed images) ---
+            byte[] palette = null;
+            long colorDataLength = ReadU32Exact(stream);
+            if (result.ColorMode == 2 && colorDataLength >= 768)
+            {
+                palette = ReadExact(stream, 768, "PSD colour mode data");
+                Skip(stream, colorDataLength - 768);
+            }
+            else
+            {
+                Skip(stream, colorDataLength);
+            }
+
+            // --- image resources ---
+            long resourcesLength = ReadU32Exact(stream);
+            long resourcesStart = stream.Position;
+            long resourcesEnd = resourcesStart + resourcesLength;
+            while (stream.Position + 12 <= resourcesEnd)
+            {
+                string signature = Encoding.ASCII.GetString(ReadExact(stream, 4, "PSD resource signature"));
+                if (signature != "8BIM" && signature != "MeSa" && signature != "AgHg" && signature != "PHUT" && signature != "DCSR")
+                    break;
+                int id = ((stream.ReadByte() & 0xFF) << 8) | (stream.ReadByte() & 0xFF);
+                int nameLength = stream.ReadByte();
+                if (nameLength < 0)
+                    break;
+                // Pascal string padded to an even length: the length byte was already consumed,
+                // so skip the name plus one pad byte when (1 + length) is odd.
+                int nameTotal = nameLength + 1;
+                Skip(stream, nameLength + (nameTotal & 1));
+                long size = ReadU32Exact(stream);
+                long dataStart = stream.Position;
+                if (size < 0 || dataStart + size > stream.Length)
+                    break;
+                switch (id)
+                {
+                    case 1005: // ResolutionInfo
+                        if (size >= 16 && size <= MaxResourceBytes)
+                        {
+                            var res = ReadExact(stream, 16, "PSD resolution");
+                            double h = (res[0] * 16777216.0 + res[1] * 65536.0 + res[2] * 256.0 + res[3]) / 65536.0;
+                            double v = (res[8] * 16777216.0 + res[9] * 65536.0 + res[10] * 256.0 + res[11]) / 65536.0;
+                            if (h > 0) result.ResolutionX = h;
+                            if (v > 0) result.ResolutionY = v;
+                        }
+                        break;
+                    case 1039: // ICC profile
+                        if (size > 0 && size <= MaxResourceBytes)
+                            result.IccBytes = ReadExact(stream, (int)size, "PSD ICC profile");
+                        break;
+                    case 1036: // Thumbnail resource (format 1 = JPEG)
+                        if (size >= 28 && size <= MaxResourceBytes)
+                        {
+                            var thumb = ReadExact(stream, (int)size, "PSD thumbnail");
+                            long format = ReadU32(thumb, 0);
+                            if (format == 1)
+                            {
+                                int tw = (int)Math.Min(int.MaxValue, ReadU32(thumb, 4));
+                                int th = (int)Math.Min(int.MaxValue, ReadU32(thumb, 8));
+                                long totalSize = ReadU32(thumb, 16);
+                                long compressed = ReadU32(thumb, 20);
+                                long jpegLength = compressed > 0 && 28 + compressed <= thumb.Length ? compressed : Math.Min(totalSize, thumb.Length) - 28;
+                                if (jpegLength > 4 && 28 + jpegLength <= thumb.Length &&
+                                    thumb[28] == 0xFF && thumb[29] == 0xD8)
+                                {
+                                    var jpeg = new byte[jpegLength];
+                                    Buffer.BlockCopy(thumb, 28, jpeg, 0, (int)jpegLength);
+                                    result.ThumbnailJpeg = jpeg;
+                                    result.ThumbnailWidth = tw;
+                                    result.ThumbnailHeight = th;
+                                }
+                            }
+                        }
+                        break;
+                    case 1060: // XMP metadata
+                        if (size > 0 && size <= 16 * 1024 * 1024)
+                        {
+                            var xmp = ReadExact(stream, (int)size, "PSD XMP");
+                            result.XmpText = Encoding.UTF8.GetString(xmp);
+                        }
+                        break;
+                }
+                stream.Position = dataStart + size + (size & 1);
+            }
+            stream.Position = Math.Min(stream.Length, resourcesEnd);
+
+            // --- layer and mask information (only the layer count is needed) ---
+            try
+            {
+                long layerMaskLength = psb ? ReadU64Exact(stream) : ReadU32Exact(stream);
+                long layerMaskEnd = stream.Position + layerMaskLength;
+                if (layerMaskLength > 0)
+                {
+                    long layerInfoLength = psb ? ReadU64Exact(stream) : ReadU32Exact(stream);
+                    if (layerInfoLength > 0)
+                    {
+                        int layerCount = (short)(((stream.ReadByte() & 0xFF) << 8) | (stream.ReadByte() & 0xFF));
+                        result.LayerCount = Math.Abs(layerCount);
+                        result.MergedAlpha = layerCount < 0;
+                    }
+                }
+                stream.Position = Math.Min(stream.Length, layerMaskEnd);
+            }
+            catch
+            {
+                // Layer count is optional metadata; continue with the composite image if possible.
+            }
+
+            // --- image data (flattened composite) ---
+            try
+            {
+                DecodeComposite(stream, psb, result, palette, maxEdge);
+            }
+            catch (Exception ex)
+            {
+                result.RgbPixels = null;
+                result.Warning = ex.Message;
+            }
+            return result;
+        }
+
+        private static void DecodeComposite(Stream stream, bool psb, PsdReadResult result, byte[] palette, int maxEdge)
+        {
+            int compression = ((stream.ReadByte() & 0xFF) << 8) | (stream.ReadByte() & 0xFF);
+            if (compression < 0 || compression > 3)
+                throw new InvalidDataException("Unsupported PSD compression " + compression + ".");
+
+            int cols = result.Width;
+            int rows = result.Height;
+            int channels = result.Channels;
+            int depth = result.Depth;
+            int mode = result.ColorMode;
+
+            bool bitmap = mode == 0 && depth == 1;
+            bool indexed = mode == 2 && depth == 8 && palette != null;
+            bool rgb = mode == 3;
+            bool gray = mode == 1 || mode == 8;
+            bool cmyk = mode == 4;
+            if (!bitmap && !rgb && !gray && !cmyk && !indexed)
+                throw new InvalidDataException("Unsupported PSD colour mode " + DescribeColorMode(mode) + ".");
+            if (!bitmap && depth != 8 && depth != 16 && depth != 32)
+                throw new InvalidDataException("Unsupported PSD bit depth " + depth + ".");
+            if (depth == 32 && compression == 3)
+                throw new InvalidDataException("32-bit ZIP prediction is not supported.");
+            if (channels <= 0 || channels > 64)
+                throw new InvalidDataException("Unsupported PSD channel count " + channels + ".");
+
+            long rowBytes = bitmap ? (cols + 7L) / 8L : (long)cols * (depth / 8);
+            if (rowBytes > MaxRowBytes)
+                throw new InvalidDataException("PSD row is too wide to decode.");
+
+            int scale = (int)Math.Max(1, Math.Max((cols + (long)maxEdge - 1) / maxEdge, (rows + (long)maxEdge - 1) / maxEdge));
+            int targetW = (cols + scale - 1) / scale;
+            int targetH = (rows + scale - 1) / scale;
+
+            int neededChannels = rgb ? 3 : cmyk ? 4 : 1;
+            int channelsToDecode = Math.Min(channels, Math.Max(neededChannels, 1));
+            // RGB documents usually carry the composite alpha as the 4th channel; the 3 colour
+            // channels are enough for the preview (the merged composite is matted on white).
+
+            var planes = new byte[channelsToDecode][];
+            for (int c = 0; c < channelsToDecode; c++)
+                planes[c] = new byte[(long)targetW * targetH > int.MaxValue ? 0 : targetW * targetH];
+            if (planes.Length > 0 && planes[0].Length == 0 && targetW * targetH > 0)
+                throw new InvalidDataException("Decoded PSD preview would be too large.");
+
+            var row = new byte[rowBytes];
+            var floatScratch = new byte[4];
+
+            if (compression == 1)
+            {
+                // RLE: one row-length entry per channel row (2 bytes PSD / 4 bytes PSB), then the rows.
+                int entrySize = psb ? 4 : 2;
+                long count = (long)channels * rows;
+                if (count > 8_000_000L)
+                    throw new InvalidDataException("PSD RLE table is too large.");
+                var lengths = new long[count];
+                var table = ReadExact(stream, (int)(count * entrySize), "PSD RLE table");
+                for (long i = 0; i < count; i++)
+                {
+                    int o = (int)(i * entrySize);
+                    lengths[i] = entrySize == 4 ? ReadU32(table, o) : ((table[o] << 8) | table[o + 1]);
+                }
+
+                long rowIndex = 0;
+                for (int c = 0; c < channels; c++)
+                {
+                    byte[] plane = c < channelsToDecode ? planes[c] : null;
+                    for (int y = 0; y < rows; y++, rowIndex++)
+                    {
+                        long length = lengths[rowIndex];
+                        if (length < 0 || length > rowBytes * 2 + 1024)
+                            throw new InvalidDataException("Invalid PSD RLE row length.");
+                        var packed = ReadExact(stream, (int)length, "PSD RLE row");
+                        DecodePackBits(packed, row, (int)rowBytes);
+                        if (plane != null && y % scale == 0)
+                            SampleRow(row, plane, (y / scale) * targetW, cols, scale, targetW, depth, bitmap, floatScratch);
+                    }
+                }
+            }
+            else if (compression == 0)
+            {
+                for (int c = 0; c < channels; c++)
+                {
+                    byte[] plane = c < channelsToDecode ? planes[c] : null;
+                    for (int y = 0; y < rows; y++)
+                    {
+                        if (!ReadRow(stream, row, (int)rowBytes))
+                            throw new InvalidDataException("PSD image data is truncated.");
+                        if (plane != null && y % scale == 0)
+                            SampleRow(row, plane, (y / scale) * targetW, cols, scale, targetW, depth, bitmap, floatScratch);
+                    }
+                }
+            }
+            else
+            {
+                // ZIP (2) / ZIP with prediction (3): one zlib stream for the whole image.
+                int cmf = stream.ReadByte();
+                int flg = stream.ReadByte();
+                if (cmf < 0 || flg < 0)
+                    throw new InvalidDataException("PSD image data is truncated.");
+                using (var deflate = new DeflateStream(stream, CompressionMode.Decompress, true))
+                {
+                    long produced = 0;
+                    bool predict = compression == 3;
+                    for (int c = 0; c < channels; c++)
+                    {
+                        byte[] plane = c < channelsToDecode ? planes[c] : null;
+                        for (int y = 0; y < rows; y++)
+                        {
+                            if (!ReadRow(deflate, row, (int)rowBytes))
+                                throw new InvalidDataException("PSD ZIP image data is truncated.");
+                            produced += rowBytes;
+                            if (produced > MaxDeflatedBytes)
+                                throw new InvalidDataException("PSD ZIP image data is too large.");
+                            if (predict)
+                                UndoPrediction(row, cols, depth);
+                            if (plane != null && y % scale == 0)
+                                SampleRow(row, plane, (y / scale) * targetW, cols, scale, targetW, depth, bitmap, floatScratch);
+                        }
+                    }
+                }
+            }
+
+            // Compose RGB24 (top-down).
+            var rgbPixels = new byte[targetW * targetH * 3];
+            if (rgb)
+            {
+                byte[] r = planes[0], g = planes[1], b = planes[2];
+                for (int i = 0, p = 0; i < r.Length; i++, p += 3)
+                {
+                    rgbPixels[p] = r[i];
+                    rgbPixels[p + 1] = g[i];
+                    rgbPixels[p + 2] = b[i];
+                }
+            }
+            else if (cmyk)
+            {
+                byte[] cc = planes[0], mm = planes[1], yy = planes[2], kk = planes[3];
+                for (int i = 0, p = 0; i < cc.Length; i++, p += 3)
+                {
+                    // PSD stores CMYK channels inverted: 255 = no ink, 0 = full ink.
+                    int k = kk[i];
+                    rgbPixels[p] = (byte)((cc[i] * k + 127) / 255);
+                    rgbPixels[p + 1] = (byte)((mm[i] * k + 127) / 255);
+                    rgbPixels[p + 2] = (byte)((yy[i] * k + 127) / 255);
+                }
+            }
+            else if (indexed)
+            {
+                byte[] idx = planes[0];
+                for (int i = 0, p = 0; i < idx.Length; i++, p += 3)
+                {
+                    int v = idx[i] * 3;
+                    rgbPixels[p] = palette[v];
+                    rgbPixels[p + 1] = palette[v + 1];
+                    rgbPixels[p + 2] = palette[v + 2];
+                }
+            }
+            else
+            {
+                byte[] g = planes[0];
+                for (int i = 0, p = 0; i < g.Length; i++, p += 3)
+                {
+                    rgbPixels[p] = g[i];
+                    rgbPixels[p + 1] = g[i];
+                    rgbPixels[p + 2] = g[i];
+                }
+            }
+
+            result.RgbPixels = rgbPixels;
+            result.PreviewWidth = targetW;
+            result.PreviewHeight = targetH;
+            result.PreviewScale = scale;
+        }
+
+        private static void SampleRow(byte[] row, byte[] plane, int planeOffset, int cols, int scale, int targetW,
+            int depth, bool bitmap, byte[] floatScratch)
+        {
+            if (bitmap)
+            {
+                for (int x = 0; x < targetW; x++)
+                {
+                    int sx = Math.Min(cols - 1, x * scale);
+                    int bit = (row[sx >> 3] >> (7 - (sx & 7))) & 1;
+                    plane[planeOffset + x] = (byte)(bit * 255);
+                }
+                return;
+            }
+            if (depth == 8)
+            {
+                for (int x = 0; x < targetW; x++)
+                    plane[planeOffset + x] = row[Math.Min(cols - 1, x * scale)];
+                return;
+            }
+            if (depth == 16)
+            {
+                for (int x = 0; x < targetW; x++)
+                {
+                    int sx = Math.Min(cols - 1, x * scale);
+                    plane[planeOffset + x] = row[sx * 2];
+                }
+                return;
+            }
+            // 32-bit float samples (big-endian IEEE 754), 0.0–1.0 maps to 0–255.
+            for (int x = 0; x < targetW; x++)
+            {
+                int sx = Math.Min(cols - 1, x * scale) * 4;
+                if (sx + 4 > row.Length)
+                {
+                    plane[planeOffset + x] = 0;
+                    continue;
+                }
+                floatScratch[0] = row[sx + 3];
+                floatScratch[1] = row[sx + 2];
+                floatScratch[2] = row[sx + 1];
+                floatScratch[3] = row[sx];
+                float f = BitConverter.ToSingle(floatScratch, 0);
+                if (float.IsNaN(f)) f = 0;
+                int v = (int)Math.Round(f * 255f);
+                plane[planeOffset + x] = (byte)Math.Max(0, Math.Min(255, v));
+            }
+        }
+
+        private static void UndoPrediction(byte[] row, int cols, int depth)
+        {
+            if (depth == 8)
+            {
+                for (int i = 1; i < row.Length; i++)
+                    row[i] = (byte)(row[i] + row[i - 1]);
+                return;
+            }
+            if (depth == 16)
+            {
+                int prev = 0;
+                for (int i = 0; i + 1 < cols * 2; i += 2)
+                {
+                    int v = (((row[i] & 0xFF) << 8) | (row[i + 1] & 0xFF)) + prev;
+                    v &= 0xFFFF;
+                    row[i] = (byte)(v >> 8);
+                    row[i + 1] = (byte)v;
+                    prev = v;
+                }
+            }
+        }
+
+        private static void DecodePackBits(byte[] packed, byte[] row, int rowBytes)
+        {
+            int src = 0;
+            int dst = 0;
+            int n = packed.Length;
+            while (dst < rowBytes && src < n)
+            {
+                sbyte control = (sbyte)packed[src++];
+                if (control >= 0)
+                {
+                    int count = control + 1;
+                    if (src + count > n) count = n - src;
+                    if (dst + count > rowBytes) count = rowBytes - dst;
+                    Buffer.BlockCopy(packed, src, row, dst, count);
+                    src += count;
+                    dst += count;
+                }
+                else if (control != -128)
+                {
+                    int count = 1 - control;
+                    if (src >= n) break;
+                    byte value = packed[src++];
+                    if (dst + count > rowBytes) count = rowBytes - dst;
+                    for (int i = 0; i < count; i++)
+                        row[dst++] = value;
+                }
+            }
+            if (dst < rowBytes)
+                throw new InvalidDataException("PSD RLE row decoded short.");
+        }
+
+        public static string DescribeColorMode(int mode)
+        {
+            switch (mode)
+            {
+                case 0: return "Bitmap";
+                case 1: return "Grayscale";
+                case 2: return "Indexed";
+                case 3: return "RGB";
+                case 4: return "CMYK";
+                case 7: return "Multichannel";
+                case 8: return "Duotone";
+                case 9: return "Lab";
+                default: return "Mode " + mode;
+            }
+        }
+
+        // --- primitive helpers ---------------------------------------------------------
+
+        private static long ReadU32(byte[] buffer, int offset)
+        {
+            return ((long)buffer[offset] << 24) | ((long)buffer[offset + 1] << 16) | ((long)buffer[offset + 2] << 8) | buffer[offset + 3];
+        }
+
+        private static int ReadFully(Stream stream, byte[] buffer, int count)
+        {
+            int total = 0;
+            while (total < count)
+            {
+                int n = stream.Read(buffer, total, count - total);
+                if (n <= 0)
+                    break;
+                total += n;
+            }
+            return total;
+        }
+
+        private static bool ReadRow(Stream stream, byte[] row, int count)
+        {
+            return ReadFully(stream, row, count) == count;
+        }
+
+        private static byte[] ReadExact(Stream stream, int count, string what)
+        {
+            var buffer = new byte[count];
+            if (ReadFully(stream, buffer, count) != count)
+                throw new InvalidDataException("Unexpected end of file while reading " + what + ".");
+            return buffer;
+        }
+
+        private static long ReadU32Exact(Stream stream)
+        {
+            var b = ReadExact(stream, 4, "PSD section length");
+            return ReadU32(b, 0);
+        }
+
+        private static long ReadU64Exact(Stream stream)
+        {
+            var b = ReadExact(stream, 8, "PSB section length");
+            long value = ReadU32(b, 0);
+            value = (value << 32) | ReadU32(b, 4);
+            return value;
+        }
+
+        private static void Skip(Stream stream, long count)
+        {
+            if (count <= 0)
+                return;
+            if (stream.CanSeek)
+            {
+                stream.Seek(count, SeekOrigin.Current);
+                return;
+            }
+            var buffer = new byte[8192];
+            while (count > 0)
+            {
+                int n = stream.Read(buffer, 0, (int)Math.Min(buffer.Length, count));
+                if (n <= 0)
+                    break;
+                count -= n;
+            }
+        }
+    }
+}

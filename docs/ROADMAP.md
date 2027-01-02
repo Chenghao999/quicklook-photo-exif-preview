@@ -231,7 +231,7 @@ monopolise the CPU.
   (same as LibRaw `cam_xyz_coeff` / lumen-raw) and encodes sRGB. When decoding fails it falls back to the embedded
   JPEG / later LibRaw layers with a note. 12 new tests (301 total); disk cache format version bumped to 8.
   README / SUPPORT list the tested models.
-- ⬜ **Future: design / editing project-file previews**: read-only preview of Photoshop `.psd` / `.psb`, Lightroom project files (`.lrcat` etc.) and Illustrator `.ai` (embedded composite / thumbnail plus document metadata first), no editing.
+- ✅ **Design / editing project-file previews (preview 4.1.0-beta.1, 2027-01-02)**: read-only preview of Photoshop `.psd` / `.psb` (composite decoded: raw / RLE / ZIP, RGB / Grayscale / CMYK / Indexed / Bitmap, 8 / 16 / 32-bit, downscaled while decoding; Lab etc. fall back to the embedded JPEG thumbnail; document metadata from header, resources and XMP), Illustrator `.ai` (PDF-compatible: XMP + largest embedded JPEG; vector-only files show document details), Lightroom catalogs `.lrcat` (built-in read-only SQLite parser: catalogue version, photo / folder / collection counts), Krita `.kra` and Sketch `.sketch` (embedded preview image). Project files hide the rating row, histogram and "no EXIF" hints. Disk cache format version bumped to 11; 29 new tests (312 total).
 - ⬜ Collect real samples for the unverified brands (Nikon NEF incl. High Efficiency, Fujifilm RAF, Olympus ORF,
   Panasonic RW2, Pentax PEF, Samsung SRW, Leica RWL, Hasselblad 3FR/FFF, Phase One IIQ, Leaf MOS, Mamiya MEF,
   Epson ERF, Minolta RW, Kodak DCR/KDC, Canon CR3) and fix whatever the raw files reveal; mark each row in

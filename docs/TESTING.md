@@ -156,7 +156,7 @@ A repository issue template for "sample / bug report" is on the roadmap.
 
 1. `dotnet test` — all green.
 2. `PHOTOPRO_TEST_ARW=<real Alpha 7 V ARW> dotnet test --filter RealSonyA7M5Arw_WhenProvidedViaEnvironment` — green.
-3. CLI spot check: Alpha 7 V ARW, CR2, DNG, JPEG, HEIC, a linear DNG, `--lang zh` and `--lang en`.
+3. CLI spot check: Alpha 7 V ARW, CR2, DNG, JPEG, HEIC, a linear DNG, a PSD/PSB, an `.ai`, an `.lrcat`, a `.kra`, a `.sketch`, `--lang zh` and `--lang en`.
 4. Version synchronised in `packaging/QuickLook.Plugin.Metadata.config` and both `.csproj` files; README asset
    names updated.
 5. `./packaging/pack.sh`; install the `.qlplugin` on Windows and repeat T1.

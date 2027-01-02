@@ -16,6 +16,16 @@ namespace PhotoPro.Core
         Heif,
         Avif,
         Raw,
+        /// <summary>Photoshop document (.psd / .psb).</summary>
+        Psd,
+        /// <summary>Adobe Illustrator document (.ai, PDF-compatible).</summary>
+        Illustrator,
+        /// <summary>Lightroom catalog database (.lrcat, SQLite).</summary>
+        LightroomCatalog,
+        /// <summary>Krita document (.kra, zip with mergedimage.png).</summary>
+        Krita,
+        /// <summary>Sketch document (.sketch, zip with previews/preview.png).</summary>
+        Sketch,
     }
 
     /// <summary>
@@ -53,16 +63,48 @@ namespace PhotoPro.Core
             ".avif",
         };
 
+        // Design / editing project files: read-only document previews and document metadata.
+        private static readonly Dictionary<string, PhotoKind> ProjectExtensions =
+            new Dictionary<string, PhotoKind>(StringComparer.OrdinalIgnoreCase)
+            {
+                { ".psd", PhotoKind.Psd }, { ".psb", PhotoKind.Psd },
+                { ".ai", PhotoKind.Illustrator },
+                { ".lrcat", PhotoKind.LightroomCatalog },
+                { ".kra", PhotoKind.Krita },
+                { ".sketch", PhotoKind.Sketch },
+            };
+
         public static bool IsRawExtension(string extension)
         {
             return !string.IsNullOrEmpty(extension) && RawExtensions.Contains(extension);
+        }
+
+        public static bool IsProjectExtension(string extension)
+        {
+            return !string.IsNullOrEmpty(extension) && ProjectExtensions.ContainsKey(extension);
+        }
+
+        /// <summary>True for design / editing project files (PSD, PSB, AI, LRCAT, KRA, SKETCH).</summary>
+        public static bool IsProjectKind(PhotoKind kind)
+        {
+            return kind == PhotoKind.Psd || kind == PhotoKind.Illustrator || kind == PhotoKind.LightroomCatalog ||
+                   kind == PhotoKind.Krita || kind == PhotoKind.Sketch;
+        }
+
+        public static PhotoKind GetProjectKind(string extension)
+        {
+            PhotoKind kind;
+            return !string.IsNullOrEmpty(extension) && ProjectExtensions.TryGetValue(extension, out kind)
+                ? kind
+                : PhotoKind.Unknown;
         }
 
         public static bool IsSupportedExtension(string extension)
         {
             if (string.IsNullOrEmpty(extension))
                 return false;
-            return RawExtensions.Contains(extension) || StandardExtensions.Contains(extension);
+            return RawExtensions.Contains(extension) || StandardExtensions.Contains(extension) ||
+                   ProjectExtensions.ContainsKey(extension);
         }
 
         public static PhotoKind GetKind(string path)
@@ -70,6 +112,9 @@ namespace PhotoPro.Core
             var ext = Path.GetExtension(path);
             if (IsRawExtension(ext))
                 return PhotoKind.Raw;
+            PhotoKind projectKind;
+            if (ProjectExtensions.TryGetValue(ext, out projectKind))
+                return projectKind;
             switch (ext.ToLowerInvariant())
             {
                 case ".jpg":
@@ -130,7 +175,12 @@ namespace PhotoPro.Core
                 {
                     read = stream.Read(header, 0, header.Length);
                 }
-                return Sniff(header, read);
+                var kind = Sniff(header, read);
+                // A bare SQLite database is only claimed when it is actually a Lightroom catalog.
+                if (kind == PhotoKind.LightroomCatalog &&
+                    !string.Equals(Path.GetExtension(path), ".lrcat", StringComparison.OrdinalIgnoreCase))
+                    return PhotoKind.Unknown;
+                return kind;
             }
             catch
             {
@@ -185,6 +235,17 @@ namespace PhotoPro.Core
                     return PhotoKind.Heif;
             }
 
+            // Photoshop "8BPS".
+            if (length >= 4 && data[0] == 0x38 && data[1] == 0x42 && data[2] == 0x50 && data[3] == 0x53)
+                return PhotoKind.Psd;
+
+            // SQLite database header ("SQLite format 3\0"): Lightroom catalogs (.lrcat).
+            if (length >= 16 && data[0] == 0x53 && data[1] == 0x51 && data[2] == 0x4C && data[3] == 0x69 &&
+                data[4] == 0x74 && data[5] == 0x65 && data[6] == 0x20 && data[7] == 0x66 &&
+                data[8] == 0x6F && data[9] == 0x72 && data[10] == 0x6D && data[11] == 0x61 &&
+                data[12] == 0x74 && data[13] == 0x20 && data[14] == 0x33 && data[15] == 0x00)
+                return PhotoKind.LightroomCatalog;
+
             // RIFF....WEBP
             if (length >= 12 && data[0] == 0x52 && data[1] == 0x49 && data[2] == 0x46 && data[3] == 0x46 &&
                 data[8] == 0x57 && data[9] == 0x45 && data[10] == 0x42 && data[11] == 0x50)
@@ -213,6 +274,11 @@ namespace PhotoPro.Core
                 case PhotoKind.Webp: return "WebP";
                 case PhotoKind.Heif: return "HEIF / HEIC";
                 case PhotoKind.Avif: return "AVIF";
+                case PhotoKind.Psd: return ext == "PSB" ? "PSB · Photoshop" : "PSD · Photoshop";
+                case PhotoKind.Illustrator: return "AI · Illustrator";
+                case PhotoKind.LightroomCatalog: return "LRCAT · Lightroom";
+                case PhotoKind.Krita: return "KRA · Krita";
+                case PhotoKind.Sketch: return "SKETCH · Sketch";
                 default: return string.IsNullOrEmpty(ext) ? "未知格式" : ext;
             }
         }

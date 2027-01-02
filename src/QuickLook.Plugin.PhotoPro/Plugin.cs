@@ -135,7 +135,7 @@ namespace QuickLook.Plugin.PhotoPro
                             decodeError = PhotoPreviewPanel.DescribeDecodeError(result, ex, language);
                         }
 
-                        if (decodeError == null && bitmap != null && !cancellation.IsCancellationRequested)
+                        if (decodeError == null && bitmap != null && !cancellation.IsCancellationRequested && !result.IsProject)
                         {
                             try
                             {
