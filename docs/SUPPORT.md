@@ -88,11 +88,11 @@ Extension set is identical to lumen-raw's RAW list (`arw sr2 srf crw cr2 cr3 nef
 
 - **360° panoramas**: XMP GPano equirectangular JPG/JPEG and Insta360 `.insp` / `.lrv` / `.insv` (with its `.lrv` proxy) are shown as an interactive sphere via WebView2 + Photo Sphere Viewer / three.js (camera motion data keeps the horizon level).
 
-### Design project files (read-only, preview 4.1.0-beta.1)
+### Design project files (read-only, preview 4.1.0-beta.2)
 
 | Format | Extensions | Preview | Document panel |
 | --- | --- | --- | --- |
-| Photoshop | `.psd` `.psb` | Flattened composite decoded to RGB (raw / PackBits RLE / ZIP; RGB, Grayscale, CMYK, Indexed, Bitmap; 8 / 16 / 32-bit; downscaled to 3840 px while decoding). Lab / Multichannel / Duotone fall back to the embedded JPEG thumbnail (resource 1036). | Colour mode, bit depth, channels, layer count, resolution (DPI), dimensions, ICC profile, XMP title / author / copyright / software / created / modified |
+| Photoshop | `.psd` `.psb` `.psdt` | Flattened composite decoded to RGB (raw / PackBits RLE / ZIP incl. 16-bit prediction; RGB, Grayscale, CMYK, Indexed, Bitmap, Duotone, Lab; 8 / 16 / 32-bit; downscaled to 3840 px while decoding). Multichannel files fall back to the embedded JPEG thumbnail (resource 1036). | Colour mode, bit depth, channels, layer count, resolution (DPI), dimensions, ICC profile, XMP title / author / copyright / software / created / modified |
 | Illustrator | `.ai` (PDF-compatible) | Largest embedded JPEG image (DCTDecode XObject); vector-only files show document details only | Dimensions, format, file size, XMP software (Creative Cloud version), title / author / copyright / dates |
 | Lightroom catalog | `.lrcat` (SQLite) | No picture — summary note only | Catalogue version, photos, folders, collections, format, file size |
 | Krita | `.kra` | `mergedimage.png` (or `preview.png`) | Dimensions, layers, format, file size, Krita version |
@@ -165,7 +165,7 @@ Extension set is identical to lumen-raw's RAW list (`arw sr2 srf crw cr2 cr3 nef
 | Reverse-geocoding country accuracy | Country and region come from the nearest populated place / population rule within 25 km, not from real borders: enclaves and tiny countries (Vatican, San Marino, Monaco) and border areas can be attributed to the wrong country (e.g. the Vatican City point turns some Rome photos into Vatican); see the roadmap notes and Immich upstream issue #34509 |
 | UI languages | 29 language blocks in the shipped `Translations.config` (English / 简体中文 / 繁體中文 translated, other 26 languages machine-translated (first pass)); read via QuickLook.Common `TranslationHelper` with explicit plugin path; fallback exact → parent → en → key |
 | Export / image editing | Out of scope — preview only; the only thing written is the star rating, saved to an `.xmp` sidecar next to the photo |
-| Design project files | Read-only preview for `.psd` / `.psb`, PDF-compatible `.ai`, `.lrcat`, `.kra`, `.sketch`. Not supported: SVG, GIMP `.xcf`, Affinity `.afphoto`, InDesign `.indd`, Clip Studio `.clip`, Procreate, `.lrprev` preview caches, legacy EPS-based `.ai`; vector-only `.ai` files show document details without a picture |
+| Design project files | Read-only preview for `.psd` / `.psb` / `.psdt`, PDF-compatible `.ai`, `.lrcat`, `.kra`, `.sketch`. Not supported: SVG, GIMP `.xcf`, Affinity `.afphoto`, InDesign `.indd`, Clip Studio `.clip`, Procreate, `.lrprev` preview caches, legacy EPS-based `.ai`; vector-only `.ai` files show document details without a picture |
 
 ## 8. Performance and multi-core scheduling
 

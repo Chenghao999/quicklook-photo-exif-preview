@@ -78,11 +78,11 @@ RAW 的预览分层管线（所有 RAW 都按这个顺序尝试）：
 
 - **360° 全景**：XMP GPano 等距柱状 JPG/JPEG、Insta360 `.insp`/`.lrv`/`.insv`（需同名 `.lrv`）由 WebView2 + Photo Sphere Viewer/three.js 显示为可交互球面（调用相机运动数据摆平地平线）。
 
-### 设计工程文件（只读，预览版 4.1.0-beta.1）
+### 设计工程文件（只读，预览版 4.1.0-beta.2）
 
 | 格式 | 扩展名 | 预览 | 文档面板 |
 | --- | --- | --- | --- |
-| Photoshop | `.psd` `.psb` | 解码合并后的合成图像为 RGB（原始 / PackBits RLE / ZIP；RGB、灰度、CMYK、索引色、位图；8 / 16 / 32 位；解码时抽稀到 3840 px）。Lab / 多通道 / 双色调回退到内嵌 JPEG 缩略图（资源 1036）。 | 颜色模式、位深、通道数、图层数、分辨率（DPI）、尺寸、ICC 配置文件、XMP 标题 / 作者 / 版权 / 软件 / 创建 / 修改日期 |
+| Photoshop | `.psd` `.psb` `.psdt` | 解码合并后的合成图像为 RGB（原始 / PackBits RLE / ZIP（含 16 位预测）；RGB、灰度、CMYK、索引色、位图、双色调、Lab；8 / 16 / 32 位；解码时抽稀到 3840 px）。多通道文件回退到内嵌 JPEG 缩略图（资源 1036）。 | 颜色模式、位深、通道数、图层数、分辨率（DPI）、尺寸、ICC 配置文件、XMP 标题 / 作者 / 版权 / 软件 / 创建 / 修改日期 |
 | Illustrator | `.ai`（PDF 兼容） | 最大的一张内嵌 JPEG（DCTDecode XObject）；纯矢量文件只显示文档信息 | 尺寸、格式、文件大小、XMP 软件（Creative Cloud 版本）、标题 / 作者 / 版权 / 日期 |
 | Lightroom 目录 | `.lrcat`（SQLite） | 无图片——只显示摘要提示 | 目录版本、照片数、文件夹数、收藏夹数、格式、文件大小 |
 | Krita | `.kra` | `mergedimage.png`（或 `preview.png`） | 尺寸、图层数、格式、文件大小、Krita 版本 |
@@ -128,7 +128,7 @@ RAW 的预览分层管线（所有 RAW 都按这个顺序尝试）：
 | 反向地理编码的国界精度 | 25 km 内按最近居民点 / 人口规则判断国家与省州，不是真实国界：飞地和小国（梵蒂冈、圣马力诺、摩纳哥）以及边境地区可能归错（例如梵蒂冈城点会把部分罗马照片识别为 Vatican）；详见路线图中的说明与 Immich 上游 issue #34509 |
 | 界面语言 | 随包 `Translations.config` 的 29 个语言块（English / 简体中文 / 繁體中文为源码翻译，其余 26 种为完整机器翻译（第一版））；经 QuickLook.Common `TranslationHelper` 显式路径读取；回退 精确 → 父语言 → en → 键名 |
 | 导出 / 图片编辑 | 不在范围内——只做预览；唯一会写入的是星级评分，保存到照片旁的 `.xmp` 附件 |
-| 设计工程文件 | 对 `.psd` / `.psb`、PDF 兼容的 `.ai`、`.lrcat`、`.kra`、`.sketch` 提供只读预览。不支持：SVG、GIMP `.xcf`、Affinity `.afphoto`、InDesign `.indd`、Clip Studio `.clip`、Procreate、`.lrprev` 预览缓存、旧版 EPS `.ai`；纯矢量 `.ai` 只显示文档信息、没有图片 |
+| 设计工程文件 | 对 `.psd` / `.psb` / `.psdt`、PDF 兼容的 `.ai`、`.lrcat`、`.kra`、`.sketch` 提供只读预览。不支持：SVG、GIMP `.xcf`、Affinity `.afphoto`、InDesign `.indd`、Clip Studio `.clip`、Procreate、`.lrprev` 预览缓存、旧版 EPS `.ai`；纯矢量 `.ai` 只显示文档信息、没有图片 |
 
 ## 8. 性能与多核调度
 

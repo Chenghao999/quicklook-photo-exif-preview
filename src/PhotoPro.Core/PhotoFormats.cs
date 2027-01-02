@@ -67,7 +67,7 @@ namespace PhotoPro.Core
         private static readonly Dictionary<string, PhotoKind> ProjectExtensions =
             new Dictionary<string, PhotoKind>(StringComparer.OrdinalIgnoreCase)
             {
-                { ".psd", PhotoKind.Psd }, { ".psb", PhotoKind.Psd },
+                { ".psd", PhotoKind.Psd }, { ".psb", PhotoKind.Psd }, { ".psdt", PhotoKind.Psd },
                 { ".ai", PhotoKind.Illustrator },
                 { ".lrcat", PhotoKind.LightroomCatalog },
                 { ".kra", PhotoKind.Krita },
@@ -274,7 +274,7 @@ namespace PhotoPro.Core
                 case PhotoKind.Webp: return "WebP";
                 case PhotoKind.Heif: return "HEIF / HEIC";
                 case PhotoKind.Avif: return "AVIF";
-                case PhotoKind.Psd: return ext == "PSB" ? "PSB · Photoshop" : "PSD · Photoshop";
+                case PhotoKind.Psd: return ext == "PSB" ? "PSB · Photoshop" : ext == "PSDT" ? "PSDT · Photoshop" : "PSD · Photoshop";
                 case PhotoKind.Illustrator: return "AI · Illustrator";
                 case PhotoKind.LightroomCatalog: return "LRCAT · Lightroom";
                 case PhotoKind.Krita: return "KRA · Krita";

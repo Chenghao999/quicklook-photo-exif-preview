@@ -238,7 +238,8 @@ namespace PhotoPro.Core
             bool rgb = mode == 3;
             bool gray = mode == 1 || mode == 8;
             bool cmyk = mode == 4;
-            if (!bitmap && !rgb && !gray && !cmyk && !indexed)
+            bool lab = mode == 9;
+            if (!bitmap && !rgb && !gray && !cmyk && !indexed && !lab)
                 throw new InvalidDataException("Unsupported PSD colour mode " + DescribeColorMode(mode) + ".");
             if (!bitmap && depth != 8 && depth != 16 && depth != 32)
                 throw new InvalidDataException("Unsupported PSD bit depth " + depth + ".");
@@ -255,7 +256,7 @@ namespace PhotoPro.Core
             int targetW = (cols + scale - 1) / scale;
             int targetH = (rows + scale - 1) / scale;
 
-            int neededChannels = rgb ? 3 : cmyk ? 4 : 1;
+            int neededChannels = rgb ? 3 : cmyk ? 4 : lab ? 3 : 1;
             int channelsToDecode = Math.Min(channels, Math.Max(neededChannels, 1));
             // RGB documents usually carry the composite alpha as the 4th channel; the 3 colour
             // channels are enough for the preview (the merged composite is matted on white).
@@ -368,6 +369,18 @@ namespace PhotoPro.Core
                     rgbPixels[p + 2] = (byte)((yy[i] * k + 127) / 255);
                 }
             }
+            else if (lab)
+            {
+                byte[] l = planes[0], a = planes[1], b = planes[2];
+                for (int i = 0, p = 0; i < l.Length; i++, p += 3)
+                {
+                    byte rr, gg, bb;
+                    LabToSrgb(l[i], a[i], b[i], out rr, out gg, out bb);
+                    rgbPixels[p] = rr;
+                    rgbPixels[p + 1] = gg;
+                    rgbPixels[p + 2] = bb;
+                }
+            }
             else if (indexed)
             {
                 byte[] idx = planes[0];
@@ -394,6 +407,51 @@ namespace PhotoPro.Core
             result.PreviewWidth = targetW;
             result.PreviewHeight = targetH;
             result.PreviewScale = scale;
+        }
+
+        /// <summary>
+        /// Converts one 8-bit Photoshop Lab sample triple (L 0–255, a/b 0–255 with 128 = neutral)
+        /// to sRGB: CIELAB (D50) → XYZ (D50) → Bradford-adapted XYZ (D65) → linear sRGB → gamma.
+        /// </summary>
+        internal static void LabToSrgb(byte l8, byte a8, byte b8, out byte r8, out byte g8, out byte b8Out)
+        {
+            double L = l8 * 100.0 / 255.0;
+            double a = a8 - 128.0;
+            double b = b8 - 128.0;
+            double fy = (L + 16.0) / 116.0;
+            double fx = fy + a / 500.0;
+            double fz = fy - b / 200.0;
+            double x = LabInverse(fx);
+            double y = LabInverse(fy);
+            double z = LabInverse(fz);
+            // D50 reference white.
+            double X = 0.9642 * x;
+            double Y = 1.0000 * y;
+            double Z = 0.8249 * z;
+            // Bradford chromatic adaptation D50 → D65.
+            double Xd = 0.9555766 * X - 0.0230393 * Y + 0.0631636 * Z;
+            double Yd = -0.0282895 * X + 1.0099416 * Y + 0.0210077 * Z;
+            double Zd = 0.0122982 * X - 0.0204830 * Y + 1.3299098 * Z;
+            // XYZ (D65) → linear sRGB.
+            double rl = 3.2404542 * Xd - 1.5371385 * Yd - 0.4985314 * Zd;
+            double gl = -0.9692660 * Xd + 1.8760108 * Yd + 0.0415560 * Zd;
+            double bl = 0.0556434 * Xd - 0.2040259 * Yd + 1.0572252 * Zd;
+            r8 = GammaToByte(rl);
+            g8 = GammaToByte(gl);
+            b8Out = GammaToByte(bl);
+        }
+
+        private static double LabInverse(double t)
+        {
+            const double delta = 6.0 / 29.0;
+            return t > delta ? t * t * t : 3.0 * delta * delta * (t - 4.0 / 29.0);
+        }
+
+        private static byte GammaToByte(double linear)
+        {
+            double v = linear <= 0.0031308 ? 12.92 * linear : 1.055 * Math.Pow(linear, 1.0 / 2.4) - 0.055;
+            int value = (int)Math.Round(v * 255.0);
+            return (byte)Math.Max(0, Math.Min(255, value));
         }
 
         private static void SampleRow(byte[] row, byte[] plane, int planeOffset, int cols, int scale, int targetW,

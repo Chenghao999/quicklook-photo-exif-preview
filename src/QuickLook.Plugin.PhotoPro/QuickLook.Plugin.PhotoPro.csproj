@@ -11,7 +11,7 @@
     <Nullable>disable</Nullable>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <PlatformTarget>AnyCPU</PlatformTarget>
-    <Version>4.1.0-beta.1</Version>
+    <Version>4.1.0-beta.2</Version>
     <Product>Photo Pro</Product>
     <Company>Chenghao Li</Company>
     <Description>Photo + RAW preview with full EXIF info for QuickLook (Windows). Sony ARW (A7 V / ILCE-7M5) first.</Description>

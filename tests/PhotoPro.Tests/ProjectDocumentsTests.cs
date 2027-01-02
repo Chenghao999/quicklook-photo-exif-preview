@@ -205,6 +205,27 @@ public class ProjectDocumentsTests : IDisposable
         return output.ToArray();
     }
 
+    private static byte[] ZipImage16Prediction(byte[][] rowsBigEndian)
+    {
+        var raw = new MemoryStream();
+        foreach (byte[] row in rowsBigEndian)
+        {
+            int prev = 0;
+            for (int i = 0; i + 1 < row.Length; i += 2)
+            {
+                int value = (row[i] << 8) | row[i + 1];
+                int delta = (value - prev) & 0xFFFF;
+                raw.WriteByte((byte)(delta >> 8));
+                raw.WriteByte((byte)delta);
+                prev = value;
+            }
+        }
+        var output = new MemoryStream();
+        using (var zlib = new ZLibStream(output, CompressionLevel.Optimal, leaveOpen: true))
+            zlib.Write(raw.ToArray());
+        return output.ToArray();
+    }
+
     private static readonly byte[] RgbPlanes =
     {
         10, 40, 70, 100,     // R
@@ -316,6 +337,46 @@ public class ProjectDocumentsTests : IDisposable
     }
 
     [Fact]
+    public void Psd_SixteenBitZipWithPrediction_DecodesPixels()
+    {
+        var rows = new[]
+        {
+            new byte[] { 0x12, 0x34, 0x12, 0x40 },
+            new byte[] { 0x56, 0x78, 0x56, 0x80 },
+            new byte[] { 0x9A, 0xBC, 0x9A, 0xC0 },
+        };
+        var psd = BuildPsd(2, 1, 16, 3, 3, 3, ZipImage16Prediction(rows));
+        var result = PsdReader.Read(WriteTemp("zip16.psd", psd));
+        Assert.Equal(new byte[] { 0x12, 0x56, 0x9A, 0x12, 0x56, 0x9A }, result.RgbPixels);
+    }
+
+    [Fact]
+    public void Psd_Lab_DecodesToSrgb()
+    {
+        // Three Lab pixels: white, mid grey and black (a = b = 128 is neutral).
+        var data = new byte[]
+        {
+            255, 135, 0,        // L
+            128, 128, 128,      // a
+            128, 128, 128,      // b
+        };
+        var psd = BuildPsd(3, 1, 8, 9, 3, 0, data);
+        var result = PsdReader.Read(WriteTemp("lab8.psd", psd));
+        Assert.True(result.HasComposite);
+        Assert.Null(result.Warning);
+        var rgb = result.RgbPixels;
+        Assert.InRange(rgb[0], 252, 255);
+        Assert.InRange(rgb[1], 252, 255);
+        Assert.InRange(rgb[2], 252, 255);
+        Assert.InRange(rgb[3], 123, 132);
+        Assert.InRange(rgb[4], 123, 132);
+        Assert.InRange(rgb[5], 123, 132);
+        Assert.InRange(rgb[6], 0, 2);
+        Assert.InRange(rgb[7], 0, 2);
+        Assert.InRange(rgb[8], 0, 2);
+    }
+
+    [Fact]
     public void Psd_SixteenBitRgb_UsesHighByte()
     {
         var data = new byte[]
@@ -416,9 +477,9 @@ public class ProjectDocumentsTests : IDisposable
     {
         var jpeg = new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 0, 0x10, (byte)'J', (byte)'F', (byte)'I', (byte)'F', 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0xFF, 0xD9 };
         var resources = new[] { Resource(1036, ThumbnailResource(jpeg, 2, 2)) };
-        // Lab mode cannot be decoded here; the embedded thumbnail is used instead.
-        var psd = BuildPsd(2, 2, 8, 9, 3, 0, RgbPlanes, resources);
-        var path = WriteTemp("lab.psd", psd);
+        // Multichannel mode cannot be decoded here; the embedded thumbnail is used instead.
+        var psd = BuildPsd(2, 2, 8, 7, 3, 0, RgbPlanes, resources);
+        var path = WriteTemp("multichannel.psd", psd);
         var result = PreviewPipeline.Build(path, UiLanguage.English);
         Assert.Null(result.ErrorMessage);
         Assert.True(result.HasPreview);
@@ -625,6 +686,7 @@ public class ProjectDocumentsTests : IDisposable
     [Theory]
     [InlineData("poster.psd", PhotoKind.Psd)]
     [InlineData("poster.PSB", PhotoKind.Psd)]
+    [InlineData("template.psdt", PhotoKind.Psd)]
     [InlineData("logo.ai", PhotoKind.Illustrator)]
     [InlineData("My Catalog.lrcat", PhotoKind.LightroomCatalog)]
     [InlineData("art.kra", PhotoKind.Krita)]
