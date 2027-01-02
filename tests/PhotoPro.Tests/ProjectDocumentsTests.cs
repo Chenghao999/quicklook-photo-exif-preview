@@ -441,6 +441,44 @@ public class ProjectDocumentsTests : IDisposable
     }
 
     [Fact]
+    public void Psd_ThirtyTwoBitFloat_DecodesRawAndZipPrediction()
+    {
+        // Three 32-bit big-endian floats: 0.5, 1.0 and 0.0 -> 128, 255, 0.
+        byte[] oneChannelRow = { 0x3F, 0x00, 0x00, 0x00, 0x3F, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
+        // Raw image data is channel-major: R row, G row, B row (the same pixels in each channel).
+        var raw = oneChannelRow.Concat(oneChannelRow).Concat(oneChannelRow).ToArray();
+        var psdRaw = BuildPsd(3, 1, 32, 3, 3, 0, raw);
+        var resultRaw = PsdReader.Read(WriteTemp("float32.psd", psdRaw));
+        Assert.Equal(new byte[] { 128, 128, 128, 255, 255, 255, 0, 0, 0 }, resultRaw.RgbPixels);
+
+        // ZIP with prediction: each row is stored as four byte planes (byte 0 of every sample,
+        // then byte 1, ...) with a byte delta running across the whole row.
+        byte[][] samples =
+        {
+            new byte[] { 0x3F, 0x00, 0x00, 0x00 },
+            new byte[] { 0x3F, 0x80, 0x00, 0x00 },
+            new byte[] { 0x00, 0x00, 0x00, 0x00 },
+        };
+        var planeRow = new byte[12];
+        for (int x = 0; x < samples.Length; x++)
+            for (int j = 0; j < 4; j++)
+                planeRow[j * samples.Length + x] = samples[x][j];
+        var encodedRow = new byte[planeRow.Length];
+        encodedRow[0] = planeRow[0];
+        for (int i = 1; i < planeRow.Length; i++)
+            encodedRow[i] = (byte)(planeRow[i] - planeRow[i - 1]);
+        var pred = new MemoryStream();
+        using (var zlib = new ZLibStream(pred, CompressionLevel.Optimal, leaveOpen: true))
+        {
+            for (int c = 0; c < 3; c++)
+                zlib.Write(encodedRow);
+        }
+        var psdZip = BuildPsd(3, 1, 32, 3, 3, 3, pred.ToArray());
+        var resultZip = PsdReader.Read(WriteTemp("float32-pred.psd", psdZip));
+        Assert.Equal(new byte[] { 128, 128, 128, 255, 255, 255, 0, 0, 0 }, resultZip.RgbPixels);
+    }
+
+    [Fact]
     public void Psd_SixteenBitRgb_UsesHighByte()
     {
         var data = new byte[]
@@ -468,8 +506,9 @@ public class ProjectDocumentsTests : IDisposable
         var indexed = PsdReader.Read(WriteTemp("indexed.psd", BuildPsd(1, 1, 8, 2, 1, 0, new byte[] { 1 }, palette: palette)));
         Assert.Equal(new byte[] { 1, 2, 3 }, indexed.RgbPixels);
 
+        // Bitmap mode: set bit = black (0xA0 = 10100000 -> black, white, black, white...).
         var bitmap = PsdReader.Read(WriteTemp("bitmap.psd", BuildPsd(8, 1, 1, 0, 1, 0, new byte[] { 0xA0 })));
-        Assert.Equal(new byte[] { 255, 0, 255, 0, 0, 0, 0, 0 }.SelectMany(v => new[] { v, v, v }).ToArray(), bitmap.RgbPixels);
+        Assert.Equal(new byte[] { 0, 255, 0, 255, 255, 255, 255, 255 }.SelectMany(v => new[] { v, v, v }).ToArray(), bitmap.RgbPixels);
     }
 
     [Fact]

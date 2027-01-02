@@ -29,7 +29,7 @@
 
 | 插件 | 状态 | 功能 |
 | --- | --- | --- |
-| **Photo Pro**（本页） | v4.1.0-beta.4 | 照片与相机 RAW 预览 + 完整 EXIF 信息面板；只读预览 Photoshop、Illustrator、Lightroom、Krita、Sketch 工程文件 |
+| **Photo Pro**（本页） | v4.1.0-beta.5 | 照片与相机 RAW 预览 + 完整 EXIF 信息面板；只读预览 Photoshop、Illustrator、Lightroom、Krita、Sketch 工程文件 |
 | [Video Pro](https://github.com/Chenghao999/quicklook-video-pro/blob/main/README.zh-CN.md) | 0.1.0-beta.2 | 视频播放（LibVLC）、元数据面板、倍速播放、帧直方图、SRT/ASS/SSA/VTT 字幕、多音轨切换、离线 GPS 地名 |
 | [Audio Pro](https://github.com/Chenghao999/quicklook-audio-pro/blob/main/README.zh-CN.md) | 0.1.0-beta.2 | 音频播放（LibVLC）、标签、封面、LRC 歌词高亮、多音轨切换、倍速播放 |
 
@@ -122,7 +122,7 @@ Sony ARW 和其他品牌的 RAW 走同一套预览管线（见[支持的格式](
 
 | 格式 | 扩展名 | 预览方式 |
 | --- | --- | --- |
-| **Photoshop** | `.psd` `.psb` `.psdt` | 解码合并后的合成图像为 RGB（支持原始 / RLE / ZIP 压缩；RGB、灰度、CMYK、索引色、位图、双色调与 Lab 模式；8 / 16 / 32 位）。多通道文档回退到内嵌 JPEG 缩略图。文档面板：颜色模式、位深、通道数、图层数、分辨率（DPI）、ICC 配置文件、XMP 标题 / 作者 / 版权 / 软件 / 日期，以及最多列出 50 个图层名称的「图层」区（优先 Unicode 名称，不透明度低于 100% 时一并显示）。 |
+| **Photoshop** | `.psd` `.psb` `.psdt` | 解码合并后的合成图像为 RGB（支持原始 / RLE / ZIP 压缩，含 16 位与 32 位预测；RGB、灰度、CMYK、索引色、位图（置位为黑）、双色调与 Lab 模式；8 / 16 / 32 位）。多通道文档回退到内嵌 JPEG 缩略图。文档面板：颜色模式、位深、通道数、图层数、分辨率（DPI）、ICC 配置文件、XMP 标题 / 作者 / 版权 / 软件 / 日期，以及最多列出 50 个图层名称的「图层」区（优先 Unicode 名称，不透明度低于 100% 时一并显示）。 |
 | **Illustrator** | `.ai`（以 PDF 兼容方式保存） | XMP 元数据（包括 Flate 压缩的元数据流），文件内含内嵌 JPEG 时显示最大的一张。矢量图形无法在此渲染：纯矢量文件只显示文档信息和提示。旧版 EPS 格式 `.ai` 不支持。 |
 | **Lightroom 目录** | `.lrcat`（SQLite） | 无图片，只显示目录摘要：目录版本、照片数、文件夹数、收藏夹数、文件大小。 |
 | **Krita** | `.kra` | 已渲染的 `mergedimage.png`（或 `preview.png`），以及尺寸、图层数和 Krita 版本。 |
@@ -143,7 +143,7 @@ RAW 扩展名集合与管线参考 [lumen-raw](https://github.com/hety0211/lumen
 | 软件 | 界面语言 |
 | --- | --- |
 | **QuickLook 4.6.0**（宿主） | 29 种语言：العربية、Català、Deutsch、Ελληνικά、English、Español、Français、עברית、हिन्दी、Magyar、Indonesia、Italiano、日本語、한국어、मराठी、Norsk bokmål、Nederlands、Polski、Português (Brasil)、Português (Portugal)、Română、Русский、Slovenčina、Svenska、Türkçe、Українська、Tiếng Việt、简体中文、繁體中文 |
-| **本插件**（v4.1.0-beta.4） | **随包 `Translations.config`，覆盖 QuickLook 全部 29 种语言块**，通过 QuickLook.Common 的 `TranslationHelper` 读取插件自己的配置文件（显式路径；回退顺序与 QuickLook 一致：精确语言 → 父语言 → `en` → 键名）。**简体中文 / 繁體中文 / English** 为完整维护的源码翻译；其余 26 种语言已提供完整机器翻译（第一版，欢迎母语者修正）。语言检测沿用 Windows 显示语言，并在中文 Windows 宿主线程语言异常时回退 `InstalledUICulture` / `GetUserDefaultUILanguage()`。Core 不内嵌任何 UI 文本，只用 `LocKeys` 键 + 注入的 `UiLanguage.Get(key)`。文档：[English](README.md) / [简体中文](README.zh-CN.md)。 |
+| **本插件**（v4.1.0-beta.5） | **随包 `Translations.config`，覆盖 QuickLook 全部 29 种语言块**，通过 QuickLook.Common 的 `TranslationHelper` 读取插件自己的配置文件（显式路径；回退顺序与 QuickLook 一致：精确语言 → 父语言 → `en` → 键名）。**简体中文 / 繁體中文 / English** 为完整维护的源码翻译；其余 26 种语言已提供完整机器翻译（第一版，欢迎母语者修正）。语言检测沿用 Windows 显示语言，并在中文 Windows 宿主线程语言异常时回退 `InstalledUICulture` / `GetUserDefaultUILanguage()`。Core 不内嵌任何 UI 文本，只用 `LocKeys` 键 + 注入的 `UiLanguage.Get(key)`。文档：[English](README.md) / [简体中文](README.zh-CN.md)。 |
 
 欢迎为插件补充翻译——所有界面文字都在 `src/QuickLook.Plugin.PhotoPro/Translations.config` 的对应语言块中（键名见 `src/PhotoPro.Core/LocKeys.cs`）；机器学习/人工译文都可以直接提交，`TranslationsConfigTests` 会检查 29 种语言块的键是否齐全、非空且确实已翻译。
 
@@ -167,12 +167,12 @@ RAW 扩展名集合与管线参考 [lumen-raw](https://github.com/hety0211/lumen
 
 ## 安装
 
-1. 打开 [Releases](https://github.com/Chenghao999/quicklook-photo-pro/releases)，下载 `QuickLook.Plugin.PhotoPro-4.1.0-beta.4.qlplugin`。
+1. 打开 [Releases](https://github.com/Chenghao999/quicklook-photo-pro/releases)，下载 `QuickLook.Plugin.PhotoPro-4.1.0-beta.5.qlplugin`。
 2. **双击**它（或在资源管理器中选中后按空格），QuickLook 会弹出插件安装面板，点击安装。
 3. 右键系统托盘里的 QuickLook 图标 → **Quit**，然后重新启动 QuickLook。
 4. 在资源管理器里选中照片按空格即可。
 
-**手动安装**：把 `QuickLook.Plugin.PhotoPro-4.1.0-beta.4.zip` 解压到
+**手动安装**：把 `QuickLook.Plugin.PhotoPro-4.1.0-beta.5.zip` 解压到
 
 ```
 %AppData%\pooi.moe\QuickLook\QuickLook.Plugin\QuickLook.Plugin.PhotoPro\
@@ -300,7 +300,7 @@ python3 tools/release.py 1.15.0 --notes-file /tmp/release-v1.15.0-notes.md
 
 ## Windows 实测清单
 
-1. 双击 `QuickLook.Plugin.PhotoPro-4.1.0-beta.4.qlplugin` → QuickLook 弹出安装面板 → 安装 → 退出并重启 QuickLook。
+1. 双击 `QuickLook.Plugin.PhotoPro-4.1.0-beta.5.qlplugin` → QuickLook 弹出安装面板 → 安装 → 退出并重启 QuickLook。
 2. 选中一张 Alpha 7 V 的 **ARW** 按空格：
    - 画面方向正确、满幅 3:2，无黑边、无裁切错位；
    - 左下角徽标显示 `相机内嵌 JPEG · JpgFromRaw · 7008 × 4672 · 全尺寸 · 14-bit · Sony Lossless Compressed RAW 2`；

@@ -78,11 +78,11 @@ RAW 的预览分层管线（所有 RAW 都按这个顺序尝试）：
 
 - **360° 全景**：XMP GPano 等距柱状 JPG/JPEG、Insta360 `.insp`/`.lrv`/`.insv`（需同名 `.lrv`）由 WebView2 + Photo Sphere Viewer/three.js 显示为可交互球面（调用相机运动数据摆平地平线）。
 
-### 设计工程文件（只读，预览版 4.1.0-beta.4）
+### 设计工程文件（只读，预览版 4.1.0-beta.5）
 
 | 格式 | 扩展名 | 预览 | 文档面板 |
 | --- | --- | --- | --- |
-| Photoshop | `.psd` `.psb` `.psdt` | 解码合并后的合成图像为 RGB（原始 / PackBits RLE / ZIP（含 16 位预测）；RGB、灰度、CMYK、索引色、位图、双色调、Lab；8 / 16 / 32 位；解码时抽稀到 3840 px）。多通道文件回退到内嵌 JPEG 缩略图（资源 1036）。 | 颜色模式、位深、通道数、图层数、分辨率（DPI）、尺寸、ICC 配置文件、XMP 标题 / 作者 / 版权 / 软件 / 创建 / 修改日期；「图层」区最多列出 50 个图层名称（优先 Unicode `luni` 名称，不透明度低于 100% 时显示，跳过组分隔记录） |
+| Photoshop | `.psd` `.psb` `.psdt` | 解码合并后的合成图像为 RGB（原始 / PackBits RLE / ZIP（含 16 位与 32 位预测）；RGB、灰度、CMYK、索引色、位图（置位为黑）、双色调、Lab；8 / 16 / 32 位；解码时抽稀到 3840 px）。多通道文件回退到内嵌 JPEG 缩略图（资源 1036）。 | 颜色模式、位深、通道数、图层数、分辨率（DPI）、尺寸、ICC 配置文件、XMP 标题 / 作者 / 版权 / 软件 / 创建 / 修改日期；「图层」区最多列出 50 个图层名称（优先 Unicode `luni` 名称，不透明度低于 100% 时显示，跳过组分隔记录） |
 | Illustrator | `.ai`（PDF 兼容） | 最大的一张内嵌 JPEG（DCTDecode XObject）；纯矢量文件只显示文档信息（XMP 支持明文与 Flate 压缩的元数据流） | 尺寸、格式、文件大小、XMP 软件（Creative Cloud 版本）、标题 / 作者 / 版权 / 日期 |
 | Lightroom 目录 | `.lrcat`（SQLite） | 无图片——只显示摘要提示 | 目录版本、照片数、文件夹数、收藏夹数、格式、文件大小 |
 | Krita | `.kra` | `mergedimage.png`（或 `preview.png`） | 尺寸、图层数、格式、文件大小、Krita 版本 |

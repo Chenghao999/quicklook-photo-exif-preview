@@ -382,8 +382,6 @@ namespace PhotoPro.Core
                 throw new InvalidDataException("Unsupported PSD colour mode " + DescribeColorMode(mode) + ".");
             if (!bitmap && depth != 8 && depth != 16 && depth != 32)
                 throw new InvalidDataException("Unsupported PSD bit depth " + depth + ".");
-            if (depth == 32 && compression == 3)
-                throw new InvalidDataException("32-bit ZIP prediction is not supported.");
             if (channels <= 0 || channels > 64)
                 throw new InvalidDataException("Unsupported PSD channel count " + channels + ".");
 
@@ -598,11 +596,12 @@ namespace PhotoPro.Core
         {
             if (bitmap)
             {
+                // Photoshop bitmap mode stores inked pixels as set bits (1 = black, 0 = white).
                 for (int x = 0; x < targetW; x++)
                 {
                     int sx = Math.Min(cols - 1, x * scale);
                     int bit = (row[sx >> 3] >> (7 - (sx & 7))) & 1;
-                    plane[planeOffset + x] = (byte)(bit * 255);
+                    plane[planeOffset + x] = bit != 0 ? (byte)0 : (byte)255;
                 }
                 return;
             }
@@ -659,6 +658,24 @@ namespace PhotoPro.Core
                     row[i] = (byte)(v >> 8);
                     row[i + 1] = (byte)v;
                     prev = v;
+                }
+                return;
+            }
+            if (depth == 32)
+            {
+                // 32-bit prediction keeps each row as four byte planes (byte 0 of every
+                // sample, then byte 1, ...) with the byte delta running across the row.
+                for (int i = 1; i < row.Length; i++)
+                    row[i] = (byte)(row[i] + row[i - 1]);
+                // Re-interleave the planes back to big-endian 4-byte samples for SampleRow.
+                var planes = new byte[row.Length];
+                Buffer.BlockCopy(row, 0, planes, 0, row.Length);
+                for (int x = 0; x < cols; x++)
+                {
+                    row[x * 4] = planes[x];
+                    row[x * 4 + 1] = planes[cols + x];
+                    row[x * 4 + 2] = planes[cols * 2 + x];
+                    row[x * 4 + 3] = planes[cols * 3 + x];
                 }
             }
         }
